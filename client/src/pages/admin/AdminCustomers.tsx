@@ -48,6 +48,7 @@ export default function AdminCustomers() {
           type="button"
           className="admin-btn"
           onClick={async () => {
+            if (!window.confirm("სატესტო მეილი გაიგზავნოს შენს Gmail-ზე?")) return;
             setMailMsg("იგზავნება...");
             try {
               const data = await authService.testMail();

@@ -31,6 +31,7 @@ import { DEFAULT_RETURNS_POLICY } from "../utils/returnsPolicy";
 import { normalizeHttpUrl } from "../utils/socials";
 
 type Tab =
+  | "socials"
   | "reviews"
   | "faqs"
   | "chat"
@@ -52,13 +53,14 @@ const inputStyle: CSSProperties = {
 };
 
 export default function AdminContent() {
-  const [tab, setTab] = useState<Tab>("reviews");
+  const [tab, setTab] = useState<Tab>("socials");
 
   return (
     <div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
         {(
           [
+            ["socials", "📱 სოციალური ქსელები"],
             ["reviews", "⭐ შეფასებები"],
             ["platforms", "🖼️ კონსოლების ბარათები"],
             ["brands", "🏷️ ბრენდები (ლოგოები)"],
@@ -87,6 +89,7 @@ export default function AdminContent() {
         ))}
       </div>
 
+      {tab === "socials" && <SocialsAdmin />}
       {tab === "reviews" && <ReviewsAdmin />}
       {tab === "faqs" && <FaqsAdmin />}
       {tab === "chat" && <ChatAdmin />}
@@ -495,7 +498,7 @@ function CollectionsAdmin() {
   );
 }
 
-function SettingsAdmin() {
+function SocialsAdmin() {
   const [form, setForm] = useState<ISiteSettings>({
     chatGreeting: "",
     chatSubtitle: "",
@@ -511,7 +514,6 @@ function SettingsAdmin() {
     socialYoutube: "",
     socialX: "",
     extraSocials: [],
-    returnsPolicy: "",
   });
 
   useEffect(() => {
@@ -519,7 +521,6 @@ function SettingsAdmin() {
       setForm({
         ...settings,
         extraSocials: Array.isArray(settings.extraSocials) ? settings.extraSocials : [],
-        returnsPolicy: String(settings.returnsPolicy || "").trim() || DEFAULT_RETURNS_POLICY,
       }),
     );
   }, []);
@@ -535,7 +536,6 @@ function SettingsAdmin() {
           }))
           .filter((row) => row.label && row.url);
         await updateSettings({
-          ...form,
           socialFacebook: normalizeHttpUrl(form.socialFacebook),
           socialInstagram: normalizeHttpUrl(form.socialInstagram),
           socialTiktok: normalizeHttpUrl(form.socialTiktok),
@@ -544,35 +544,13 @@ function SettingsAdmin() {
           extraSocials: extras,
         });
         setForm((prev) => ({ ...prev, extraSocials: extras }));
-        alert("პარამეტრები შენახულია");
+        alert("სოციალური ბმულები შენახულია");
       }}
       style={{ display: "grid", gap: 10, background: "#1e293b", padding: 20, borderRadius: 12 }}
     >
-      <h3>საიტის ტექსტები (ჩატი, ფუტერი, ნიუსლეთერი)</h3>
-      {(
-        [
-          ["chatGreeting", "ჩატის მისალმება"],
-          ["chatSubtitle", "ჩატის ქვეტექსტი"],
-          ["newsletterTitle", "ნიუსლეთერის სათაური"],
-          ["newsletterButton", "ნიუსლეთერის ღილაკი"],
-          ["footerPhone", "ტელეფონი"],
-          ["footerEmail", "ელფოსტა"],
-          ["footerHours", "სამუშაო საათები"],
-          ["footerAddress", "მისამართი"],
-        ] as [keyof ISiteSettings, string][]
-      ).map(([key, label]) => (
-        <input
-          key={key}
-          style={inputStyle}
-          placeholder={label}
-          value={String(form[key] || "")}
-          onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        />
-      ))}
       <h3>სოციალური ქსელები</h3>
       <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
         ცარიელი ველი ფუტერში არ გამოჩნდება. თუ https:// გამოტოვე, შენახვისას დაემატება.
-        YouTube ან ახალი არხი აქ ჩაწერე — საიტი დეპლოის გარეშე განახლდება.
       </p>
       {(
         [
@@ -591,7 +569,10 @@ function SettingsAdmin() {
             value={String(form[key] || "")}
             onChange={(e) => setForm({ ...form, [key]: e.target.value })}
             onBlur={(e) =>
-              setForm((prev) => ({ ...prev, [key]: normalizeHttpUrl(e.target.value) || e.target.value.trim() }))
+              setForm((prev) => ({
+                ...prev,
+                [key]: normalizeHttpUrl(e.target.value) || e.target.value.trim(),
+              }))
             }
           />
         </label>
@@ -645,6 +626,75 @@ function SettingsAdmin() {
       >
         სხვა არხის დამატება
       </button>
+      <button type="submit" style={{ ...smallBtn("#10b981"), padding: "12px" }}>
+        შენახვა
+      </button>
+    </form>
+  );
+}
+
+function SettingsAdmin() {
+  const [form, setForm] = useState<ISiteSettings>({
+    chatGreeting: "",
+    chatSubtitle: "",
+    newsletterTitle: "",
+    newsletterButton: "",
+    footerPhone: "",
+    footerEmail: "",
+    footerHours: "",
+    footerAddress: "",
+    returnsPolicy: "",
+  });
+
+  useEffect(() => {
+    getSiteSettings().then((settings) =>
+      setForm({
+        ...settings,
+        returnsPolicy: String(settings.returnsPolicy || "").trim() || DEFAULT_RETURNS_POLICY,
+      }),
+    );
+  }, []);
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        await updateSettings({
+          chatGreeting: form.chatGreeting,
+          chatSubtitle: form.chatSubtitle,
+          newsletterTitle: form.newsletterTitle,
+          newsletterButton: form.newsletterButton,
+          footerPhone: form.footerPhone,
+          footerEmail: form.footerEmail,
+          footerHours: form.footerHours,
+          footerAddress: form.footerAddress,
+          returnsPolicy: form.returnsPolicy,
+        });
+        alert("პარამეტრები შენახულია");
+      }}
+      style={{ display: "grid", gap: 10, background: "#1e293b", padding: 20, borderRadius: 12 }}
+    >
+      <h3>საიტის ტექსტები (ჩატი, ფუტერი, ნიუსლეთერი)</h3>
+      {(
+        [
+          ["chatGreeting", "ჩატის მისალმება"],
+          ["chatSubtitle", "ჩატის ქვეტექსტი"],
+          ["newsletterTitle", "ნიუსლეთერის სათაური"],
+          ["newsletterButton", "ნიუსლეთერის ღილაკი"],
+          ["footerPhone", "ტელეფონი"],
+          ["footerEmail", "ელფოსტა"],
+          ["footerHours", "სამუშაო საათები"],
+          ["footerAddress", "მისამართი"],
+        ] as [keyof ISiteSettings, string][]
+      ).map(([key, label]) => (
+        <input
+          key={key}
+          style={inputStyle}
+          placeholder={label}
+          value={String(form[key] || "")}
+          onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+        />
+      ))}
       <h3>დაბრუნების წესები</h3>
       <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
         გამოჩნდება /returns გვერდზე, checkout-სა და ფუტერში. ცარიელი რომ დატოვო, საიტი ნაგულისხმევ ტექსტს აჩვენებს.
