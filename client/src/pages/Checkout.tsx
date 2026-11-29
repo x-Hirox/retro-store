@@ -13,6 +13,7 @@ export default function Checkout() {
   const navigate = useNavigate();
 
   const [submitting, setSubmitting] = useState(false);
+  const [acceptedReturns, setAcceptedReturns] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
     address: "",
@@ -74,6 +75,11 @@ export default function Checkout() {
       return;
     }
 
+    if (!acceptedReturns) {
+      alert("დაბრუნების წესებს უნდა დაეთანხმო.");
+      return;
+    }
+
     setSubmitting(true);
     try {
       const finalCity =
@@ -104,15 +110,11 @@ export default function Checkout() {
 
       clearCart();
 
-      if (created.redirectUrl) {
-        window.location.assign(created.redirectUrl);
-        return;
-      }
-      if (created.paymentError) {
-        alert(created.paymentError);
-      }
       if (orderId) {
-        navigate(`/order-success/${orderId}`);
+        navigate(`/order-success/${orderId}`, {
+          replace: true,
+          state: { paymentMethod: formData.paymentMethod },
+        });
       } else {
         navigate("/");
       }
@@ -375,9 +377,7 @@ export default function Checkout() {
               <legend>გადახდა</legend>
               {(
                 [
-                  ["card", "ბარათი — Visa / Mastercard"],
-                  ["apple_pay", "Apple Pay"],
-                  ["google_pay", "Google Pay"],
+                  ["card", "ონლაინ — ბარათი / Apple Pay / Google Pay"],
                   ["cash", "კურიერთან გადახდა"],
                 ] as const
               ).map(([value, label]) => (
@@ -395,10 +395,26 @@ export default function Checkout() {
               <PaymentMarks />
               <p className="cart-ship-note">
                 {formData.paymentMethod === "cash"
-                  ? "თანხას კურიერს გადაუხდი ჩაბარებისას."
-                  : "დადასტურების შემდეგ TBC ან BOG-ის უსაფრთხო გვერდზე გადახვალ. Visa, Mastercard, Apple Pay და Google Pay იქ ირჩევა."}
+                  ? "თანხას კურიერს გადაუხდი ჩაბარებისას. ბანკში არ გადახვალ. შეკვეთისთანავე მარაგი დაირიცხება."
+                  : "ჯერ შეკვეთა იქმნება, შემდეგ გადახვალ წარმატების გვერდზე და იქ დააჭერ «ბანკით გადახდა». Visa, Apple Pay და Google Pay ბანკის გვერდზე აირჩევ."}
               </p>
             </fieldset>
+
+            <label className="cart-ship-note" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+              <input
+                type="checkbox"
+                checked={acceptedReturns}
+                onChange={(e) => setAcceptedReturns(e.target.checked)}
+                required
+              />
+              <span>
+                ვეთანხმები{" "}
+                <a href="/returns" target="_blank" rel="noreferrer">
+                  დაბრუნების წესებს
+                </a>
+                .
+              </span>
+            </label>
 
             <button
               type="submit"

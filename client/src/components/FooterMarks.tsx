@@ -50,6 +50,31 @@ export function InstagramMark() {
   );
 }
 
+export function XMark() {
+  return (
+    <Ico label="X">
+      <path
+        fill="currentColor"
+        d="M17.4 3H20l-6.2 7.1L21 21h-5.6l-4.4-6-5 6H3.4l6.6-7.6L3 3h5.7l4 5.5L17.4 3zm-1 16.2h1.6L7.7 4.7H6L16.4 19.2z"
+      />
+    </Ico>
+  );
+}
+
+export function LinkMark() {
+  return (
+    <Ico label="ლინკი">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        d="M10 8.2H8.4A3.4 3.4 0 1 0 8.4 15H10m4-6.8h1.6A3.4 3.4 0 1 1 15.6 15H14M9 12h6"
+      />
+    </Ico>
+  );
+}
+
 export function TiktokMark() {
   return (
     <Ico label="TikTok">

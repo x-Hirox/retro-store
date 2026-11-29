@@ -46,7 +46,7 @@ async function loadSameAs() {
   try {
     const settings = await SiteSettings.findOne()
       .select(
-        "socialInstagram socialFacebook socialTiktok socialYoutube socialX",
+        "socialInstagram socialFacebook socialTiktok socialYoutube socialX extraSocials",
       )
       .lean();
     return collectSameAs(settings);

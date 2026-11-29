@@ -27,6 +27,8 @@ import type {
   IReview,
   ISiteSettings,
 } from "../types";
+import { DEFAULT_RETURNS_POLICY } from "../utils/returnsPolicy";
+import { normalizeHttpUrl } from "../utils/socials";
 
 type Tab =
   | "reviews"
@@ -508,17 +510,40 @@ function SettingsAdmin() {
     socialTiktok: "",
     socialYoutube: "",
     socialX: "",
+    extraSocials: [],
+    returnsPolicy: "",
   });
 
   useEffect(() => {
-    getSiteSettings().then(setForm);
+    getSiteSettings().then((settings) =>
+      setForm({
+        ...settings,
+        extraSocials: Array.isArray(settings.extraSocials) ? settings.extraSocials : [],
+        returnsPolicy: String(settings.returnsPolicy || "").trim() || DEFAULT_RETURNS_POLICY,
+      }),
+    );
   }, []);
 
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        await updateSettings(form);
+        const extras = (form.extraSocials || [])
+          .map((row) => ({
+            label: String(row.label || "").trim(),
+            url: normalizeHttpUrl(row.url),
+          }))
+          .filter((row) => row.label && row.url);
+        await updateSettings({
+          ...form,
+          socialFacebook: normalizeHttpUrl(form.socialFacebook),
+          socialInstagram: normalizeHttpUrl(form.socialInstagram),
+          socialTiktok: normalizeHttpUrl(form.socialTiktok),
+          socialYoutube: normalizeHttpUrl(form.socialYoutube),
+          socialX: normalizeHttpUrl(form.socialX),
+          extraSocials: extras,
+        });
+        setForm((prev) => ({ ...prev, extraSocials: extras }));
         alert("პარამეტრები შენახულია");
       }}
       style={{ display: "grid", gap: 10, background: "#1e293b", padding: 20, borderRadius: 12 }}
@@ -544,27 +569,100 @@ function SettingsAdmin() {
           onChange={(e) => setForm({ ...form, [key]: e.target.value })}
         />
       ))}
-      <h3>სოციალური ქსელები (სრული URL)</h3>
+      <h3>სოციალური ქსელები</h3>
       <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
-        როცა გვერდს გააკეთებ, ჩასვი ლინკი. ცარიელი რომ დატოვო, ფუტერში არ გამოჩნდება.
+        ცარიელი ველი ფუტერში არ გამოჩნდება. თუ https:// გამოტოვე, შენახვისას დაემატება.
+        YouTube ან ახალი არხი აქ ჩაწერე — საიტი დეპლოის გარეშე განახლდება.
       </p>
       {(
         [
-          ["socialInstagram", "Instagram — https://instagram.com/..."],
-          ["socialFacebook", "Facebook — https://facebook.com/..."],
-          ["socialTiktok", "TikTok — https://tiktok.com/@..."],
-          ["socialYoutube", "YouTube — https://youtube.com/@..."],
-          ["socialX", "X / Twitter — https://x.com/..."],
-        ] as [keyof ISiteSettings, string][]
-      ).map(([key, label]) => (
-        <input
-          key={key}
-          style={inputStyle}
-          placeholder={label}
-          value={String(form[key] || "")}
-          onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        />
+          ["socialFacebook", "Facebook", "https://www.facebook.com/..."],
+          ["socialInstagram", "Instagram", "https://www.instagram.com/..."],
+          ["socialTiktok", "TikTok", "https://www.tiktok.com/@..."],
+          ["socialYoutube", "YouTube", "https://www.youtube.com/@..."],
+          ["socialX", "X / Twitter", "https://x.com/..."],
+        ] as const
+      ).map(([key, label, placeholder]) => (
+        <label key={key} style={{ display: "grid", gap: 4, fontSize: 13, color: "#cbd5e1" }}>
+          {label}
+          <input
+            style={inputStyle}
+            placeholder={placeholder}
+            value={String(form[key] || "")}
+            onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+            onBlur={(e) =>
+              setForm((prev) => ({ ...prev, [key]: normalizeHttpUrl(e.target.value) || e.target.value.trim() }))
+            }
+          />
+        </label>
       ))}
+      <p style={{ margin: "8px 0 0", fontSize: 13, color: "#94a3b8" }}>სხვა არხები</p>
+      {(form.extraSocials || []).map((row, index) => (
+        <div key={index} style={{ display: "grid", gridTemplateColumns: "1fr 2fr auto", gap: 8 }}>
+          <input
+            style={inputStyle}
+            placeholder="სახელი (მაგ. Discord)"
+            value={row.label || ""}
+            onChange={(e) => {
+              const extraSocials = [...(form.extraSocials || [])];
+              extraSocials[index] = { ...(extraSocials[index] || {}), label: e.target.value };
+              setForm({ ...form, extraSocials });
+            }}
+          />
+          <input
+            style={inputStyle}
+            placeholder="https://..."
+            value={row.url || ""}
+            onChange={(e) => {
+              const extraSocials = [...(form.extraSocials || [])];
+              extraSocials[index] = { ...(extraSocials[index] || {}), url: e.target.value };
+              setForm({ ...form, extraSocials });
+            }}
+          />
+          <button
+            type="button"
+            style={smallBtn("#ef4444")}
+            onClick={() =>
+              setForm({
+                ...form,
+                extraSocials: (form.extraSocials || []).filter((_, i) => i !== index),
+              })
+            }
+          >
+            წაშლა
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        style={{ ...smallBtn("#334155"), padding: "10px", justifySelf: "start" }}
+        onClick={() =>
+          setForm({
+            ...form,
+            extraSocials: [...(form.extraSocials || []), { label: "", url: "" }],
+          })
+        }
+      >
+        სხვა არხის დამატება
+      </button>
+      <h3>დაბრუნების წესები</h3>
+      <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
+        გამოჩნდება /returns გვერდზე, checkout-სა და ფუტერში. ცარიელი რომ დატოვო, საიტი ნაგულისხმევ ტექსტს აჩვენებს.
+        ფიქსირებული 10–30% „ჯარიმა“ გამოუყენებელ ნივთზე საქართველოში სარისკოა — უკეთესია გახსნილი/გამოყენებული ნივთის გაუფასურება.
+      </p>
+      <textarea
+        style={{ ...inputStyle, minHeight: 220, resize: "vertical" }}
+        placeholder="დაბრუნების წესები"
+        value={form.returnsPolicy || ""}
+        onChange={(e) => setForm({ ...form, returnsPolicy: e.target.value })}
+      />
+      <button
+        type="button"
+        style={{ ...smallBtn("#334155"), padding: "10px" }}
+        onClick={() => setForm({ ...form, returnsPolicy: DEFAULT_RETURNS_POLICY })}
+      >
+        ნაგულისხმევი ტექსტის ჩასმა
+      </button>
       <button type="submit" style={{ ...smallBtn("#10b981"), padding: "12px" }}>
         შენახვა
       </button>

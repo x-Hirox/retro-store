@@ -36,7 +36,7 @@ export function payStatusLabel(status?: string) {
   if (status === "paid") return "გადახდილია";
   if (status === "pending") return "ბანკში მოლოდინში";
   if (status === "failed") return "გადახდა ვერ მოხერხდა";
-  return "გადაუხდელი / კურიერი";
+  return "გადაუხდელი";
 }
 
 export function itemTitle(item: NonNullable<InvoiceOrder["orderItems"]>[number]) {

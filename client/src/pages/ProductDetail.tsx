@@ -378,7 +378,8 @@ export default function ProductDetail() {
 
           <PaymentMarks />
           <p className="cart-ship-note">
-            მიწოდება: პირობები მალე დაემატება. გარანტია ამ ეტაპზე არ არის.
+            მიწოდება: პირობები მალე დაემატება. გარანტია ამ ეტაპზე არ არის.{" "}
+            <Link to="/returns">დაბრუნების წესები</Link>
           </p>
         </aside>
       </div>
@@ -523,7 +524,8 @@ export default function ProductDetail() {
             <section className="pd-spec-block">
               <h3>მიწოდება</h3>
               <p className="pd-desc">
-                მიწოდების პირობები მალე დაემატება. ამ ეტაპზე გარანტია არ არის.
+                მიწოდების პირობები მალე დაემატება. ამ ეტაპზე გარანტია არ არის.{" "}
+                <Link to="/returns">დაბრუნების წესები</Link>
               </p>
             </section>
           </div>

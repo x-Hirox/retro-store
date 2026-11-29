@@ -42,13 +42,16 @@ export function collectSameAs(settings?: {
   socialTiktok?: string;
   socialYoutube?: string;
   socialX?: string;
+  extraSocials?: { label?: string; url?: string }[];
 } | null) {
+  const extras = Array.isArray(settings?.extraSocials) ? settings.extraSocials : [];
   return [
     settings?.socialInstagram,
     settings?.socialFacebook,
     settings?.socialTiktok,
     settings?.socialYoutube,
     settings?.socialX,
+    ...extras.map((row) => row?.url),
   ]
     .map((url) => String(url || "").trim())
     .filter((url) => /^https?:\/\//i.test(url));
@@ -100,6 +103,7 @@ export const STATIC_PAGES: {
   { path: "/", priority: "1.0", changefreq: "daily" },
   { path: "/gifts", priority: "0.9", changefreq: "weekly" },
   { path: "/sell", priority: "0.6", changefreq: "monthly" },
+  { path: "/returns", priority: "0.5", changefreq: "monthly" },
   { path: "/play", priority: "0.4", changefreq: "monthly" },
 ];
 

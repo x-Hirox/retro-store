@@ -7,12 +7,15 @@ import {
   ClockMark,
   FacebookMark,
   InstagramMark,
+  LinkMark,
   MailMark,
   PhoneMark,
   PinMark,
   TiktokMark,
+  XMark,
   YoutubeMark,
 } from "./FooterMarks";
+import { listedSocials } from "../utils/socials";
 
 const PAYMENTS = [
   "Visa",
@@ -39,12 +42,7 @@ export default function SiteFooter() {
 
   const phone = settings?.footerPhone || "+995 595 95 00 39";
   const email = settings?.footerEmail || "retrobit.support@gmail.com";
-  const socials = [
-    { label: "Facebook", href: settings?.socialFacebook, icon: <FacebookMark /> },
-    { label: "Youtube", href: settings?.socialYoutube, icon: <YoutubeMark /> },
-    { label: "Instagram", href: settings?.socialInstagram, icon: <InstagramMark /> },
-    { label: "Tik Tok", href: settings?.socialTiktok, icon: <TiktokMark /> },
-  ];
+  const socials = listedSocials(settings);
 
   return (
     <footer className="site-footer">
@@ -62,24 +60,27 @@ export default function SiteFooter() {
         </div>
         <div>
           <h4>გადახდები</h4>
-          <p className="footer-note">Visa, Mastercard, Apple Pay, Google Pay, TBC Pay, BOG Pay და ნაღდი.</p>
+          <p className="footer-note">Visa, Mastercard, Apple Pay, Google Pay, TBC Pay, BOG Pay და ნაღდი / კურიერი.</p>
           <p className="footer-note">მიწოდება: პირობები მალე დაემატება.</p>
           <p className="footer-note">გარანტია ამ ეტაპზე არ არის.</p>
+          <FooterLink to="/returns">დაბრუნების წესები</FooterLink>
         </div>
-        <div>
-          <h4>გამოგვყევი</h4>
-          <div className="footer-rows" aria-label="სოციალური ქსელები">
-            {socials.map((item) => (
-              <FooterRow
-                key={item.label}
-                href={httpUrl(item.href)}
-                icon={item.icon}
-                label={item.label}
-                hot
-              />
-            ))}
+        {socials.length > 0 && (
+          <div>
+            <h4>გამოგვყევი</h4>
+            <div className="footer-rows" aria-label="სოციალური ქსელები">
+              {socials.map((item) => (
+                <FooterRow
+                  key={item.key}
+                  href={item.href}
+                  icon={socialIcon(item.key)}
+                  label={item.label}
+                  hot
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <div className="footer-contact">
           <h4>კონტაქტი</h4>
           <div className="footer-rows">
@@ -110,8 +111,13 @@ export default function SiteFooter() {
   );
 }
 
-function httpUrl(value?: string) {
-  return /^https?:\/\//i.test(String(value || "")) ? String(value) : "";
+function socialIcon(key: string) {
+  if (key === "facebook") return <FacebookMark />;
+  if (key === "instagram") return <InstagramMark />;
+  if (key === "tiktok") return <TiktokMark />;
+  if (key === "youtube") return <YoutubeMark />;
+  if (key === "x") return <XMark />;
+  return <LinkMark />;
 }
 
 function FooterRow({
@@ -138,7 +144,7 @@ function FooterRow({
       <a
         className={className}
         href={href}
-        {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
         {inner}
       </a>

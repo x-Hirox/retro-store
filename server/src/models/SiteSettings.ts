@@ -14,6 +14,9 @@ export interface ISiteSettings extends Document {
   socialTiktok?: string;
   socialYoutube?: string;
   socialX?: string;
+  extraSocials?: { label: string; url: string }[];
+  socialDefaultsApplied?: boolean;
+  returnsPolicy?: string;
 }
 
 const SiteSettingsSchema = new Schema<ISiteSettings>({
@@ -36,6 +39,17 @@ const SiteSettingsSchema = new Schema<ISiteSettings>({
   socialTiktok: { type: String, default: "" },
   socialYoutube: { type: String, default: "" },
   socialX: { type: String, default: "" },
+  extraSocials: {
+    type: [
+      {
+        label: { type: String, default: "" },
+        url: { type: String, default: "" },
+      },
+    ],
+    default: [],
+  },
+  socialDefaultsApplied: { type: Boolean, default: false },
+  returnsPolicy: { type: String, default: "" },
 });
 
 export default model<ISiteSettings>("SiteSettings", SiteSettingsSchema);

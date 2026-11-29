@@ -16,6 +16,8 @@ import {
   ensurePageMedia,
   ensureBrandLogos,
 } from "../utils/seedContent.js";
+import { clampText } from "../utils/security.js";
+import { normalizeHttpUrl } from "../utils/httpUrl.js";
 
 function duplicateError(error: unknown) {
   return (error as { code?: number }).code === 11000;
@@ -192,9 +194,37 @@ export const getSettings = async (_req: Request, res: Response) => {
   }
 };
 
+const SOCIAL_URL_KEYS = [
+  "socialInstagram",
+  "socialFacebook",
+  "socialTiktok",
+  "socialYoutube",
+  "socialX",
+] as const;
+
 export const updateSettings = async (req: Request, res: Response) => {
   try {
-    const settings = await SiteSettings.findOneAndUpdate({}, req.body, {
+    const body = { ...(req.body as Record<string, unknown>) };
+    delete body._id;
+    delete body.__v;
+    delete body.socialDefaultsApplied;
+    for (const key of SOCIAL_URL_KEYS) {
+      if (key in body) body[key] = normalizeHttpUrl(body[key]);
+    }
+    if (Array.isArray(body.extraSocials)) {
+      body.extraSocials = body.extraSocials
+        .map((row) => {
+          const item = (row || {}) as { label?: unknown; url?: unknown };
+          return {
+            label: clampText(item.label, 40),
+            url: normalizeHttpUrl(item.url),
+          };
+        })
+        .filter((row) => row.label && row.url)
+        .slice(0, 12);
+    }
+    body.socialDefaultsApplied = true;
+    const settings = await SiteSettings.findOneAndUpdate({}, body, {
       new: true,
       upsert: true,
     });

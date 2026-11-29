@@ -24,6 +24,7 @@ import { AuthModalProvider } from "./context/AuthModalContext";
 import Arcade from "./pages/Arcade";
 import Sell from "./pages/Sell";
 import Gifts from "./pages/Gifts";
+import Returns from "./pages/Returns";
 
 const categoriesData = [
   { name: "All", sub: [] },
@@ -154,6 +155,7 @@ export default function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/returns" element={<Returns />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
 

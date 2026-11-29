@@ -126,7 +126,7 @@ export default function OrderSuccess() {
               : order.paymentStatus === "pending"
                 ? "ბანკში გადახდა მიმდინარეობს"
                 : order.paymentMethod === "cash"
-                  ? "შეკვეთა მიღებულია"
+                  ? "შეკვეთა მიღებულია — კურიერთან გადახდა"
                   : "შეკვეთა მიღებულია"}
           </h1>
           <p style={{ color: "var(--text)", fontSize: "0.95rem" }}>
@@ -178,16 +178,47 @@ export default function OrderSuccess() {
             </p>
           )}
           <OrderTracker status={order.status} />
-          {order.paymentMethod !== "cash" && order.paymentStatus !== "paid" && (
-            <button
-              type="button"
-              className="pd-buy-now"
-              style={{ marginTop: 12 }}
-              disabled={paying}
-              onClick={retryPay}
+          {order.paymentMethod === "cash" ? (
+            <div
+              className="no-print"
+              style={{
+                marginTop: 16,
+                padding: "14px 16px",
+                borderRadius: 12,
+                border: "1px solid var(--border)",
+                background: "rgba(16, 185, 129, 0.12)",
+                lineHeight: 1.5,
+              }}
             >
-              {paying ? "იგზავნება..." : "ბანკით გადახდა"}
-            </button>
+              <strong>კურიერთან გადახდა.</strong> თანხას ჩაბარებისას გადაუხდი.
+              ბანკში არ გადახვალ. მარაგი უკვე დაირიცხა ამ შეკვეთაზე.
+              <div style={{ marginTop: 8 }}>
+                <Link to="/returns">დაბრუნების წესები</Link>
+              </div>
+            </div>
+          ) : order.paymentStatus !== "paid" ? (
+            <div className="no-print" style={{ marginTop: 16 }}>
+              <p className="cart-ship-note" style={{ marginBottom: 10 }}>
+                {order.paymentStatus === "pending"
+                  ? "ბანკის გვერდზე ხარ ან გადახდა ჯერ დასრულდა. თუ არ გადახდილა, სცადე ხელახლა."
+                  : "შეკვეთა შენახულია. აქ აირჩიე «ბანკით გადახდა» — Visa, Apple Pay და Google Pay ბანკის გვერდზე გამოჩნდება."}
+              </p>
+              <button
+                type="button"
+                className="pd-buy-now"
+                disabled={paying}
+                onClick={retryPay}
+              >
+                {paying ? "იგზავნება..." : "ბანკით გადახდა"}
+              </button>
+              <div style={{ marginTop: 10 }}>
+                <Link to="/returns">დაბრუნების წესები</Link>
+              </div>
+            </div>
+          ) : (
+            <div className="no-print" style={{ marginTop: 12 }}>
+              <Link to="/returns">დაბრუნების წესები</Link>
+            </div>
           )}
         </div>
 

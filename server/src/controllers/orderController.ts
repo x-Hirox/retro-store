@@ -209,65 +209,16 @@ export const addOrderItems = async (
       shippingAddress: address,
       totalPrice: total,
       paymentMethod: pay,
-      paymentStatus: pay === "cash" ? "unpaid" : "pending",
+      paymentStatus: "unpaid",
       statusHistory: [{ status: "Pending", at: new Date(), note: "შეკვეთა მიღებულია" }],
     });
 
     const createdOrder = await order.save();
-
-    if (pay === "cash") {
-      res.status(201).json({
-        ...createdOrder.toObject(),
-        paymentRequired: false,
-      });
-      return;
-    }
-
-    if (!bankConfigured()) {
-      res.status(201).json({
-        ...createdOrder.toObject(),
-        paymentRequired: true,
-        paymentError:
-          "ბანკის გასაღებები ჯერ არ არის ჩაწერილი Render-ზე (TBC ან BOG). შეკვეთა შენახულია.",
-      });
-      return;
-    }
-
-    try {
-      const started = await createBankPayment({
-        orderId: String(createdOrder._id),
-        amount: total,
-        method: pay,
-        origin: req.headers.origin || undefined,
-        items: pricedItems.map((item) => ({
-          id: item.product,
-          title: item.color ? `${item.title} — ${item.color}` : item.title,
-          quantity: item.quantity,
-          price: item.price,
-        })),
-      });
-      createdOrder.paymentProvider = started.provider;
-      createdOrder.bankPaymentId = started.bankPaymentId;
-      createdOrder.paymentStatus = "pending";
-      await createdOrder.save();
-      res.status(201).json({
-        ...createdOrder.toObject(),
-        paymentRequired: true,
-        redirectUrl: started.redirectUrl,
-      });
-    } catch (err) {
-      console.error("Bank payment start:", err);
-      createdOrder.paymentStatus = "failed";
-      await createdOrder.save();
-      res.status(201).json({
-        ...createdOrder.toObject(),
-        paymentRequired: true,
-        paymentError:
-          err instanceof Error
-            ? err.message
-            : "ბანკის გვერდი ვერ გაიხსნა. სცადე ხელახლა პროფილიდან.",
-      });
-    }
+    const cash = pay === "cash";
+    res.status(201).json({
+      ...createdOrder.toObject(),
+      paymentRequired: !cash,
+    });
   } catch {
     res.status(500).json({ message: "სერვერის შეცდომა" });
   }

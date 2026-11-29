@@ -18,12 +18,37 @@ export async function seedContentIfEmpty() {
   if (settings) {
     const phone = String(settings.footerPhone || "").replace(/\s|-/g, "");
     const email = String(settings.footerEmail || "");
-    const $set: Record<string, string> = {};
+    const $set: Record<string, string | boolean> = {};
     if (!phone || /555000000/.test(phone) || phone === "+995555000000") {
       $set.footerPhone = "+995 595 95 00 39";
     }
     if (!email || /help@retrobit\.ge/i.test(email)) {
       $set.footerEmail = "retrobit.support@gmail.com";
+    }
+    if (!settings.socialDefaultsApplied) {
+      if (!String(settings.socialInstagram || "").trim()) {
+        $set.socialInstagram = "https://www.instagram.com/retrobit.ge/";
+      }
+      if (!String(settings.socialFacebook || "").trim()) {
+        $set.socialFacebook = "https://www.facebook.com/share/1FpqzDEqaE/";
+      }
+      if (!String(settings.socialTiktok || "").trim()) {
+        $set.socialTiktok = "https://www.tiktok.com/@retrobit.ge";
+      }
+      $set.socialDefaultsApplied = true;
+    }
+    if (!String(settings.returnsPolicy || "").trim()) {
+      $set.returnsPolicy = `დაბრუნება — RetroBit (დისტანციური ყიდვა)
+
+14 კალენდარული დღე მიღებიდან: თუ ნივთი არ გამოგიყენებია, შეფუთვა/სეილი და კომპლექტი სრულია, შეგიძლია დაბრუნება. ჩვენი შეცდომის გარეშე მიწოდების ხარჯი, როგორც წესი, მყიდველს რჩება.
+
+გახსნილი, გამოყენებული, დაზიანებული, არასრული კომპლექტი, მოხსნილი სეილი ან მეორადი ნივთი, რომლის მდგომარეობაც შეიცვალა მიღების შემდეგ — სრული თანხა არ ბრუნდება. შეგვიძლია უარი ან თანხის შემცირება რეალური გაუფასურების მიხედვით (შემოწმებით), და არა ფიქსირებული „ჯარიმით“.
+
+დალუქული პროგრამა/დისკი გახსნის შემდეგ, ჰიგიენური ნივთები და ინდივიდუალური შეკვეთა დაბრუნებას არ ექვემდებარება.
+
+კურიერთან უარი ან გამოუცხადებლობა: შეკვეთა უქმდება, მარაგი ბრუნდება; გაცდენილი მიწოდების ხარჯი შეიძლება დაგეკისროს.
+
+ეს ზოგადი წესია და არ არის იურიდიული კონსულტაცია. დავისას მოქმედებს საქართველოს მომხმარებელთა დაცვის კანონმდებლობა. დაგვიკავშირდი: retrobit.support@gmail.com`;
     }
     if (Object.keys($set).length) {
       await SiteSettings.updateOne({ _id: settings._id }, { $set });
@@ -107,11 +132,24 @@ export async function seedContentIfEmpty() {
       {
         question: "რა მოხდება, თუ შეძენით არ დავკმაყოფილდები?",
         answer:
-          "გვაქვს დაბრუნების პოლიტიკა. დაგვიკავშირდი ჩატით ან ელფოსტით და დაგეხმარებით.",
+          "დისტანციური ყიდვისას 14 დღეში შეგიძლია დაბრუნება, თუ ნივთი არ გამოგიყენებია და კომპლექტი სრულია. გახსნილი ან გამოყენებული ნივთი სრულ თანხას არ აბრუნებს. სრული წესები: /returns",
         order: 7,
       },
     ]);
   }
+
+  await Faq.updateOne(
+    {
+      question: "რა მოხდება, თუ შეძენით არ დავკმაყოფილდები?",
+      answer: /გვაქვს დაბრუნების პოლიტიკა/,
+    },
+    {
+      $set: {
+        answer:
+          "დისტანციური ყიდვისას 14 დღეში შეგიძლია დაბრუნება, თუ ნივთი არ გამოგიყენებია და კომპლექტი სრულია. გახსნილი ან გამოყენებული ნივთი სრულ თანხას არ აბრუნებს. სრული წესები: /returns",
+      },
+    },
+  );
 
   if ((await ChatQuickReply.countDocuments()) === 0) {
     await ChatQuickReply.insertMany([
@@ -136,7 +174,7 @@ export async function seedContentIfEmpty() {
         description: "რაღაც ისე არ არის...",
         icon: "↩️",
         reply:
-          "1 წლიანი გარანტია მოქმედებს. დაბრუნებისთვის მოგვწერე შეკვეთის ID და პრობლემის მოკლე აღწერა.",
+          "გარანტია პროდუქტის გვერდზეა მითითებული. დაბრუნების წესები: retrobit.ge/returns — გახსნილი/გამოყენებული ნივთი სრულ თანხას არ აბრუნებს. მოგვწერე შეკვეთის ID.",
         order: 3,
       },
       {
@@ -149,6 +187,19 @@ export async function seedContentIfEmpty() {
       },
     ]);
   }
+
+  await ChatQuickReply.updateOne(
+    {
+      title: "დაბრუნება და გარანტია",
+      reply: /დაბრუნებისთვის მოგვწერე შეკვეთის ID/,
+    },
+    {
+      $set: {
+        reply:
+          "გარანტია პროდუქტის გვერდზეა მითითებული. დაბრუნების წესები: retrobit.ge/returns — გახსნილი/გამოყენებული ნივთი სრულ თანხას არ აბრუნებს. მოგვწერე შეკვეთის ID.",
+      },
+    },
+  );
 
   await ensurePlatformCatalog();
   await ensurePageMedia();

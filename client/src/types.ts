@@ -106,6 +106,8 @@ export interface ISiteSettings {
   socialTiktok?: string;
   socialYoutube?: string;
   socialX?: string;
+  extraSocials?: { label?: string; url?: string }[];
+  returnsPolicy?: string;
 }
 
 export interface IChatMessage {
