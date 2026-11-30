@@ -63,7 +63,6 @@ export default function SiteFooter() {
           <p className="footer-note">Visa, Mastercard, Apple Pay, Google Pay, TBC Pay, BOG Pay და ნაღდი / კურიერი.</p>
           <p className="footer-note">მიწოდება: პირობები მალე დაემატება.</p>
           <p className="footer-note">გარანტია ამ ეტაპზე არ არის.</p>
-          <FooterLink to="/returns">დაბრუნების წესები</FooterLink>
         </div>
         {socials.length > 0 && (
           <div>
@@ -106,6 +105,9 @@ export default function SiteFooter() {
 
       <p className="footer-copy">
         © {new Date().getFullYear()} RetroBit. {t("rights")}
+        <Link to="/returns" className="footer-legal">
+          დაბრუნება
+        </Link>
       </p>
     </footer>
   );

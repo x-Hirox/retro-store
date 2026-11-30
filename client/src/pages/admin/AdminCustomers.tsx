@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import API from "../../services/api";
+import AdminSaveBanner from "../../components/AdminSaveBanner";
 import { authService } from "../../services/authService";
+import { saveErrorMessage, type AdminSaveStatus } from "../../utils/adminSave";
 
 type Customer = {
   _id: string;
@@ -20,7 +22,7 @@ export default function AdminCustomers() {
   const [users, setUsers] = useState<Customer[]>([]);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
-  const [mailMsg, setMailMsg] = useState("");
+  const [mailStatus, setMailStatus] = useState<AdminSaveStatus | null>(null);
 
   useEffect(() => {
     API.get("/auth/users")
@@ -49,20 +51,22 @@ export default function AdminCustomers() {
           className="admin-btn"
           onClick={async () => {
             if (!window.confirm("სატესტო მეილი გაიგზავნოს შენს Gmail-ზე?")) return;
-            setMailMsg("იგზავნება...");
+            setMailStatus({ kind: "ok", text: "იგზავნება..." });
             try {
               const data = await authService.testMail();
-              setMailMsg(data.message);
+              setMailStatus({
+                kind: "ok",
+                text: data.message || "სატესტო მეილი გაიგზავნა",
+              });
             } catch (err: unknown) {
-              const ax = err as { response?: { data?: { message?: string } } };
-              setMailMsg(ax.response?.data?.message || "სატესტო მეილი ვერ გაიგზავნა");
+              setMailStatus({ kind: "err", text: saveErrorMessage(err) });
             }
           }}
         >
           სატესტო მეილი ჩემს მეილზე
         </button>
       </div>
-      {mailMsg && <p className="admin-muted">{mailMsg}</p>}
+      <AdminSaveBanner status={mailStatus} />
       {loading ? (
         <p className="admin-muted">იტვირთება...</p>
       ) : (

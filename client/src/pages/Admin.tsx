@@ -19,6 +19,8 @@ import { getPlatformCards } from "../services/contentService";
 import { PLATFORM_BRANDS } from "../utils/platformCatalog";
 import { isBannerProduct } from "../utils/pricing";
 import SeoHead from "../components/SeoHead";
+import AdminSaveBanner from "../components/AdminSaveBanner";
+import { saveErrorMessage, type AdminSaveStatus } from "../utils/adminSave";
 import { parseTags, productSearchText } from "../utils/tags";
 import {
   CONDITION_OPTIONS,
@@ -110,7 +112,7 @@ export default function Admin() {
   const [condition, setCondition] = useState<ProductCondition | "">("");
   const [kind, setKind] = useState<ProductKind | "">("");
   const [colors, setColors] = useState<IProductColor[]>([]);
-  const [formError, setFormError] = useState("");
+  const [saveStatus, setSaveStatus] = useState<AdminSaveStatus | null>(null);
   const [saving, setSaving] = useState(false);
 
   const fetchProducts = async () => {
@@ -164,10 +166,10 @@ export default function Admin() {
               ? "ჩაწერე მარაგი, ან დაამატე ფერები და თითოზე ცალი."
               : "";
     if (missing) {
-      setFormError(missing);
+      setSaveStatus({ kind: "err", text: missing });
       return;
     }
-    setFormError("");
+    setSaveStatus(null);
     setSaving(true);
     try {
       const namedColors = isBannerEditor
@@ -206,6 +208,7 @@ export default function Admin() {
         isBestSeller: isBannerEditor ? false : isBestSeller,
       };
 
+      const wasEdit = Boolean(editingId);
       if (editingId) {
         await updateProduct(editingId, productData);
       } else {
@@ -214,12 +217,13 @@ export default function Admin() {
 
       resetForm();
       fetchProducts();
+      setSaveStatus({
+        kind: "ok",
+        text: wasEdit ? "ცვლილებები შენახულია" : "დამატებულია",
+      });
     } catch (err: unknown) {
       console.error("ოპერაციის შეცდომა:", err);
-      const axiosErr = err as { response?: { data?: { message?: string } } };
-      setFormError(
-        axiosErr.response?.data?.message || "მოქმედება ვერ შესრულდა",
-      );
+      setSaveStatus({ kind: "err", text: saveErrorMessage(err) });
     } finally {
       setSaving(false);
     }
@@ -244,6 +248,7 @@ export default function Admin() {
     setCondition(isBannerProduct(p) ? "" : productCondition(p));
     setKind(isBannerProduct(p) ? "" : productKind(p));
     setColors(p.colors || []);
+    setSaveStatus(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -264,7 +269,7 @@ export default function Admin() {
     setCondition("");
     setKind("");
     setColors([]);
-    setFormError("");
+    setSaveStatus(null);
     setSaving(false);
   };
 
@@ -273,8 +278,9 @@ export default function Admin() {
     try {
       await deleteProduct(id);
       setProducts(products.filter((p) => String(p._id) !== String(id)));
-    } catch (err) {
-      console.error("წაშლის შეცდომა:", err);
+      setSaveStatus({ kind: "ok", text: "წაიშალა" });
+    } catch (err: unknown) {
+      setSaveStatus({ kind: "err", text: saveErrorMessage(err) });
     }
   };
 
@@ -575,7 +581,7 @@ export default function Admin() {
                 </>
               )}
 
-              {formError && <p className="admin-form-error">{formError}</p>}
+              <AdminSaveBanner status={saveStatus} />
               <button type="submit" className="admin-btn primary" disabled={saving}>
                 {saving
                   ? "ინახება..."

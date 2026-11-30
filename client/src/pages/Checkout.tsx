@@ -400,7 +400,16 @@ export default function Checkout() {
               </p>
             </fieldset>
 
-            <label className="cart-ship-note" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+            <label
+              className="cart-ship-note"
+              style={{
+                display: "flex",
+                gap: 8,
+                alignItems: "flex-start",
+                opacity: 0.75,
+                fontSize: 13,
+              }}
+            >
               <input
                 type="checkbox"
                 checked={acceptedReturns}

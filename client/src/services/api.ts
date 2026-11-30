@@ -14,6 +14,10 @@ const API = axios.create({
 });
 
 API.interceptors.request.use((config) => {
+  const method = String(config.method || "get").toLowerCase();
+  if (method !== "get" && !config.timeout) {
+    config.timeout = 25000;
+  }
   const token = localStorage.getItem("token");
   const headers = config.headers;
   if (token && headers) {
@@ -50,7 +54,9 @@ API.interceptors.response.use(
     if (error.response && error.response.status === 401 && !isPublicGet) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      if (window.location.pathname !== "/login") {
+      const path = window.location.pathname;
+      // Stay on /admin so Save can show the error instead of a silent bounce.
+      if (path !== "/login" && !path.startsWith("/admin")) {
         window.location.href = "/login";
       }
     }

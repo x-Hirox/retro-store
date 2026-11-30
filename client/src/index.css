@@ -2921,8 +2921,8 @@ body.dark .profile-chip.is-ok {
   border-radius: 10px;
 }
 
-.site-footer a:hover,
-.site-footer a:focus-visible,
+.site-footer a:hover:not(.footer-legal),
+.site-footer a:focus-visible:not(.footer-legal),
 .site-footer .is-hot:hover,
 .site-footer .pay-badge:hover {
   transform: translate3d(0, -3px, 0);
@@ -3017,6 +3017,24 @@ body.dark .profile-chip.is-ok {
   margin: 18px 0 0;
   opacity: 0.8;
   font-size: 0.85rem;
+}
+.footer-legal {
+  margin-left: 10px;
+  color: inherit;
+  opacity: 0.55;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.footer-legal:hover,
+.footer-legal:focus-visible {
+  opacity: 0.9;
+  transform: none;
+  background: none;
+  outline: none;
+  box-shadow: none;
+  text-shadow: none;
+  filter: none;
 }
 
 @media (max-width: 900px) {
@@ -4540,6 +4558,20 @@ html.fx-cursor select {
   color: #fecaca;
   font-weight: 700;
   font-size: 0.9rem;
+}
+.admin-save-banner {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.admin-save-banner.is-ok {
+  background: #065f46;
+}
+.admin-save-banner.is-err {
+  background: #7f1d1d;
 }
 .image-url-hint.is-warn { color: #fca5a5; }
 .image-url-more {

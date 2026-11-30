@@ -7,6 +7,8 @@ import {
   statusLabel,
 } from "../../utils/orderStatus";
 import { itemPrice, itemTitle, payLabel, payStatusLabel, printInvoice } from "../../utils/invoice";
+import AdminSaveBanner from "../../components/AdminSaveBanner";
+import { saveErrorMessage, type AdminSaveStatus } from "../../utils/adminSave";
 
 type AdminOrder = {
   _id: string;
@@ -52,6 +54,7 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<AdminSaveStatus | null>(null);
 
   const load = async (status = filter, search = q) => {
     setLoading(true);
@@ -95,11 +98,13 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
     body: Record<string, string>,
   ) => {
     setBusy(id);
+    setStatusMsg(null);
     try {
       const { data } = await API.put(`/orders/${id}/status`, body);
       setOrders((prev) => prev.map((o) => (o._id === id ? { ...o, ...data } : o)));
-    } catch {
-      alert("სტატუსი ვერ განახლდა");
+      setStatusMsg({ kind: "ok", text: "შეკვეთა განახლდა" });
+    } catch (err: unknown) {
+      setStatusMsg({ kind: "err", text: saveErrorMessage(err) });
     } finally {
       setBusy(null);
     }
@@ -107,6 +112,7 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
 
   return (
     <div>
+      <AdminSaveBanner status={statusMsg} />
       <div className="admin-toolbar">
         <input
           className="admin-search"

@@ -192,9 +192,6 @@ export default function OrderSuccess() {
             >
               <strong>კურიერთან გადახდა.</strong> თანხას ჩაბარებისას გადაუხდი.
               ბანკში არ გადახვალ. მარაგი უკვე დაირიცხა ამ შეკვეთაზე.
-              <div style={{ marginTop: 8 }}>
-                <Link to="/returns">დაბრუნების წესები</Link>
-              </div>
             </div>
           ) : order.paymentStatus !== "paid" ? (
             <div className="no-print" style={{ marginTop: 16 }}>
@@ -211,15 +208,8 @@ export default function OrderSuccess() {
               >
                 {paying ? "იგზავნება..." : "ბანკით გადახდა"}
               </button>
-              <div style={{ marginTop: 10 }}>
-                <Link to="/returns">დაბრუნების წესები</Link>
-              </div>
             </div>
-          ) : (
-            <div className="no-print" style={{ marginTop: 12 }}>
-              <Link to="/returns">დაბრუნების წესები</Link>
-            </div>
-          )}
+          ) : null}
         </div>
 
         <div style={{ marginBottom: "25px" }}>

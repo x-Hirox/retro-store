@@ -219,7 +219,12 @@ export const updateSettings = async (req: Request, res: Response) => {
     const incoming = (req.body || {}) as Record<string, unknown>;
     const $set: Record<string, unknown> = { socialDefaultsApplied: true };
     for (const key of SETTINGS_TEXT_KEYS) {
-      if (key in incoming) $set[key] = clampText(incoming[key], 8000);
+      if (key in incoming) {
+        $set[key] = clampText(
+          incoming[key],
+          key === "returnsPolicy" ? 20000 : 8000,
+        );
+      }
     }
     for (const key of SOCIAL_URL_KEYS) {
       if (key in incoming) $set[key] = normalizeHttpUrl(incoming[key]);

@@ -23,6 +23,8 @@ import type {
   IReview,
   ISiteSettings,
 } from "../types";
+import AdminSaveBanner from "../components/AdminSaveBanner";
+import { saveErrorMessage, type AdminSaveStatus } from "../utils/adminSave";
 import { DEFAULT_RETURNS_POLICY } from "../utils/returnsPolicy";
 import { normalizeHttpUrl } from "../utils/socials";
 import AdminPlatformCards from "./admin/AdminPlatformCards";
@@ -405,22 +407,6 @@ function CollectionsAdmin() {
   );
 }
 
-function saveErrorMessage(err: unknown) {
-  const ax = err as {
-    response?: { status?: number; data?: { message?: string } };
-    message?: string;
-    code?: string;
-  };
-  const status = ax.response?.status;
-  if (status === 401 || status === 403) {
-    return "შენახვა საჭიროებს ადმინ შესვლას. გაიარე ავტორიზაცია თავიდან (/admin).";
-  }
-  if (ax.code === "ECONNABORTED") {
-    return "სერვერი დიდხანს არ პასუხობს. სცადე ხელახლა.";
-  }
-  return ax.response?.data?.message || ax.message || "შენახვა ვერ მოხერხდა";
-}
-
 function SocialsAdmin() {
   const [form, setForm] = useState<ISiteSettings>({
     chatGreeting: "",
@@ -502,21 +488,7 @@ function SocialsAdmin() {
       <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
         ცარიელი ველი ფუტერში არ გამოჩნდება. თუ https:// გამოტოვე, შენახვისას დაემატება.
       </p>
-      {status && (
-        <p
-          role="status"
-          style={{
-            margin: 0,
-            padding: "10px 12px",
-            borderRadius: 8,
-            background: status.kind === "ok" ? "#065f46" : "#7f1d1d",
-            color: "#fff",
-            fontSize: 14,
-          }}
-        >
-          {status.text}
-        </p>
-      )}
+      <AdminSaveBanner status={status} scroll={false} />
       {(
         [
           ["socialFacebook", "Facebook", "https://www.facebook.com/..."],
@@ -591,6 +563,7 @@ function SocialsAdmin() {
       >
         სხვა არხის დამატება
       </button>
+      <AdminSaveBanner status={status} />
       <button
         type="submit"
         disabled={saving}
@@ -646,7 +619,10 @@ function SettingsAdmin() {
             footerAddress: form.footerAddress,
             returnsPolicy: form.returnsPolicy,
           });
-          setStatus({ kind: "ok", text: "პარამეტრები შენახულია" });
+          setStatus({
+            kind: "ok",
+            text: "შენახულია. /returns განახლდება გვერდის განახლების შემდეგ.",
+          });
         } catch (err: unknown) {
           setStatus({ kind: "err", text: saveErrorMessage(err) });
         } finally {
@@ -656,21 +632,7 @@ function SettingsAdmin() {
       style={{ display: "grid", gap: 10, background: "#1e293b", padding: 20, borderRadius: 12 }}
     >
       <h3>საიტის ტექსტები (ჩატი, ფუტერი)</h3>
-      {status && (
-        <p
-          role="status"
-          style={{
-            margin: 0,
-            padding: "10px 12px",
-            borderRadius: 8,
-            background: status.kind === "ok" ? "#065f46" : "#7f1d1d",
-            color: "#fff",
-            fontSize: 14,
-          }}
-        >
-          {status.text}
-        </p>
-      )}
+      <AdminSaveBanner status={status} scroll={false} />
       {(
         [
           ["chatGreeting", "ჩატის მისალმება"],
@@ -691,8 +653,8 @@ function SettingsAdmin() {
       ))}
       <h3>დაბრუნების წესები</h3>
       <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
-        გამოჩნდება /returns გვერდზე, checkout-სა და ფუტერში. ცარიელი რომ დატოვო, საიტი ნაგულისხმევ ტექსტს აჩვენებს.
-        ფიქსირებული 10–30% „ჯარიმა“ გამოუყენებელ ნივთზე საქართველოში სარისკოა — უკეთესია გახსნილი/გამოყენებული ნივთის გაუფასურება.
+        ჩანს /returns გვერდზე და checkout-ის ჩექბოქსზე. ფუტერში მხოლოდ პატარა იურიდიული ბმულია — ნავიგაციაში არა.
+        ცარიელი რომ დატოვო, საიტი ნაგულისხმევ ტექსტს აჩვენებს.
       </p>
       <textarea
         style={{ ...inputStyle, minHeight: 220, resize: "vertical" }}
@@ -707,6 +669,7 @@ function SettingsAdmin() {
       >
         ნაგულისხმევი ტექსტის ჩასმა
       </button>
+      <AdminSaveBanner status={status} />
       <button
         type="submit"
         disabled={saving}
@@ -733,23 +696,38 @@ function CrudBlock({
   children: ReactNode;
   submitLabel?: string;
 }) {
+  const [status, setStatus] = useState<AdminSaveStatus | null>(null);
+  const [saving, setSaving] = useState(false);
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
+        setSaving(true);
+        setStatus(null);
         try {
           await onSubmit();
+          setStatus({ kind: "ok", text: "შენახულია" });
         } catch (err: unknown) {
-          const ax = err as { response?: { data?: { message?: string } } };
-          alert(ax.response?.data?.message || "შენახვა ვერ მოხერხდა");
+          setStatus({ kind: "err", text: saveErrorMessage(err) });
+        } finally {
+          setSaving(false);
         }
       }}
       style={{ display: "grid", gap: 10 }}
     >
       <h3>{title}</h3>
       {children}
-      <button type="submit" style={{ ...smallBtn("#10b981"), padding: 12 }}>
-        {submitLabel}
+      <AdminSaveBanner status={status} />
+      <button
+        type="submit"
+        disabled={saving}
+        style={{
+          ...smallBtn(saving ? "#64748b" : "#10b981"),
+          padding: 12,
+          opacity: saving ? 0.8 : 1,
+        }}
+      >
+        {saving ? "ინახება..." : submitLabel}
       </button>
     </form>
   );

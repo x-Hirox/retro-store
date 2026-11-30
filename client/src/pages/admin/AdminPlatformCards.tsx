@@ -7,7 +7,9 @@ import {
   getPlatformCards,
   updateContent,
 } from "../../services/contentService";
+import AdminSaveBanner from "../../components/AdminSaveBanner";
 import type { IPlatformCard } from "../../types";
+import { saveErrorMessage, type AdminSaveStatus } from "../../utils/adminSave";
 import {
   PLATFORM_BRANDS,
   brandLabel,
@@ -44,7 +46,7 @@ export default function AdminPlatformCards() {
   const [slugTouched, setSlugTouched] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
-  const [error, setError] = useState("");
+  const [status, setStatus] = useState<AdminSaveStatus | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -88,7 +90,7 @@ export default function AdminPlatformCards() {
     setForm(emptyForm);
     setSlugTouched(false);
     setEditingId(null);
-    setError("");
+    setStatus(null);
     setSaving(false);
   };
 
@@ -106,18 +108,18 @@ export default function AdminPlatformCards() {
     const slug = (form.slug || slugFromName(name)).trim().toLowerCase();
     const brand = form.brand.trim().toLowerCase();
     if (!name) {
-      setError("ჩაწერე პლატფორმის დასახელება.");
+      setStatus({ kind: "err", text: "ჩაწერე პლატფორმის დასახელება." });
       return;
     }
     if (!slug) {
-      setError("slug აკლია.");
+      setStatus({ kind: "err", text: "slug აკლია." });
       return;
     }
     if (!form.imageUrl.trim()) {
-      setError("ატვირთე სურათი ან ჩასვი Cloudinary ლინკი.");
+      setStatus({ kind: "err", text: "ატვირთე სურათი ან ჩასვი Cloudinary ლინკი." });
       return;
     }
-    setError("");
+    setStatus(null);
     setSaving(true);
     const payload = {
       brand,
@@ -129,6 +131,7 @@ export default function AdminPlatformCards() {
         : items.filter((item) => item.brand.toLowerCase() === brand).length,
     };
     try {
+      const wasEdit = Boolean(editingId);
       if (editingId) {
         await updateContent("platform-cards", editingId, payload);
       } else {
@@ -136,9 +139,12 @@ export default function AdminPlatformCards() {
       }
       reset();
       await load();
+      setStatus({
+        kind: "ok",
+        text: wasEdit ? "პლატფორმა შენახულია" : "პლატფორმა დამატებულია",
+      });
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } };
-      setError(axiosErr.response?.data?.message || "შენახვა ვერ მოხერხდა");
+      setStatus({ kind: "err", text: saveErrorMessage(err) });
     } finally {
       setSaving(false);
     }
@@ -153,7 +159,7 @@ export default function AdminPlatformCards() {
       slug: item.slug,
       imageUrl: item.imageUrl,
     });
-    setError("");
+    setStatus(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -163,8 +169,9 @@ export default function AdminPlatformCards() {
       await deleteContent("platform-cards", item._id);
       if (editingId === item._id) reset();
       await load();
-    } catch (err) {
-      console.error(err);
+      setStatus({ kind: "ok", text: "პლატფორმა წაიშალა" });
+    } catch (err: unknown) {
+      setStatus({ kind: "err", text: saveErrorMessage(err) });
     }
   };
 
@@ -213,7 +220,7 @@ export default function AdminPlatformCards() {
           hint="PNG, JPG, WebP, SVG ან GIF — ფაილი ადის Cloudinary-ზე, ან ჩასვი ლინკი."
           placeholder="https://res.cloudinary.com/... ან /ps1.svg"
         />
-        {error && <p className="admin-form-error">{error}</p>}
+        <AdminSaveBanner status={status} />
         <div className="admin-row-actions">
           <button type="submit" className="admin-btn primary" disabled={saving}>
             {saving
