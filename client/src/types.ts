@@ -95,8 +95,8 @@ export interface ISiteSettings {
   _id?: string;
   chatGreeting: string;
   chatSubtitle: string;
-  newsletterTitle: string;
-  newsletterButton: string;
+  newsletterTitle?: string;
+  newsletterButton?: string;
   footerPhone: string;
   footerEmail: string;
   footerHours: string;

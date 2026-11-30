@@ -25,11 +25,8 @@ const SiteSettingsSchema = new Schema<ISiteSettings>({
     type: String,
     default: "დახმარება გჭირდება თუ უბრალოდ გეიმინგის განწყობა გაქვს?",
   },
-  newsletterTitle: {
-    type: String,
-    default: "დარეგისტრირდი და მიიღე 10% ფასდაკლება პირველ შეკვეთაზე",
-  },
-  newsletterButton: { type: String, default: "10% ფასდაკლება" },
+  newsletterTitle: { type: String, default: "" },
+  newsletterButton: { type: String, default: "" },
   footerPhone: { type: String, default: "+995 595 95 00 39" },
   footerEmail: { type: String, default: "retrobit.support@gmail.com" },
   footerHours: { type: String, default: "ორშ–კვი 10:00–22:00" },

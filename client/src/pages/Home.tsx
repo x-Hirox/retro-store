@@ -11,7 +11,6 @@ import BrandsSection from "../components/BrandsSection";
 import ReviewsSection from "../components/ReviewsSection";
 import FaqSection from "../components/FaqSection";
 import RecentlyViewed from "../components/RecentlyViewed";
-import NewsletterSignup from "../components/NewsletterSignup";
 import LazyMount from "../components/LazyMount";
 import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
@@ -184,7 +183,6 @@ export default function Home() {
           <ReviewsSection />
           <FaqSection />
           <RecentlyViewed />
-          <NewsletterSignup />
         </LazyMount>
       )}
     </div>

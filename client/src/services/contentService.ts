@@ -26,7 +26,7 @@ export const getFaqs = async (): Promise<IFaq[]> => {
 export const getChatReplies = async (): Promise<IChatQuickReply[]> =>
   (await API.get("/content/chat-replies")).data;
 
-const CARD_STORE = "rb-platform-cards-v1";
+const CARD_STORE = "rb-platform-cards-v2";
 
 function readCardStore(): IPlatformCard[] | null {
   try {
@@ -115,9 +115,6 @@ export const getPageMedia = async (): Promise<IPageMedia[]> =>
 
 export const getBrands = async (): Promise<IBrand[]> =>
   (await API.get("/content/brands")).data;
-
-export const subscribeNewsletter = async (email: string) =>
-  (await API.post("/content/newsletter", { email })).data;
 
 export const askChat = async (
   message: string,

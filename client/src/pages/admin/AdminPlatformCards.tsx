@@ -172,7 +172,7 @@ export default function AdminPlatformCards() {
     <>
       <form onSubmit={handleSubmit} className="admin-form-grid" noValidate>
         <p className="admin-muted" style={{ margin: 0 }}>
-          კატეგორიის ქარდები ჩანს მენიუში, კატეგორიის გვერდზე და ფილტრში.
+          ერთადერთი ადგილი პლატფორმის სურათებისთვის. ჩანს მენიუში, კატეგორიის გვერდზე და ფილტრში.
           URL რჩება /category/PlayStation/{form.slug || "ps4"}.
         </p>
         <select

@@ -15,9 +15,9 @@ import ImageUrlField, {
 import AdminDashboard from "./admin/AdminDashboard";
 import AdminOrders from "./admin/AdminOrders";
 import AdminCustomers from "./admin/AdminCustomers";
-import AdminPlatformCards from "./admin/AdminPlatformCards";
 import { getPlatformCards } from "../services/contentService";
 import { PLATFORM_BRANDS } from "../utils/platformCatalog";
+import { isBannerProduct } from "../utils/pricing";
 import SeoHead from "../components/SeoHead";
 import { parseTags, productSearchText } from "../utils/tags";
 import {
@@ -36,7 +36,13 @@ import {
 } from "../utils/productKind";
 import { totalStock } from "../utils/productColors";
 
-type Tab = "overview" | "orders" | "products" | "customers" | "content";
+type Tab =
+  | "overview"
+  | "orders"
+  | "products"
+  | "banners"
+  | "content"
+  | "customers";
 
 const CATEGORY_OPTIONS = [
   ...PLATFORM_BRANDS.map((item) => item.label),
@@ -95,9 +101,8 @@ export default function Admin() {
   const [imageUrl, setImageUrl] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [category, setCategory] = useState("PlayStation");
-  const [isHeroBanner, setIsHeroBanner] = useState(false);
-  const [isPlatformCard, setIsPlatformCard] = useState(false);
   const [platformCards, setPlatformCards] = useState<IPlatformCard[]>([]);
+  const isBannerEditor = activeTab === "banners";
   const [platform, setPlatform] = useState("");
   const [genre, setGenre] = useState("");
   const [tags, setTags] = useState("");
@@ -141,19 +146,19 @@ export default function Admin() {
     e.preventDefault();
     const missing = !title.trim()
       ? "სათაური აკლია."
-      : !description.trim()
+      : !isBannerEditor && !description.trim()
         ? "აღწერა აკლია."
         : !imageUrl.trim()
           ? "მთავარი ფოტო აკლია — ატვირთე ფაილი ან ჩასვი Cloudinary ლინკი."
-          : !isHeroBanner && !parseKind(kind)
+          : !isBannerEditor && !parseKind(kind)
             ? "აირჩიე ტიპი: კონსოლი, თამაში ან აქსესუარი."
-          : !isHeroBanner && !platform
+          : !isBannerEditor && !platform
             ? "აირჩიე პლატფორმა."
-          : !isHeroBanner && !parseCondition(condition)
+          : !isBannerEditor && !parseCondition(condition)
             ? "აირჩიე მდგომარეობა: ახალი, მეორადი ან შეკეთებული."
-          : !isHeroBanner && !price
+          : !isBannerEditor && !price
             ? "ჩაწერე ფასი."
-            : !isHeroBanner &&
+            : !isBannerEditor &&
                 colors.filter((item) => item.name.trim()).length === 0 &&
                 stock === ""
               ? "ჩაწერე მარაგი, ან დაამატე ფერები და თითოზე ცალი."
@@ -165,34 +170,40 @@ export default function Admin() {
     setFormError("");
     setSaving(true);
     try {
-      const namedColors = isHeroBanner
+      const namedColors = isBannerEditor
         ? []
         : colors.filter((item) => item.name.trim());
       const stockFromColors = namedColors.reduce(
         (sum, item) => sum + Math.max(0, Number(item.stock) || 0),
         0,
       );
+      const bannerCategory = category.startsWith("banner")
+        ? category
+        : "banner-hero";
       const productData = {
         title,
-        description,
-        price: isHeroBanner ? 0 : Number(price),
-        discount: isHeroBanner ? 0 : Number(discount) || 0,
-        stock: isHeroBanner
+        description: isBannerEditor ? description.trim() || title : description,
+        price: isBannerEditor ? 0 : Number(price),
+        discount: isBannerEditor ? 0 : Number(discount) || 0,
+        stock: isBannerEditor
           ? 1
           : namedColors.length
             ? stockFromColors
             : Number(stock),
         imageUrl,
-        images: isHeroBanner ? [] : images,
+        images: isBannerEditor ? [] : images,
         colors: namedColors,
-        category: isHeroBanner ? "banner-hero" : category,
-        isHeroBanner,
-        platform: isHeroBanner ? "" : platform,
-        genre: isHeroBanner ? "" : genre,
-        tags: isHeroBanner ? [] : parseTags(tags),
-        condition: isHeroBanner ? "" : parseCondition(condition),
-        kind: isHeroBanner ? "" : parseKind(kind),
-        isBestSeller: isHeroBanner ? false : isBestSeller,
+        category: isBannerEditor ? bannerCategory : category,
+        isHeroBanner: isBannerEditor
+          ? bannerCategory !== "banner-middle" &&
+            bannerCategory !== "banner-bottom"
+          : false,
+        platform: isBannerEditor ? "" : platform,
+        genre: isBannerEditor ? "" : genre,
+        tags: isBannerEditor ? [] : parseTags(tags),
+        condition: isBannerEditor ? "" : parseCondition(condition),
+        kind: isBannerEditor ? "" : parseKind(kind),
+        isBestSeller: isBannerEditor ? false : isBestSeller,
       };
 
       if (editingId) {
@@ -226,14 +237,12 @@ export default function Admin() {
     setImageUrl(p.imageUrl || "");
     setImages(p.images || []);
     setCategory(p.category || "PlayStation");
-    setIsHeroBanner(!!p.isHeroBanner);
-    setIsPlatformCard(false);
     setPlatform(p.platform || "");
     setGenre(p.genre || "");
     setTags((p.tags || []).join(", "));
     setIsBestSeller(!!p.isBestSeller);
-    setCondition(p.isHeroBanner ? "" : productCondition(p));
-    setKind(p.isHeroBanner ? "" : productKind(p));
+    setCondition(isBannerProduct(p) ? "" : productCondition(p));
+    setKind(isBannerProduct(p) ? "" : productKind(p));
     setColors(p.colors || []);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -248,8 +257,6 @@ export default function Admin() {
     setImageUrl("");
     setImages([]);
     setCategory("PlayStation");
-    setIsHeroBanner(false);
-    setIsPlatformCard(false);
     setPlatform("");
     setGenre("");
     setTags("");
@@ -273,22 +280,26 @@ export default function Admin() {
 
   const visibleProducts = useMemo(() => {
     return products.filter((p) => {
+      const banner = isBannerProduct(p);
+      if (isBannerEditor && !banner) return false;
+      if (!isBannerEditor && banner) return false;
       const hay = productSearchText(p);
       if (productQ && !hay.includes(productQ.toLowerCase())) return false;
+      if (isBannerEditor) return true;
       const left = totalStock(p);
-      if (stockFilter === "sold" && (p.isHeroBanner || left > 0)) return false;
-      if (stockFilter === "low" && (p.isHeroBanner || left > 3 || left <= 0))
-        return false;
+      if (stockFilter === "sold" && left > 0) return false;
+      if (stockFilter === "low" && (left > 3 || left <= 0)) return false;
       return true;
     });
-  }, [products, productQ, stockFilter]);
+  }, [products, productQ, stockFilter, isBannerEditor]);
 
   const tabs: [Tab, string][] = [
     ["overview", "მიმოხილვა"],
     ["orders", "შეკვეთები"],
     ["products", "პროდუქტები"],
+    ["banners", "ბანერები"],
+    ["content", "კონტენტი"],
     ["customers", "მომხმარებლები"],
-    ["content", "საიტის კონტენტი"],
   ];
 
   return (
@@ -297,7 +308,7 @@ export default function Admin() {
       <header className="admin-head">
         <div>
           <h1>RetroBit ადმინი</h1>
-          <p>პროდუქტები, მარაგი, შეკვეთების პროცესი და კლიენტები — ერთი პანელიდან.</p>
+          <p>შეკვეთები, პროდუქტები, ფასდაკლება, ბანერები და კონტენტი — ერთი პანელი.</p>
         </div>
         <div className="admin-head-actions">
           <Link to="/profile" className="admin-btn ghost">
@@ -315,7 +326,12 @@ export default function Admin() {
             key={id}
             type="button"
             className={activeTab === id ? "on" : ""}
-            onClick={() => setActiveTab(id)}
+            onClick={() => {
+              if (id === activeTab) return;
+              setActiveTab(id);
+              resetForm();
+              if (id === "banners") setCategory("banner-hero");
+            }}
           >
             {label}
           </button>
@@ -337,60 +353,36 @@ export default function Admin() {
 
       {activeTab === "content" && <AdminContent />}
 
-      {activeTab === "products" && (
+      {(activeTab === "products" || activeTab === "banners") && (
         <>
           <div
             className="admin-form"
             style={{
-              borderColor: editingId && !isPlatformCard ? "#f59e0b" : "#334155",
+              borderColor: editingId ? "#f59e0b" : "#334155",
             }}
           >
             <div className="admin-form-head">
               <h3 style={{ color: editingId ? "#f59e0b" : "#38bdf8" }}>
-                {isPlatformCard
-                  ? "კატეგორიის ქარდი / პლატფორმა"
+                {isBannerEditor
+                  ? editingId
+                    ? "ბანერის რედაქტირება"
+                    : "ახალი ბანერი"
                   : editingId
                     ? "პროდუქტის რედაქტირება"
-                    : "ახალი პროდუქტი ან მთავარი ბანერი"}
+                    : "ახალი პროდუქტი"}
               </h3>
-              {editingId && !isPlatformCard && (
+              {editingId && (
                 <button type="button" className="admin-btn ghost" onClick={resetForm}>
                   გაუქმება
                 </button>
               )}
             </div>
+            <p className="admin-muted" style={{ margin: "0 0 12px" }}>
+              {isBannerEditor
+                ? "მთავარი, შუა და ქვედა ბანერები მხოლოდ აქ. პროდუქტის ფოტო პროდუქტების ტაბშია."
+                : "კატალოგი: ფასი, მარაგი, ფასდაკლება %. კონსოლების ბარათები კონტენტშია, ბანერები — ცალკე ტაბში."}
+            </p>
 
-            <div className="admin-form-grid">
-              <label className="admin-check">
-                <input
-                  type="checkbox"
-                  checked={isHeroBanner}
-                  onChange={(e) => {
-                    const on = e.target.checked;
-                    setIsHeroBanner(on);
-                    if (on) setIsPlatformCard(false);
-                  }}
-                  disabled={isPlatformCard}
-                />
-                ეს არის მთავარი საიტის ბანერი (Hero Banner)
-              </label>
-              <label className="admin-check">
-                <input
-                  type="checkbox"
-                  checked={isPlatformCard}
-                  onChange={(e) => {
-                    const on = e.target.checked;
-                    setIsPlatformCard(on);
-                    if (on) setIsHeroBanner(false);
-                  }}
-                />
-                კატეგორიის ქარდი / პლატფორმა (Platform Card)
-              </label>
-            </div>
-
-            {isPlatformCard ? (
-              <AdminPlatformCards />
-            ) : (
             <form onSubmit={handleSubmit} noValidate className="admin-form-grid">
               <input
                 type="text"
@@ -400,20 +392,36 @@ export default function Admin() {
                 required
                 style={inputStyle}
               />
-              <textarea
-                placeholder={"პირველი აბზაცი ტექსტი.\n• მეხსიერება: 64 GB\n• კომპლექტში: 2 ჯოისტიკი, HDMI"}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                required
-                rows={8}
-                style={{ ...inputStyle, resize: "vertical", minHeight: 140 }}
-              />
-              <p className="admin-hint">
-                სპეცები ცალკე ხაზზე წერდი, ზუსტად როგორც R36S-ზე: წერტილი, სახელი, ორწერტილი. მაგ:
-                მეხსიერება: 64 GB. უბრალო აბზაცი ცხრილში არ იშლება.
-              </p>
+              {isBannerEditor ? (
+                <select
+                  value={
+                    category.startsWith("banner") ? category : "banner-hero"
+                  }
+                  onChange={(e) => setCategory(e.target.value)}
+                  style={inputStyle}
+                >
+                  <option value="banner-hero">მთავარი ბანერი (hero)</option>
+                  <option value="banner-middle">შუა ბანერი</option>
+                  <option value="banner-bottom">ქვედა ბანერი</option>
+                </select>
+              ) : (
+                <>
+                  <textarea
+                    placeholder={"პირველი აბზაცი ტექსტი.\n• მეხსიერება: 64 GB\n• კომპლექტში: 2 ჯოისტიკი, HDMI"}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    required
+                    rows={8}
+                    style={{ ...inputStyle, resize: "vertical", minHeight: 140 }}
+                  />
+                  <p className="admin-hint">
+                    სპეცები ცალკე ხაზზე წერდი, ზუსტად როგორც R36S-ზე: წერტილი, სახელი, ორწერტილი. მაგ:
+                    მეხსიერება: 64 GB. უბრალო აბზაცი ცხრილში არ იშლება.
+                  </p>
+                </>
+              )}
 
-              {!isHeroBanner && (
+              {!isBannerEditor && (
                 <div className="admin-grid-3">
                   <input
                     type="number"
@@ -457,23 +465,27 @@ export default function Admin() {
               )}
 
               <p className="admin-muted" style={{ margin: 0 }}>
-                {isHeroBanner
+                {isBannerEditor
                   ? "ბანერის სურათი Cloudinary-ზე ადის ამ ფორმიდან — აირჩიე ფაილი."
                   : "მთავარი ფოტო კვადრატული უნდა იყოს (1:1, მაგ. 1200×1200 JPG/WebP). ფართო ბანერი ბარათზე და გვერდზე ცარიელ ადგილს ტოვებს."}
               </p>
               <ImageUrlField
                 value={imageUrl}
                 onChange={setImageUrl}
-                hint="მთავარი ფოტო — კვადრატი 1:1 (1200×1200). ფაილი ადის Cloudinary-ზე."
+                hint={
+                  isBannerEditor
+                    ? "ბანერის ფოტო — ფართო JPG/WebP. ფაილი ადის Cloudinary-ზე."
+                    : "მთავარი ფოტო — კვადრატი 1:1 (1200×1200). ფაილი ადის Cloudinary-ზე."
+                }
               />
-              {!isHeroBanner && (
+              {!isBannerEditor && (
                 <>
                   <GalleryImagesField images={images} onChange={setImages} />
                   <ProductColorsField colors={colors} onChange={setColors} />
                 </>
               )}
 
-              {!isHeroBanner && (
+              {!isBannerEditor && (
                 <>
                   <select
                     value={kind}
@@ -572,19 +584,19 @@ export default function Admin() {
                     : "დამატება"}
               </button>
             </form>
-            )}
           </div>
 
-          {!isPlatformCard && (
-          <>
           <div className="admin-toolbar">
-            <h3 style={{ margin: 0 }}>პროდუქტები ({visibleProducts.length})</h3>
+            <h3 style={{ margin: 0 }}>
+              {isBannerEditor ? "ბანერები" : "პროდუქტები"} ({visibleProducts.length})
+            </h3>
             <input
               className="admin-search"
               placeholder="ძებნა სათაურით / პლატფორმით"
               value={productQ}
               onChange={(e) => setProductQ(e.target.value)}
             />
+            {!isBannerEditor && (
             <div className="admin-pills">
               {(
                 [
@@ -603,6 +615,7 @@ export default function Admin() {
                 </button>
               ))}
             </div>
+            )}
           </div>
 
           {loading ? (
@@ -615,11 +628,15 @@ export default function Admin() {
                     {p.imageUrl && <img src={p.imageUrl} alt="" />}
                     <div>
                       <h4>
-                        {p.title} {p.isHeroBanner && " [ბანერი]"}
+                        {p.title} {isBannerProduct(p) && " [ბანერი]"}
                       </h4>
                       <p>
-                        {p.isHeroBanner
-                          ? "სარეკლამო ბანერი"
+                        {isBannerProduct(p)
+                          ? p.category === "banner-middle"
+                            ? "შუა ბანერი"
+                            : p.category === "banner-bottom"
+                              ? "ქვედა ბანერი"
+                              : "მთავარი ბანერი"
                           : `${p.price} ₾ ${p.discount ? `(−${p.discount}%)` : ""} · ${
                               totalStock(p) <= 0
                                 ? "SOLD"
@@ -662,8 +679,6 @@ export default function Admin() {
                 </div>
               ))}
             </div>
-          )}
-          </>
           )}
         </>
       )}

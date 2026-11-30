@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { IPlatformCard } from "../types";
-import { nextPlatformArtUrl, platformArtUrl } from "../utils/platformArt";
+import { platformArtUrl } from "../utils/platformArt";
 import { optimizedImage } from "../utils/optimizedImage";
 import { setPlatformImageFallback } from "../utils/platformPlaceholder";
 
@@ -134,14 +134,16 @@ export default function PlatformCarousel({
                         onError={(event) => {
                           const img = event.currentTarget;
                           if (img.dataset.ph === "1") return;
-                          if (/^https?:/i.test(img.src) && !img.dataset.local) {
-                            img.dataset.local = "1";
-                            img.src = platformArtUrl(item.slug);
-                            return;
-                          }
-                          const next = nextPlatformArtUrl(item.slug, img.src);
-                          if (next) {
-                            img.src = next;
+                          const original = String(item.imageUrl || "").trim();
+                          if (
+                            original &&
+                            /^https?:/i.test(original) &&
+                            img.dataset.orig !== "1" &&
+                            img.currentSrc !== original &&
+                            img.src !== original
+                          ) {
+                            img.dataset.orig = "1";
+                            img.src = original;
                             return;
                           }
                           setPlatformImageFallback(img);

@@ -15,7 +15,6 @@ import ShopFilters from "../components/ShopFilters";
 import ReviewsSection from "../components/ReviewsSection";
 import FaqSection from "../components/FaqSection";
 import RecentlyViewed from "../components/RecentlyViewed";
-import NewsletterSignup from "../components/NewsletterSignup";
 import BestSellersSlider from "../components/BestSellersSlider";
 import PlatformCarousel from "../components/PlatformCarousel";
 import GameCovers from "../components/GameCovers";
@@ -626,7 +625,6 @@ export default function CategoryView() {
         />
         <FaqSection />
         <RecentlyViewed />
-        <NewsletterSignup />
       </LazyMount>
     </div>
   );

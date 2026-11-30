@@ -6,7 +6,6 @@ import { onPageMediaError, pageMediaUrl } from "../utils/pageMedia";
 import { SELL_BRANDS, SELL_FAQS } from "../data/sellCatalog";
 import ReviewsSection from "../components/ReviewsSection";
 import RecentlyViewed from "../components/RecentlyViewed";
-import NewsletterSignup from "../components/NewsletterSignup";
 import SellEstimator from "../components/SellEstimator";
 import SeoHead from "../components/SeoHead";
 import { breadcrumbGraph, jsonLdGraph } from "../seo/site";
@@ -406,7 +405,6 @@ export default function Sell() {
 
       <ReviewsSection />
       <RecentlyViewed />
-      <NewsletterSignup />
     </div>
   );
 }

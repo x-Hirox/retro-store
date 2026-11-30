@@ -7,10 +7,8 @@ import {
   getChatReplies,
   getCollections,
   getFaqs,
-  getPlatformCards,
   getReviews,
   getSiteSettings,
-  getSubscribers,
   updateContent,
   updateSettings,
 } from "../services/contentService";
@@ -22,25 +20,22 @@ import type {
   IChatQuickReply,
   ICollectionPage,
   IFaq,
-  INewsletterSubscriber,
-  IPlatformCard,
   IReview,
   ISiteSettings,
 } from "../types";
 import { DEFAULT_RETURNS_POLICY } from "../utils/returnsPolicy";
 import { normalizeHttpUrl } from "../utils/socials";
+import AdminPlatformCards from "./admin/AdminPlatformCards";
 
 type Tab =
+  | "platforms"
+  | "brands"
   | "socials"
   | "reviews"
   | "faqs"
   | "chat"
-  | "platforms"
-  | "brands"
   | "collections"
-  | "settings"
-  | "inbox"
-  | "newsletter";
+  | "settings";
 
 const inputStyle: CSSProperties = {
   padding: "10px",
@@ -53,23 +48,25 @@ const inputStyle: CSSProperties = {
 };
 
 export default function AdminContent() {
-  const [tab, setTab] = useState<Tab>("socials");
+  const [tab, setTab] = useState<Tab>("platforms");
 
   return (
     <div>
+      <p style={{ margin: "0 0 14px", fontSize: 13, color: "#94a3b8" }}>
+        კონსოლების ბარათები = კატეგორიის სურათები. ბრენდები = მთავარი გვერდის ლოგოები.
+        სოციალური = ფუტერის ლინკები. პროდუქტები, ფასდაკლება და ბანერები ზედა ტაბებშია.
+      </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
         {(
           [
-            ["socials", "📱 სოციალური ქსელები"],
-            ["reviews", "⭐ შეფასებები"],
-            ["platforms", "🖼️ კონსოლების ბარათები"],
-            ["brands", "🏷️ ბრენდები (ლოგოები)"],
-            ["faqs", "❓ კითხვები"],
-            ["chat", "💬 ჩატის პასუხები"],
-            ["inbox", "📥 ჩატის შემოსულები"],
-            ["collections", "📂 კოლექციები"],
-            ["settings", "⚙️ საიტის ტექსტები"],
-            ["newsletter", "✉️ გამოწერები"],
+            ["platforms", "კონსოლების ბარათები"],
+            ["brands", "ბრენდები"],
+            ["socials", "სოციალური ქსელები"],
+            ["reviews", "შეფასებები"],
+            ["faqs", "კითხვები"],
+            ["chat", "ჩატი"],
+            ["collections", "კოლექციები"],
+            ["settings", "საიტის ტექსტები"],
           ] as [Tab, string][]
         ).map(([id, label]) => (
           <button
@@ -89,16 +86,19 @@ export default function AdminContent() {
         ))}
       </div>
 
+      {tab === "platforms" && <AdminPlatformCards />}
+      {tab === "brands" && <BrandsAdmin />}
       {tab === "socials" && <SocialsAdmin />}
       {tab === "reviews" && <ReviewsAdmin />}
       {tab === "faqs" && <FaqsAdmin />}
-      {tab === "chat" && <ChatAdmin />}
-      {tab === "inbox" && <InboxAdmin />}
-      {tab === "platforms" && <PlatformsAdmin />}
-      {tab === "brands" && <BrandsAdmin />}
+      {tab === "chat" && (
+        <div style={{ display: "grid", gap: 28 }}>
+          <ChatAdmin />
+          <InboxAdmin />
+        </div>
+      )}
       {tab === "collections" && <CollectionsAdmin />}
       {tab === "settings" && <SettingsAdmin />}
-      {tab === "newsletter" && <NewsletterAdmin />}
     </div>
   );
 }
@@ -236,99 +236,6 @@ function InboxAdmin() {
         </div>
       ))}
     </div>
-  );
-}
-
-function PlatformsAdmin() {
-  const emptyForm = {
-    brand: "nintendo",
-    name: "",
-    slug: "",
-    imageUrl: "",
-    year: "",
-  };
-  const [items, setItems] = useState<IPlatformCard[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState(emptyForm);
-  const load = () => getPlatformCards().then(setItems);
-  useEffect(() => {
-    load();
-  }, []);
-
-  return (
-    <CrudBlock
-      title="კონსოლების ბარათები"
-      submitLabel={editingId ? "სურათის შენახვა" : "დამატება"}
-      onSubmit={async () => {
-        if (editingId) {
-          await updateContent("platform-cards", editingId, form);
-          setEditingId(null);
-        } else {
-          await createContent("platform-cards", form);
-        }
-        setForm(emptyForm);
-        load();
-      }}
-    >
-      <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
-        პლატფორმის ქარდები იგივეა, რაც პროდუქტების ტაბში „კატეგორიის ქარდი /
-        პლატფორმა“. სურათი ატვირთე Cloudinary-ზე (PNG, JPG, WebP, SVG, GIF)
-        ან ჩასვი ლინკი. URL რჩება /category/PlayStation/ps4.
-      </p>
-      <input style={inputStyle} placeholder="ბრენდი: nintendo / playstation / xbox" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} required />
-      <input style={inputStyle} placeholder="სახელი, მაგ: Nintendo 64" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-      <input style={inputStyle} placeholder="slug, მაგ: n64" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} required />
-      <ImageUrlField
-        value={form.imageUrl}
-        onChange={(imageUrl) => setForm({ ...form, imageUrl })}
-        allowUrl
-        placeholder="მაგ: /images/platforms/dsl.png ან Cloudinary ლინკი"
-        hint="ან ჩააგდე client/public/images/platforms/dsl.png — ან ატვირთე აქ Cloudinary-ზე."
-      />
-      <input style={inputStyle} placeholder="წელი" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
-      {editingId && (
-        <button
-          type="button"
-          onClick={() => {
-            setEditingId(null);
-            setForm(emptyForm);
-          }}
-          style={smallBtn("#475569")}
-        >
-          გაუქმება
-        </button>
-      )}
-      <List
-        items={items.map((item) => ({
-          id: item._id,
-          title: `${item.brand} — ${item.name}`,
-          subtitle: item.slug,
-          imageUrl: item.imageUrl,
-          extra: (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(item._id);
-                setForm({
-                  brand: item.brand,
-                  name: item.name,
-                  slug: item.slug,
-                  imageUrl: item.imageUrl,
-                  year: item.year || "",
-                });
-              }}
-              style={smallBtn("#f59e0b")}
-            >
-              სურათის შეცვლა
-            </button>
-          ),
-        }))}
-        onDelete={async (id) => {
-          await deleteContent("platform-cards", id);
-          load();
-        }}
-      />
-    </CrudBlock>
   );
 }
 
@@ -703,8 +610,6 @@ function SettingsAdmin() {
   const [form, setForm] = useState<ISiteSettings>({
     chatGreeting: "",
     chatSubtitle: "",
-    newsletterTitle: "",
-    newsletterButton: "",
     footerPhone: "",
     footerEmail: "",
     footerHours: "",
@@ -735,8 +640,6 @@ function SettingsAdmin() {
           await updateSettings({
             chatGreeting: form.chatGreeting,
             chatSubtitle: form.chatSubtitle,
-            newsletterTitle: form.newsletterTitle,
-            newsletterButton: form.newsletterButton,
             footerPhone: form.footerPhone,
             footerEmail: form.footerEmail,
             footerHours: form.footerHours,
@@ -752,7 +655,7 @@ function SettingsAdmin() {
       }}
       style={{ display: "grid", gap: 10, background: "#1e293b", padding: 20, borderRadius: 12 }}
     >
-      <h3>საიტის ტექსტები (ჩატი, ფუტერი, ნიუსლეთერი)</h3>
+      <h3>საიტის ტექსტები (ჩატი, ფუტერი)</h3>
       {status && (
         <p
           role="status"
@@ -772,8 +675,6 @@ function SettingsAdmin() {
         [
           ["chatGreeting", "ჩატის მისალმება"],
           ["chatSubtitle", "ჩატის ქვეტექსტი"],
-          ["newsletterTitle", "ნიუსლეთერის სათაური"],
-          ["newsletterButton", "ნიუსლეთერის ღილაკი"],
           ["footerPhone", "ტელეფონი"],
           ["footerEmail", "ელფოსტა"],
           ["footerHours", "სამუშაო საათები"],
@@ -821,23 +722,6 @@ function SettingsAdmin() {
   );
 }
 
-function NewsletterAdmin() {
-  const [items, setItems] = useState<INewsletterSubscriber[]>([]);
-  useEffect(() => {
-    getSubscribers().then(setItems).catch(() => setItems([]));
-  }, []);
-  return (
-    <div>
-      <h3>ნიუსლეთერის გამოწერები ({items.length})</h3>
-      {items.map((item) => (
-        <div key={item._id} style={{ background: "#1e293b", padding: 10, borderRadius: 8, marginBottom: 6 }}>
-          {item.email}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function CrudBlock({
   title,
   onSubmit,
@@ -853,7 +737,12 @@ function CrudBlock({
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        await onSubmit();
+        try {
+          await onSubmit();
+        } catch (err: unknown) {
+          const ax = err as { response?: { data?: { message?: string } } };
+          alert(ax.response?.data?.message || "შენახვა ვერ მოხერხდა");
+        }
       }}
       style={{ display: "grid", gap: 10 }}
     >
