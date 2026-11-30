@@ -158,7 +158,7 @@ export const deleteContent = async (path: string, id: string) => {
 };
 
 export const updateSettings = async (data: Partial<ISiteSettings>) =>
-  (await API.put("/content/settings", data)).data;
+  (await API.put("/content/settings", data, { timeout: 25000 })).data;
 
 export const getChatMessages = async (): Promise<IChatMessage[]> =>
   (await API.get("/content/chat-messages")).data;

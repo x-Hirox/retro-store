@@ -498,6 +498,22 @@ function CollectionsAdmin() {
   );
 }
 
+function saveErrorMessage(err: unknown) {
+  const ax = err as {
+    response?: { status?: number; data?: { message?: string } };
+    message?: string;
+    code?: string;
+  };
+  const status = ax.response?.status;
+  if (status === 401 || status === 403) {
+    return "შენახვა საჭიროებს ადმინ შესვლას. გაიარე ავტორიზაცია თავიდან (/admin).";
+  }
+  if (ax.code === "ECONNABORTED") {
+    return "სერვერი დიდხანს არ პასუხობს. სცადე ხელახლა.";
+  }
+  return ax.response?.data?.message || ax.message || "შენახვა ვერ მოხერხდა";
+}
+
 function SocialsAdmin() {
   const [form, setForm] = useState<ISiteSettings>({
     chatGreeting: "",
@@ -515,36 +531,63 @@ function SocialsAdmin() {
     socialX: "",
     extraSocials: [],
   });
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
-    getSiteSettings().then((settings) =>
-      setForm({
-        ...settings,
-        extraSocials: Array.isArray(settings.extraSocials) ? settings.extraSocials : [],
-      }),
-    );
+    getSiteSettings()
+      .then((settings) =>
+        setForm({
+          ...settings,
+          extraSocials: Array.isArray(settings.extraSocials) ? settings.extraSocials : [],
+        }),
+      )
+      .catch((err: unknown) => setStatus({ kind: "err", text: saveErrorMessage(err) }));
   }, []);
+
+  const saveSocials = async () => {
+    setSaving(true);
+    setStatus(null);
+    const extras = (form.extraSocials || [])
+      .map((row) => ({
+        label: String(row.label || "").trim(),
+        url: normalizeHttpUrl(row.url),
+      }))
+      .filter((row) => row.label && row.url);
+    try {
+      const saved = await updateSettings({
+        socialFacebook: normalizeHttpUrl(form.socialFacebook),
+        socialInstagram: normalizeHttpUrl(form.socialInstagram),
+        socialTiktok: normalizeHttpUrl(form.socialTiktok),
+        socialYoutube: normalizeHttpUrl(form.socialYoutube),
+        socialX: normalizeHttpUrl(form.socialX),
+        extraSocials: extras,
+      });
+      setForm((prev) => ({
+        ...prev,
+        socialFacebook: saved.socialFacebook || "",
+        socialInstagram: saved.socialInstagram || "",
+        socialTiktok: saved.socialTiktok || "",
+        socialYoutube: saved.socialYoutube || "",
+        socialX: saved.socialX || "",
+        extraSocials: Array.isArray(saved.extraSocials) ? saved.extraSocials : extras,
+      }));
+      setStatus({
+        kind: "ok",
+        text: "შენახულია. ფუტერი განახლდება საიტის გვერდის განახლების შემდეგ.",
+      });
+    } catch (err: unknown) {
+      setStatus({ kind: "err", text: saveErrorMessage(err) });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <form
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        const extras = (form.extraSocials || [])
-          .map((row) => ({
-            label: String(row.label || "").trim(),
-            url: normalizeHttpUrl(row.url),
-          }))
-          .filter((row) => row.label && row.url);
-        await updateSettings({
-          socialFacebook: normalizeHttpUrl(form.socialFacebook),
-          socialInstagram: normalizeHttpUrl(form.socialInstagram),
-          socialTiktok: normalizeHttpUrl(form.socialTiktok),
-          socialYoutube: normalizeHttpUrl(form.socialYoutube),
-          socialX: normalizeHttpUrl(form.socialX),
-          extraSocials: extras,
-        });
-        setForm((prev) => ({ ...prev, extraSocials: extras }));
-        alert("სოციალური ბმულები შენახულია");
+        void saveSocials();
       }}
       style={{ display: "grid", gap: 10, background: "#1e293b", padding: 20, borderRadius: 12 }}
     >
@@ -552,6 +595,21 @@ function SocialsAdmin() {
       <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
         ცარიელი ველი ფუტერში არ გამოჩნდება. თუ https:// გამოტოვე, შენახვისას დაემატება.
       </p>
+      {status && (
+        <p
+          role="status"
+          style={{
+            margin: 0,
+            padding: "10px 12px",
+            borderRadius: 8,
+            background: status.kind === "ok" ? "#065f46" : "#7f1d1d",
+            color: "#fff",
+            fontSize: 14,
+          }}
+        >
+          {status.text}
+        </p>
+      )}
       {(
         [
           ["socialFacebook", "Facebook", "https://www.facebook.com/..."],
@@ -626,8 +684,16 @@ function SocialsAdmin() {
       >
         სხვა არხის დამატება
       </button>
-      <button type="submit" style={{ ...smallBtn("#10b981"), padding: "12px" }}>
-        შენახვა
+      <button
+        type="submit"
+        disabled={saving}
+        style={{
+          ...smallBtn(saving ? "#64748b" : "#10b981"),
+          padding: "12px",
+          opacity: saving ? 0.8 : 1,
+        }}
+      >
+        {saving ? "ინახება..." : "შენახვა"}
       </button>
     </form>
   );
@@ -645,36 +711,63 @@ function SettingsAdmin() {
     footerAddress: "",
     returnsPolicy: "",
   });
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
-    getSiteSettings().then((settings) =>
-      setForm({
-        ...settings,
-        returnsPolicy: String(settings.returnsPolicy || "").trim() || DEFAULT_RETURNS_POLICY,
-      }),
-    );
+    getSiteSettings()
+      .then((settings) =>
+        setForm({
+          ...settings,
+          returnsPolicy: String(settings.returnsPolicy || "").trim() || DEFAULT_RETURNS_POLICY,
+        }),
+      )
+      .catch((err: unknown) => setStatus({ kind: "err", text: saveErrorMessage(err) }));
   }, []);
 
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        await updateSettings({
-          chatGreeting: form.chatGreeting,
-          chatSubtitle: form.chatSubtitle,
-          newsletterTitle: form.newsletterTitle,
-          newsletterButton: form.newsletterButton,
-          footerPhone: form.footerPhone,
-          footerEmail: form.footerEmail,
-          footerHours: form.footerHours,
-          footerAddress: form.footerAddress,
-          returnsPolicy: form.returnsPolicy,
-        });
-        alert("პარამეტრები შენახულია");
+        setSaving(true);
+        setStatus(null);
+        try {
+          await updateSettings({
+            chatGreeting: form.chatGreeting,
+            chatSubtitle: form.chatSubtitle,
+            newsletterTitle: form.newsletterTitle,
+            newsletterButton: form.newsletterButton,
+            footerPhone: form.footerPhone,
+            footerEmail: form.footerEmail,
+            footerHours: form.footerHours,
+            footerAddress: form.footerAddress,
+            returnsPolicy: form.returnsPolicy,
+          });
+          setStatus({ kind: "ok", text: "პარამეტრები შენახულია" });
+        } catch (err: unknown) {
+          setStatus({ kind: "err", text: saveErrorMessage(err) });
+        } finally {
+          setSaving(false);
+        }
       }}
       style={{ display: "grid", gap: 10, background: "#1e293b", padding: 20, borderRadius: 12 }}
     >
       <h3>საიტის ტექსტები (ჩატი, ფუტერი, ნიუსლეთერი)</h3>
+      {status && (
+        <p
+          role="status"
+          style={{
+            margin: 0,
+            padding: "10px 12px",
+            borderRadius: 8,
+            background: status.kind === "ok" ? "#065f46" : "#7f1d1d",
+            color: "#fff",
+            fontSize: 14,
+          }}
+        >
+          {status.text}
+        </p>
+      )}
       {(
         [
           ["chatGreeting", "ჩატის მისალმება"],
@@ -713,8 +806,16 @@ function SettingsAdmin() {
       >
         ნაგულისხმევი ტექსტის ჩასმა
       </button>
-      <button type="submit" style={{ ...smallBtn("#10b981"), padding: "12px" }}>
-        შენახვა
+      <button
+        type="submit"
+        disabled={saving}
+        style={{
+          ...smallBtn(saving ? "#64748b" : "#10b981"),
+          padding: "12px",
+          opacity: saving ? 0.8 : 1,
+        }}
+      >
+        {saving ? "ინახება..." : "შენახვა"}
       </button>
     </form>
   );

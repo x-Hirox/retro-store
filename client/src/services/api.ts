@@ -40,8 +40,14 @@ API.interceptors.response.use(
   (response) => response,
   (error) => {
     const url = String(error.config?.url || "");
-    const isPublicContent = url.includes("/content/");
-    if (error.response && error.response.status === 401 && !isPublicContent) {
+    const method = String(error.config?.method || "get").toLowerCase();
+    const isPublicGet =
+      method === "get" &&
+      url.includes("/content/") &&
+      !url.includes("/chat-messages") &&
+      !url.includes("/newsletter") &&
+      !url.includes("/sell-quotes");
+    if (error.response && error.response.status === 401 && !isPublicGet) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       if (window.location.pathname !== "/login") {

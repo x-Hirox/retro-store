@@ -44,6 +44,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>({
       {
         label: { type: String, default: "" },
         url: { type: String, default: "" },
+        _id: false,
       },
     ],
     default: [],

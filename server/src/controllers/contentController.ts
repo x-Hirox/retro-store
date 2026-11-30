@@ -202,17 +202,30 @@ const SOCIAL_URL_KEYS = [
   "socialX",
 ] as const;
 
+const SETTINGS_TEXT_KEYS = [
+  "chatGreeting",
+  "chatSubtitle",
+  "newsletterTitle",
+  "newsletterButton",
+  "footerPhone",
+  "footerEmail",
+  "footerHours",
+  "footerAddress",
+  "returnsPolicy",
+] as const;
+
 export const updateSettings = async (req: Request, res: Response) => {
   try {
-    const body = { ...(req.body as Record<string, unknown>) };
-    delete body._id;
-    delete body.__v;
-    delete body.socialDefaultsApplied;
-    for (const key of SOCIAL_URL_KEYS) {
-      if (key in body) body[key] = normalizeHttpUrl(body[key]);
+    const incoming = (req.body || {}) as Record<string, unknown>;
+    const $set: Record<string, unknown> = { socialDefaultsApplied: true };
+    for (const key of SETTINGS_TEXT_KEYS) {
+      if (key in incoming) $set[key] = clampText(incoming[key], 8000);
     }
-    if (Array.isArray(body.extraSocials)) {
-      body.extraSocials = body.extraSocials
+    for (const key of SOCIAL_URL_KEYS) {
+      if (key in incoming) $set[key] = normalizeHttpUrl(incoming[key]);
+    }
+    if (Array.isArray(incoming.extraSocials)) {
+      $set.extraSocials = incoming.extraSocials
         .map((row) => {
           const item = (row || {}) as { label?: unknown; url?: unknown };
           return {
@@ -223,14 +236,20 @@ export const updateSettings = async (req: Request, res: Response) => {
         .filter((row) => row.label && row.url)
         .slice(0, 12);
     }
-    body.socialDefaultsApplied = true;
-    const settings = await SiteSettings.findOneAndUpdate({}, body, {
-      new: true,
-      upsert: true,
-    });
+    const settings = await SiteSettings.findOneAndUpdate(
+      {},
+      { $set },
+      { new: true, upsert: true, runValidators: true },
+    );
     res.json(settings);
-  } catch {
-    res.status(400).json({ message: "პარამეტრები ვერ განახლდა" });
+  } catch (err) {
+    console.error("updateSettings:", err);
+    res.status(400).json({
+      message:
+        err instanceof Error && err.message
+          ? `პარამეტრები ვერ განახლდა: ${err.message}`
+          : "პარამეტრები ვერ განახლდა",
+    });
   }
 };
 
