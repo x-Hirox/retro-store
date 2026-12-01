@@ -1,4 +1,5 @@
 import { productKeywords } from "../utils/tags.js";
+import { platformsLabel } from "../utils/productPlatforms.js";
 import { productCondition } from "./productCondition.js";
 import { SITE_URL, absUrl, sitePath } from "./config.js";
 import { breadcrumbGraph, jsonLdGraph } from "./html.js";
@@ -23,6 +24,7 @@ export type LeanProduct = {
   }[];
   stock?: number;
   platform?: string;
+  platforms?: string[];
   genre?: string;
   tags?: string[];
   condition?: string;
@@ -184,7 +186,10 @@ export function productCrawlerPayload(product: LeanProduct, sameAs: string[]) {
         ),
         brand: {
           "@type": "Brand",
-          name: product.platform || product.category || "RetroBit",
+          name:
+            platformsLabel(product).replace(/, /g, " / ") ||
+            product.category ||
+            "RetroBit",
         },
         category: product.category,
         itemCondition: itemCondition(product),

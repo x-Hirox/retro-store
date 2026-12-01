@@ -1,3 +1,5 @@
+import { productPlatforms } from "./productPlatforms";
+
 export function parseTags(input: unknown): string[] {
   const raw = Array.isArray(input) ? input.join(",") : String(input || "");
   const seen = new Set<string>();
@@ -18,22 +20,25 @@ export function productSearchText(product: {
   description?: string;
   category?: string;
   platform?: string;
+  platforms?: string[];
   genre?: string;
   tags?: string[];
 }) {
-  return `${product.title || ""} ${product.description || ""} ${product.category || ""} ${product.platform || ""} ${product.genre || ""} ${(product.tags || []).join(" ")}`.toLowerCase();
+  const platforms = productPlatforms(product).join(" ");
+  return `${product.title || ""} ${product.description || ""} ${product.category || ""} ${platforms} ${product.genre || ""} ${(product.tags || []).join(" ")}`.toLowerCase();
 }
 
 export function productKeywords(product: {
   title?: string;
   category?: string;
   platform?: string;
+  platforms?: string[];
   genre?: string;
   tags?: string[];
 }) {
   return parseTags([
     ...(product.tags || []),
-    product.platform || "",
+    ...productPlatforms(product),
     product.category || "",
     product.genre || "",
     "რეტრო კონსოლი",

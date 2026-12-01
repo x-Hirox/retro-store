@@ -7,6 +7,8 @@ import HoloCard from "./HoloCard";
 import { useLang } from "../i18n/LanguageContext";
 import { colorStock, totalStock } from "../utils/productColors";
 import { optimizedImage } from "../utils/optimizedImage";
+import { productPlatforms } from "../utils/productPlatforms";
+import { productImageAlt } from "../utils/imageAlt";
 
 const DRAG_THRESHOLD = 8;
 
@@ -65,7 +67,7 @@ export default function BestSellersSlider({
     if (isBannerProduct(p)) return false;
 
     if (searchQuery) {
-      const hay = `${p.title || ""} ${p.description || ""} ${p.category || ""} ${p.platform || ""} ${p.genre || ""} ${(p.tags || []).join(" ")}`.toLowerCase();
+      const hay = `${p.title || ""} ${p.description || ""} ${p.category || ""} ${productPlatforms(p).join(" ")} ${p.genre || ""} ${(p.tags || []).join(" ")}`.toLowerCase();
       return hay.includes(searchQuery);
     }
 
@@ -231,7 +233,7 @@ export default function BestSellersSlider({
                   {product.imageUrl ? (
                     <img
                       src={optimizedImage(product.imageUrl, 400)}
-                      alt={`${product.title}${product.platform ? ` — ${product.platform}` : ""} | RetroBit`}
+                      alt={productImageAlt(product)}
                       width={400}
                       height={400}
                       loading="lazy"

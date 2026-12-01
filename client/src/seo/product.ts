@@ -6,6 +6,7 @@ import {
   totalStock,
 } from "../utils/productColors";
 import { productCondition } from "../utils/productCondition";
+import { platformsLabel } from "../utils/productPlatforms";
 import { productKeywords } from "../utils/tags";
 import {
   SITE_URL,
@@ -108,7 +109,10 @@ export function productJsonLd(product: IProduct, extraSameAs: string[] = []) {
         ),
         brand: {
           "@type": "Brand",
-          name: product.platform || product.category || "RetroBit",
+          name:
+            platformsLabel(product).replace(/, /g, " / ") ||
+            product.category ||
+            "RetroBit",
         },
         category: product.category,
         itemCondition: itemCondition(product),

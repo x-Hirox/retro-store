@@ -1,3 +1,5 @@
+import { productPlatforms } from "./productPlatforms";
+
 const ALIASES: Record<string, string[]> = {
   playstation: [
     "playstation",
@@ -63,11 +65,20 @@ export function brandKey(platform?: string) {
     .trim();
 }
 
+function brandFromPlatformName(name: string) {
+  const n = name.toLowerCase();
+  for (const [brand, keys] of Object.entries(ALIASES)) {
+    if (keys.some((k) => n === k || n.includes(k))) return brand;
+  }
+  return "";
+}
+
 export function matchesBrand(
   product: {
     title?: string;
     category?: string;
     platform?: string;
+    platforms?: string[];
     description?: string;
   },
   platform?: string,
@@ -75,9 +86,11 @@ export function matchesBrand(
   const brand = brandKey(platform);
   if (!brand || brand === "all") return true;
   const cat = brandKey(product.category);
-  if (!cat) return false;
-  if (cat === brand) return true;
+  if (cat && cat === brand) return true;
+  if (productPlatforms(product).some((name) => brandFromPlatformName(name) === brand)) {
+    return true;
+  }
   const keys = ALIASES[brand];
-  if (!keys) return false;
+  if (!keys || !cat) return false;
   return keys.some((k) => cat === k);
 }

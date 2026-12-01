@@ -1,5 +1,6 @@
 import type { IProduct } from "../types";
 import { matchesBrand } from "./brandMatch";
+import { platformsOverlap, productPlatforms } from "./productPlatforms";
 import { isBannerProduct } from "./pricing";
 import {
   isAccessoryProduct,
@@ -12,9 +13,10 @@ import { totalStock } from "./productColors";
 export { isAccessoryProduct, isConsoleProduct, isGameProduct } from "./productKind";
 
 function samePlatform(current: IProduct, item: IProduct) {
-  const a = String(current.platform || "").trim().toLowerCase();
-  const b = String(item.platform || "").trim().toLowerCase();
-  if (a && b && a === b) return true;
+  if (platformsOverlap(current, item)) return true;
+  if (productPlatforms(current).length && productPlatforms(item).length) {
+    return false;
+  }
   return (
     matchesBrand(item, current.category) ||
     matchesBrand(current, item.category)
@@ -65,7 +67,7 @@ export function suggestSimilar(
   const same = rest.filter(
     (item) =>
       current &&
-      (item.platform === current.platform ||
+      (platformsOverlap(item, current) ||
         item.category === current.category),
   );
   const unique: IProduct[] = [];

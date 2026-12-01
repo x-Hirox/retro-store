@@ -1,3 +1,5 @@
+import { productPlatforms } from "./productPlatforms";
+
 export type ProductKind = "console" | "game" | "accessory";
 
 export const KIND_OPTIONS: { value: ProductKind; label: string }[] = [
@@ -24,11 +26,13 @@ export function productKind(product: {
   title?: string;
   category?: string;
   platform?: string;
+  platforms?: string[];
   description?: string;
 }): ProductKind {
   const explicit = parseKind(product.kind);
   if (explicit) return explicit;
-  const title = `${product.title || ""} ${product.platform || ""}`.toLowerCase();
+  const extra = productPlatforms(product).join(" ");
+  const title = `${product.title || ""} ${extra}`.toLowerCase();
   const cat = (product.category || "").toLowerCase();
   if (/accessor|აქსესუარ/.test(cat)) return "accessory";
   if (/game|თამაშ|cartridge|კარტრიჯ/.test(cat) && !/console|კონსოლ/.test(cat)) {

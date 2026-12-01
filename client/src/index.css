@@ -4591,6 +4591,120 @@ html.fx-cursor select {
   gap: 8px;
   color: #cbd5e1;
 }
+.admin-platform-multi {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #0f172a;
+}
+.admin-platform-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-platform-chip {
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #e2e8f0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+.admin-platform-chip:hover {
+  border-color: #38bdf8;
+}
+.admin-platform-dropdown {
+  position: relative;
+}
+.admin-platform-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid #334155;
+  background: #111827;
+  color: #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-weight: 600;
+  text-align: left;
+}
+.admin-platform-trigger:hover,
+.admin-platform-dropdown.is-open .admin-platform-trigger {
+  border-color: #38bdf8;
+}
+.admin-platform-caret {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.admin-platform-menu {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  max-height: min(320px, 50vh);
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #0b1220;
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.45);
+}
+.admin-platform-section + .admin-platform-section {
+  margin-top: 10px;
+}
+.admin-platform-section h4 {
+  margin: 0 0 6px;
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.admin-platform-more {
+  color: #cbd5e1;
+}
+.admin-platform-more summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: #e2e8f0;
+}
+.admin-platform-more .admin-platform-section {
+  margin-top: 8px;
+}
+.admin-platform-options {
+  display: grid;
+  gap: 2px;
+}
+.admin-platform-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: #e2e8f0;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.admin-platform-option:hover {
+  background: #1e293b;
+}
+.admin-platform-option input {
+  margin: 0;
+  accent-color: #38bdf8;
+}
 .admin-hint {
   margin: -4px 0 8px;
   font-size: 0.78rem;

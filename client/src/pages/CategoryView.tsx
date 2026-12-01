@@ -19,6 +19,7 @@ import BestSellersSlider from "../components/BestSellersSlider";
 import PlatformCarousel from "../components/PlatformCarousel";
 import GameCovers from "../components/GameCovers";
 import { brandKey, matchesBrand } from "../utils/brandMatch";
+import { productPlatforms } from "../utils/productPlatforms";
 import { platformArtUrl } from "../utils/platformArt";
 import {
   KIND_ROUTES,
@@ -155,40 +156,20 @@ function normalize(value?: string) {
     .trim();
 }
 
-function matchesPlatformCard(
-  product: IProduct,
-  card?: IPlatformCard,
-  raw?: string,
-) {
-  const slug = normalize(card?.slug || raw);
-  const name = normalize(card?.name || raw);
-  const platform = normalize(product.platform);
-  const hay = `${product.title} ${product.platform || ""}`.toLowerCase();
+function nameMatchesCard(platformName: string, slug: string, name: string) {
+  const platform = normalize(platformName);
+  if (!platform) return false;
   const isOriginalDs = slug === "nds" || name === "nintendo ds";
   const isDsLite = slug === "dsl" || name === "nintendo ds lite";
   const isDsi = slug === "ndsi" || name === "nintendo dsi";
   if (isOriginalDs) {
-    return (
-      (platform === "nds" ||
-        platform === "nintendo ds" ||
-        /\bnintendo ds\b/i.test(hay) ||
-        /\bnds\b/i.test(hay)) &&
-      !/ds lite|\bdsl\b|ndsi|\bdsi\b|\b3ds\b/.test(hay)
-    );
+    return platform === "nds" || platform === "nintendo ds";
   }
   if (isDsLite) {
-    return (
-      platform === "dsl" ||
-      platform === "nintendo ds lite" ||
-      /ds lite|\bdsl\b/i.test(hay)
-    );
+    return platform === "dsl" || platform === "nintendo ds lite";
   }
   if (isDsi) {
-    return (
-      platform === "ndsi" ||
-      platform === "nintendo dsi" ||
-      /nintendo dsi|\bndsi\b|\bdsi\b/i.test(hay)
-    );
+    return platform === "ndsi" || platform === "nintendo dsi";
   }
   const isM15 =
     slug === "m15-pro" || slug === "m15pro" || name === "m15 pro";
@@ -196,24 +177,50 @@ function matchesPlatformCard(
     return (
       platform === "m15 pro" ||
       platform === "m15-pro" ||
-      platform === "m15pro" ||
-      /m15[\s-]*pro|\bm15pro\b|game\s*stick/i.test(hay)
+      platform === "m15pro"
     );
   }
   const isSup = slug === "sup" || name === "sup";
-  if (isSup) {
+  if (isSup) return platform === "sup";
+  return platform === slug || platform === name;
+}
+
+function hayMatchesCard(hay: string, slug: string, name: string) {
+  const isOriginalDs = slug === "nds" || name === "nintendo ds";
+  const isDsLite = slug === "dsl" || name === "nintendo ds lite";
+  const isDsi = slug === "ndsi" || name === "nintendo dsi";
+  if (isOriginalDs) {
     return (
-      platform === "sup" ||
-      /\bsup\b|sup\s*game\s*box|საპ\b/i.test(hay)
+      (/\bnintendo ds\b/i.test(hay) || /\bnds\b/i.test(hay)) &&
+      !/ds lite|\bdsl\b|ndsi|\bdsi\b|\b3ds\b/.test(hay)
     );
   }
-  if (platform && (platform === slug || platform === name)) return true;
+  if (isDsLite) return /ds lite|\bdsl\b/i.test(hay);
+  if (isDsi) return /nintendo dsi|\bndsi\b|\bdsi\b/i.test(hay);
+  const isM15 =
+    slug === "m15-pro" || slug === "m15pro" || name === "m15 pro";
+  if (isM15) return /m15[\s-]*pro|\bm15pro\b|game\s*stick/i.test(hay);
+  const isSup = slug === "sup" || name === "sup";
+  if (isSup) return /\bsup\b|sup\s*game\s*box|საპ\b/i.test(hay);
   if (name && hay.includes(name)) return true;
   if (slug) {
     const safe = slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp(`(^|[^a-z0-9])${safe}([^a-z0-9]|$)`, "i").test(hay);
   }
   return false;
+}
+
+function matchesPlatformCard(
+  product: IProduct,
+  card?: IPlatformCard,
+  raw?: string,
+) {
+  const slug = normalize(card?.slug || raw);
+  const name = normalize(card?.name || raw);
+  const names = productPlatforms(product);
+  if (names.some((item) => nameMatchesCard(item, slug, name))) return true;
+  const hay = `${product.title} ${names.join(" ")}`.toLowerCase();
+  return hayMatchesCard(hay, slug, name);
 }
 
 function artForPlatform(name: string) {
@@ -229,19 +236,19 @@ function cardsFromProducts(list: IProduct[], brand: string): IPlatformCard[] {
   const seen = new Set<string>();
   const out: IPlatformCard[] = [];
   for (const product of list) {
-    const name = String(product.platform || "").trim();
-    if (!name) continue;
-    const key = name.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({
-      _id: name,
-      brand,
-      name,
-      slug: name,
-      imageUrl: artForPlatform(name),
-      order: out.length,
-    });
+    for (const name of productPlatforms(product)) {
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        _id: name,
+        brand,
+        name,
+        slug: name,
+        imageUrl: artForPlatform(name),
+        order: out.length,
+      });
+    }
   }
   return out;
 }

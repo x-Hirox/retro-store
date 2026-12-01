@@ -1,3 +1,5 @@
+import { productPlatforms } from "./productPlatforms.js";
+
 export function parseTags(input: unknown): string[] {
   const raw = Array.isArray(input) ? input.join(",") : String(input || "");
   const seen = new Set<string>();
@@ -16,12 +18,13 @@ export function parseTags(input: unknown): string[] {
 export function productKeywords(product: {
   category?: string;
   platform?: string;
+  platforms?: string[];
   genre?: string;
   tags?: string[];
 }) {
   return parseTags([
     ...(product.tags || []),
-    product.platform || "",
+    ...productPlatforms(product),
     product.category || "",
     product.genre || "",
     "რეტრო კონსოლი",

@@ -20,6 +20,7 @@ export interface IProduct {
   stock: number;
   isHeroBanner?: boolean; // 🟢 მთავარი ბანერი
   platform?: string;
+  platforms?: string[];
   genre?: string;
   tags?: string[];
   condition?: "new" | "used" | "refurbished" | "";

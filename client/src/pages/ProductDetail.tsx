@@ -12,6 +12,7 @@ import PaymentMarks from "../components/PaymentMarks";
 import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
 import { productImageAlt } from "../utils/imageAlt";
+import { platformsLabel } from "../utils/productPlatforms";
 import {
   productJsonLd,
   productPath,
@@ -137,7 +138,9 @@ export default function ProductDetail() {
   const facts = useMemo(() => {
     if (!product) return [];
     const extra = [
-      product.platform ? { label: "პლატფორმა", value: product.platform } : null,
+      platformsLabel(product)
+        ? { label: "პლატფორმა", value: platformsLabel(product) }
+        : null,
       product.category ? { label: "კატეგორია", value: product.category } : null,
       product.genre ? { label: "ჟანრი", value: product.genre } : null,
       { label: "მდგომარეობა", value: conditionLabel(productCondition(product)) },
@@ -235,7 +238,7 @@ export default function ProductDetail() {
 
       <div className="pd-heading">
         <div>
-          <p className="pd-kicker">{product.platform || product.category}</p>
+          <p className="pd-kicker">{platformsLabel(product) || product.category}</p>
           <h1>{product.title}</h1>
         </div>
         <p className="pd-sku">#{shortProductId(product._id)}</p>

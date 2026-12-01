@@ -2,7 +2,7 @@ import API from "./api";
 import type { IProduct } from "../types";
 import { matchProduct } from "../seo/productUrl";
 
-const PRODUCT_STORE = "rb-products-v1";
+const PRODUCT_STORE = "rb-products-v3";
 
 function readProductStore(): IProduct[] | null {
   try {

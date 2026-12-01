@@ -21,6 +21,7 @@ export interface IProduct extends Document {
   stock: number;
   isHeroBanner?: boolean; // 🟢 მთავარი ბანერი
   platform?: string;
+  platforms?: string[];
   genre?: string;
   tags?: string[];
   condition?: "new" | "used" | "refurbished";
@@ -57,11 +58,33 @@ const ProductSchema = new Schema<IProduct>({
   stock: { type: Number, required: true, default: 1 },
   isHeroBanner: { type: Boolean, default: false },
   platform: { type: String, default: "" },
+  platforms: { type: [String], default: [] },
   genre: { type: String, default: "" },
   tags: { type: [String], default: [] },
   condition: { type: String, default: "" },
   kind: { type: String, default: "" },
   isBestSeller: { type: Boolean, default: false },
 }, { timestamps: true });
+
+function withPlatforms(ret: { platform?: string; platforms?: string[] }) {
+  if (!Array.isArray(ret.platforms) || ret.platforms.length === 0) {
+    ret.platforms = String(ret.platform || "").trim()
+      ? [String(ret.platform).trim()]
+      : [];
+  }
+  if (!ret.platform && ret.platforms[0]) ret.platform = ret.platforms[0];
+  return ret;
+}
+
+ProductSchema.set("toJSON", {
+  transform(_doc, ret) {
+    return withPlatforms(ret as { platform?: string; platforms?: string[] });
+  },
+});
+ProductSchema.set("toObject", {
+  transform(_doc, ret) {
+    return withPlatforms(ret as { platform?: string; platforms?: string[] });
+  },
+});
 
 export default model<IProduct>("Product", ProductSchema);

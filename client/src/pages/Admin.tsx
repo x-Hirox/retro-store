@@ -18,6 +18,8 @@ import AdminCustomers from "./admin/AdminCustomers";
 import { getPlatformCards } from "../services/contentService";
 import { PLATFORM_BRANDS } from "../utils/platformCatalog";
 import { isBannerProduct } from "../utils/pricing";
+import PlatformMultiSelect from "../components/PlatformMultiSelect";
+import { productPlatforms } from "../utils/productPlatforms";
 import SeoHead from "../components/SeoHead";
 import AdminSaveBanner from "../components/AdminSaveBanner";
 import { saveErrorMessage, type AdminSaveStatus } from "../utils/adminSave";
@@ -105,7 +107,7 @@ export default function Admin() {
   const [category, setCategory] = useState("PlayStation");
   const [platformCards, setPlatformCards] = useState<IPlatformCard[]>([]);
   const isBannerEditor = activeTab === "banners";
-  const [platform, setPlatform] = useState("");
+  const [platforms, setPlatforms] = useState<string[]>([]);
   const [genre, setGenre] = useState("");
   const [tags, setTags] = useState("");
   const [isBestSeller, setIsBestSeller] = useState(false);
@@ -133,16 +135,40 @@ export default function Admin() {
       .catch(() => setPlatformCards([]));
   }, []);
 
-  const platformSelectOptions = useMemo(() => {
-    const brand = category.toLowerCase();
-    const fromApi = platformCards
-      .filter((item) => item.brand.toLowerCase() === brand)
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-      .map((item) => item.name);
-    const base = fromApi.length ? fromApi : PLATFORM_OPTIONS;
-    if (platform && !base.includes(platform)) return [platform, ...base];
-    return base;
-  }, [platformCards, category, platform]);
+  const platformGroups = useMemo(() => {
+    const byBrand = new Map<string, string[]>();
+    const add = (brand: string, name: string) => {
+      const key = brand.toLowerCase();
+      const list = byBrand.get(key) || [];
+      if (!list.some((item) => item.toLowerCase() === name.toLowerCase())) {
+        list.push(name);
+        byBrand.set(key, list);
+      }
+    };
+    const sortedCards = [...platformCards].sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0),
+    );
+    for (const card of sortedCards) {
+      add(card.brand, card.name);
+    }
+    if (!byBrand.size) {
+      for (const name of PLATFORM_OPTIONS) add(category, name);
+    }
+    for (const name of platforms) {
+      const known = [...byBrand.values()].some((list) =>
+        list.some((item) => item.toLowerCase() === name.toLowerCase()),
+      );
+      if (!known) add(category, name);
+    }
+    const current = category.toLowerCase();
+    return [...byBrand.entries()]
+      .map(([brand, names]) => ({ brand, names }))
+      .sort((a, b) => {
+        if (a.brand === current) return -1;
+        if (b.brand === current) return 1;
+        return a.brand.localeCompare(b.brand);
+      });
+  }, [platformCards, category, platforms]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,8 +180,8 @@ export default function Admin() {
           ? "მთავარი ფოტო აკლია — ატვირთე ფაილი ან ჩასვი Cloudinary ლინკი."
           : !isBannerEditor && !parseKind(kind)
             ? "აირჩიე ტიპი: კონსოლი, თამაში ან აქსესუარი."
-          : !isBannerEditor && !platform
-            ? "აირჩიე პლატფორმა."
+          : !isBannerEditor && platforms.length === 0
+            ? "აირჩიე ერთი ან მეტი პლატფორმა."
           : !isBannerEditor && !parseCondition(condition)
             ? "აირჩიე მდგომარეობა: ახალი, მეორადი ან შეკეთებული."
           : !isBannerEditor && !price
@@ -200,7 +226,8 @@ export default function Admin() {
           ? bannerCategory !== "banner-middle" &&
             bannerCategory !== "banner-bottom"
           : false,
-        platform: isBannerEditor ? "" : platform,
+        platform: isBannerEditor ? "" : platforms[0] || "",
+        platforms: isBannerEditor ? [] : platforms,
         genre: isBannerEditor ? "" : genre,
         tags: isBannerEditor ? [] : parseTags(tags),
         condition: isBannerEditor ? "" : parseCondition(condition),
@@ -241,7 +268,7 @@ export default function Admin() {
     setImageUrl(p.imageUrl || "");
     setImages(p.images || []);
     setCategory(p.category || "PlayStation");
-    setPlatform(p.platform || "");
+    setPlatforms(productPlatforms(p));
     setGenre(p.genre || "");
     setTags((p.tags || []).join(", "));
     setIsBestSeller(!!p.isBestSeller);
@@ -262,7 +289,7 @@ export default function Admin() {
     setImageUrl("");
     setImages([]);
     setCategory("PlayStation");
-    setPlatform("");
+    setPlatforms([]);
     setGenre("");
     setTags("");
     setIsBestSeller(false);
@@ -525,19 +552,12 @@ export default function Admin() {
                       </option>
                     ))}
                   </select>
-                  <select
-                    value={platform}
-                    onChange={(e) => setPlatform(e.target.value)}
-                    required
-                    style={inputStyle}
-                  >
-                    <option value="">პლატფორმა (DS Lite, DSi, 3DS, PS2...)</option>
-                    {platformSelectOptions.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </select>
+                  <PlatformMultiSelect
+                    groups={platformGroups}
+                    activeBrand={category}
+                    value={platforms}
+                    onChange={setPlatforms}
+                  />
                   <input
                     type="text"
                     placeholder="ჟანრი (მაგ: ექშენი, რბოლა, RPG)"
@@ -647,7 +667,7 @@ export default function Admin() {
                               totalStock(p) <= 0
                                 ? "SOLD"
                                 : `მარაგი ${totalStock(p)}`
-                            }${p.platform ? ` · ${p.platform}` : ""} · ${kindLabel(productKind(p))} · ${conditionLabel(productCondition(p))}${
+                            }${productPlatforms(p).length ? ` · ${productPlatforms(p).join(", ")}` : ""} · ${kindLabel(productKind(p))} · ${conditionLabel(productCondition(p))}${
                               p.colors?.length
                                 ? ` · ${p.colors
                                     .map((c) => {

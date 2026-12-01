@@ -7,6 +7,7 @@ import { parseTags } from "../utils/tags.js";
 import { parseCondition } from "../seo/productCondition.js";
 import { parseKind } from "../seo/productKind.js";
 import { matchProduct } from "../seo/productUrl.js";
+import { cleanPlatforms } from "../utils/productPlatforms.js";
 
 const router = Router();
 
@@ -121,6 +122,7 @@ router.get("/search", async (req: Request, res: Response) => {
         { description: { $regex: query, $options: "i" } },
         { category: { $regex: query, $options: "i" } },
         { platform: { $regex: query, $options: "i" } },
+        { platforms: { $regex: query, $options: "i" } },
         { genre: { $regex: query, $options: "i" } },
         { tags: { $regex: query, $options: "i" } },
       ],
@@ -172,6 +174,7 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       discount,
       isHeroBanner,
       platform,
+      platforms,
       genre,
       tags,
       isBestSeller,
@@ -184,6 +187,9 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
     const nextStock = nextColors.length
       ? nextColors.reduce((sum, item) => sum + item.stock, 0)
       : Math.max(0, Math.floor(Number(stock) || 0));
+    const nextPlatforms = isHeroBanner
+      ? []
+      : cleanPlatforms(platforms, platform);
 
     const newProduct = new Product({
       title,
@@ -196,7 +202,8 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       stock: nextStock,
       discount: discount || 0,
       isHeroBanner: !!isHeroBanner,
-      platform: platform || "",
+      platform: nextPlatforms[0] || "",
+      platforms: nextPlatforms,
       genre: genre || "",
       tags: parseTags(tags),
       condition: isHeroBanner ? "" : parseCondition(condition),
@@ -227,6 +234,7 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
       discount,
       isHeroBanner,
       platform,
+      platforms,
       genre,
       tags,
       isBestSeller,
@@ -238,6 +246,9 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
     const nextStock = nextColors.length
       ? nextColors.reduce((sum, item) => sum + item.stock, 0)
       : Math.max(0, Math.floor(Number(stock) || 0));
+    const nextPlatforms = isHeroBanner
+      ? []
+      : cleanPlatforms(platforms, platform);
     const updatedProduct = await Product.findByIdAndUpdate(
       req.params.id,
       {
@@ -251,7 +262,8 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
         stock: nextStock,
         discount: discount || 0,
         isHeroBanner: !!isHeroBanner,
-        platform: platform || "",
+        platform: nextPlatforms[0] || "",
+        platforms: nextPlatforms,
         genre: genre || "",
         tags: parseTags(tags),
         condition: isHeroBanner ? "" : parseCondition(condition),
