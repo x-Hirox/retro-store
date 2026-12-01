@@ -7,6 +7,7 @@ import {
   verifyBogSignature,
 } from "../utils/payments.js";
 import { frontendBaseUrl } from "../utils/sendEmail.js";
+import { decrementOrderStock } from "../utils/orderStock.js";
 
 async function markOrder(
   order: InstanceType<typeof Order>,
@@ -14,13 +15,24 @@ async function markOrder(
 ) {
   if (order.paymentStatus === "paid") return order;
   order.paymentStatus = status;
-  if (status === "paid" && order.status === "Pending") {
-    order.status = "Processing";
-    order.paidAt = new Date();
-    order.statusHistory = [
-      ...(order.statusHistory || []),
-      { status: "Processing", at: new Date(), note: "გადახდა მიღებულია" },
-    ];
+  if (status === "paid") {
+    // Online payment confirmed → decrement stock (force if race after checkout check).
+    await decrementOrderStock(order, { force: true });
+    order.paidAt = order.paidAt || new Date();
+    if (
+      order.status === "Pending" ||
+      order.status === "PendingConfirmation"
+    ) {
+      order.status = "Processing";
+      order.statusHistory = [
+        ...(order.statusHistory || []),
+        {
+          status: "Processing",
+          at: new Date(),
+          note: "გადახდა მიღებულია — მარაგი ჩამოიჭრა",
+        },
+      ];
+    }
   }
   await order.save();
   return order;

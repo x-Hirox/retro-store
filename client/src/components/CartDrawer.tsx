@@ -135,7 +135,9 @@ export default function CartDrawer() {
               ნაკრები −{money.extraPct}%
             </p>
           ) : null}
-          <p className="cart-ship-note">მიწოდების პირობები მალე დაემატება.</p>
+          <p className="cart-ship-note">
+            თბილისი 10 ₾ · სხვა ზონები 15 ₾
+          </p>
           <button
             type="button"
             className="cart-checkout-btn"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import API from "../services/api";
@@ -7,6 +7,15 @@ import { cartTotals, formatGel, getSalePrice } from "../utils/pricing";
 import PaymentMarks from "../components/PaymentMarks";
 import { normalizeGePhone } from "../utils/validate";
 import SeoHead from "../components/SeoHead";
+import {
+  CHECKOUT_PAYMENT_NOTES_KA,
+  SHIPPING_OPTIONS,
+  SHIPPING_TERMS_KA,
+  shippingFeeForZone,
+  shippingMeta,
+  shippingOptionForValue,
+  zoneFromCity,
+} from "../utils/shipping";
 
 export default function Checkout() {
   const { cart, clearCart } = useCart();
@@ -24,12 +33,21 @@ export default function Checkout() {
   });
 
   const money = cartTotals(cart);
-  const totalAmount = money.total;
+  const shippingZone = useMemo(
+    () => zoneFromCity(formData.city),
+    [formData.city],
+  );
+  const shippingFee = shippingFeeForZone(shippingZone);
+  const shippingInfo = shippingMeta(shippingZone);
+  const totalAmount = money.total + shippingFee;
+  const cityOption = shippingOptionForValue(formData.city);
+  const needsCustomCity = Boolean(cityOption?.needsCustomCity);
 
   useEffect(() => {
     authService
       .me()
       .then(({ user }) => {
+        const known = SHIPPING_OPTIONS.some((opt) => opt.value === user.city);
         setFormData((prev) => ({
           ...prev,
           fullName:
@@ -39,7 +57,13 @@ export default function Checkout() {
             "",
           phone: prev.phone || user.phone || "",
           address: prev.address || user.address || "",
-          city: prev.city || user.city || prev.city,
+          city: known
+            ? user.city || prev.city
+            : user.city
+              ? "სხვა რეგიონები"
+              : prev.city,
+          customCity:
+            prev.customCity || (!known && user.city ? user.city : ""),
         }));
       })
       .catch(() => undefined);
@@ -82,10 +106,15 @@ export default function Checkout() {
 
     setSubmitting(true);
     try {
-      const finalCity =
-        formData.city === "სხვა რეგიონები"
-          ? formData.customCity
-          : formData.city;
+      const finalCity = needsCustomCity
+        ? formData.customCity.trim()
+        : formData.city;
+
+      if (!finalCity) {
+        alert("მიუთითეთ ქალაქი / რეგიონი");
+        setSubmitting(false);
+        return;
+      }
 
       const orderData = {
         orderItems: cart.map((item) => ({
@@ -100,6 +129,7 @@ export default function Checkout() {
           postalCode: "0100",
           phone,
         },
+        shippingZone,
         paymentMethod: formData.paymentMethod,
         totalPrice: totalAmount,
       };
@@ -226,65 +256,22 @@ export default function Checkout() {
                   boxSizing: "border-box",
                 }}
               >
-                <option
-                  value="თბილისი"
-                  style={{
-                    backgroundColor: "var(--bg)",
-                    color: "var(--text-h)",
-                  }}
-                >
-                  თბილისი
-                </option>
-                <option
-                  value="ქუთაისი"
-                  style={{
-                    backgroundColor: "var(--bg)",
-                    color: "var(--text-h)",
-                  }}
-                >
-                  ქუთაისი
-                </option>
-                <option
-                  value="ბათუმი"
-                  style={{
-                    backgroundColor: "var(--bg)",
-                    color: "var(--text-h)",
-                  }}
-                >
-                  ბათუმი
-                </option>
-                <option
-                  value="რუსთავი"
-                  style={{
-                    backgroundColor: "var(--bg)",
-                    color: "var(--text-h)",
-                  }}
-                >
-                  რუსთავი
-                </option>
-                <option
-                  value="ზუგდიდი"
-                  style={{
-                    backgroundColor: "var(--bg)",
-                    color: "var(--text-h)",
-                  }}
-                >
-                  ზუგდიდი
-                </option>
-                <option
-                  value="სხვა რეგიონები"
-                  style={{
-                    backgroundColor: "var(--bg)",
-                    color: "var(--text-h)",
-                  }}
-                >
-                  სხვა რეგიონები
-                </option>
+                {SHIPPING_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    style={{
+                      backgroundColor: "var(--bg)",
+                      color: "var(--text-h)",
+                    }}
+                  >
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
-            {/* თუ არჩეულია სხვა რეგიონები, გამოჩნდება ტექსტური ველი */}
-            {formData.city === "სხვა რეგიონები" && (
+            {needsCustomCity && (
               <div>
                 <label
                   style={{
@@ -393,10 +380,36 @@ export default function Checkout() {
                 </label>
               ))}
               <PaymentMarks />
+              <div
+                className="cart-ship-note"
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                  marginTop: 8,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>მიტანის საფასური ({shippingInfo.label}):</span>
+                  <strong>{formatGel(shippingFee)}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>სულ ჯამი:</span>
+                  <strong style={{ color: "var(--accent)" }}>
+                    {formatGel(totalAmount)}
+                  </strong>
+                </div>
+              </div>
               <p className="cart-ship-note">
                 {formData.paymentMethod === "cash"
-                  ? "თანხას კურიერს გადაუხდი ჩაბარებისას. ბანკში არ გადახვალ. შეკვეთისთანავე მარაგი დაირიცხება."
-                  : "ჯერ შეკვეთა იქმნება, შემდეგ გადახვალ წარმატების გვერდზე და იქ დააჭერ «ბანკით გადახდა». Visa, Apple Pay და Google Pay ბანკის გვერდზე აირჩევ."}
+                  ? "თანხას კურიერს გადაუხდი ჩაბარებისას. ბანკში არ გადახვალ. შეკვეთა იქნება „დასადასტურებელი“ — მარაგი ჩამოიჭრება ადმინის დადასტურებისას."
+                  : "ჯერ შეკვეთა იქმნება, შემდეგ გადახვალ წარმატების გვერდზე და იქ დააჭერ «ბანკით გადახდა». მარაგი ჩამოიჭრება გადახდის დადასტურებისას. Visa, Apple Pay და Google Pay ბანკის გვერდზე აირჩევ."}
+              </p>
+              <p
+                className="cart-ship-note"
+                style={{ whiteSpace: "pre-line", opacity: 0.9 }}
+              >
+                {CHECKOUT_PAYMENT_NOTES_KA}
               </p>
             </fieldset>
 
@@ -491,23 +504,54 @@ export default function Checkout() {
             <div
               style={{
                 display: "flex",
-                justifyContent: "space-between",
-                fontSize: "1.2rem",
-                fontWeight: "bold",
+                flexDirection: "column",
+                gap: 8,
+                fontSize: "1rem",
                 color: "var(--text-h)",
               }}
             >
-              <span>სულ ჯამი:</span>
-              <span style={{ color: "var(--accent)" }}>
-                {formatGel(totalAmount)}
-              </span>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+              >
+                <span>პროდუქტები:</span>
+                <span>{formatGel(money.total)}</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+              >
+                <span>მიტანის საფასური:</span>
+                <span>{formatGel(shippingFee)}</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  fontSize: "1.2rem",
+                  fontWeight: "bold",
+                }}
+              >
+                <span>სულ ჯამი:</span>
+                <span style={{ color: "var(--accent)" }}>
+                  {formatGel(totalAmount)}
+                </span>
+              </div>
             </div>
             {money.extraOff > 0 ? (
               <p className="pd-together-off">
                 ნაკრები −{money.extraPct}% · ცალ-ცალკე {formatGel(money.subtotal)}
               </p>
             ) : null}
-            <p className="cart-ship-note">მიწოდების პირობები მალე დაემატება.</p>
+            <p className="cart-ship-note" style={{ whiteSpace: "pre-line" }}>
+              {shippingInfo.label}: {shippingInfo.eta}
+              {"\n\n"}
+              {SHIPPING_TERMS_KA}
+            </p>
           </div>
         </div>
       </div>

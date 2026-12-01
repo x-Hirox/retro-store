@@ -1,4 +1,5 @@
 export const ORDER_STATUSES = [
+  "PendingConfirmation",
   "Pending",
   "Processing",
   "Preparing",
@@ -18,6 +19,7 @@ export const PIPELINE: OrderStatus[] = [
 ];
 
 export const STATUS_LABEL_KA: Record<string, string> = {
+  PendingConfirmation: "დასადასტურებელი",
   Pending: "მიღებულია",
   Processing: "მუშავდება",
   Preparing: "მზადდება",
@@ -27,6 +29,7 @@ export const STATUS_LABEL_KA: Record<string, string> = {
 };
 
 export const STATUS_COLOR: Record<string, string> = {
+  PendingConfirmation: "#f59e0b",
   Pending: "#38bdf8",
   Processing: "#a78bfa",
   Preparing: "#fbbf24",
@@ -40,5 +43,10 @@ export function statusLabel(status?: string) {
 }
 
 export function canCustomerCancel(status?: string) {
-  return ["Pending", "Processing", "Preparing"].includes(status || "");
+  return [
+    "PendingConfirmation",
+    "Pending",
+    "Processing",
+    "Preparing",
+  ].includes(status || "");
 }

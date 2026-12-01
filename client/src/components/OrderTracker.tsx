@@ -13,6 +13,14 @@ export default function OrderTracker({ status }: { status?: string }) {
     );
   }
 
+  if (status === "PendingConfirmation") {
+    return (
+      <div className="order-tracker cancelled" style={{ color: "#f59e0b" }}>
+        <span>დასადასტურებელი — ტელეფონით / შეტყობინებით</span>
+      </div>
+    );
+  }
+
   const current = PIPELINE.indexOf(
     (status as (typeof PIPELINE)[number]) || "Pending",
   );

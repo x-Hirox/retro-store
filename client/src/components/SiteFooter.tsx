@@ -61,7 +61,9 @@ export default function SiteFooter() {
         <div>
           <h4>გადახდები</h4>
           <p className="footer-note">Visa, Mastercard, Apple Pay, Google Pay, TBC Pay, BOG Pay და ნაღდი / კურიერი.</p>
-          <p className="footer-note">მიწოდება: პირობები მალე დაემატება.</p>
+          <p className="footer-note">
+            მიწოდება: თბილისი 10 ₾ · შემოგარენი/რეგიონები/მაღალმთიანი 15 ₾.
+          </p>
           <p className="footer-note">გარანტია ამ ეტაპზე არ არის.</p>
         </div>
         {socials.length > 0 && (

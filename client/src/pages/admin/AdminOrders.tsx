@@ -6,7 +6,15 @@ import {
   STATUS_COLOR,
   statusLabel,
 } from "../../utils/orderStatus";
-import { itemPrice, itemTitle, payLabel, payStatusLabel, printInvoice } from "../../utils/invoice";
+import {
+  itemPrice,
+  itemTitle,
+  payLabel,
+  payStatusLabel,
+  printInvoice,
+  printShippingLabel,
+} from "../../utils/invoice";
+import { shippingMeta, zoneFromCity, isShippingZone } from "../../utils/shipping";
 import AdminSaveBanner from "../../components/AdminSaveBanner";
 import { saveErrorMessage, type AdminSaveStatus } from "../../utils/adminSave";
 
@@ -15,6 +23,9 @@ type AdminOrder = {
   createdAt?: string;
   status?: string;
   totalPrice?: number;
+  itemsSubtotal?: number;
+  shippingFee?: number;
+  shippingZone?: string;
   paymentMethod?: string;
   paymentStatus?: string;
   paymentProvider?: string;
@@ -41,11 +52,17 @@ type AdminOrder = {
     price?: number;
     imageUrl?: string;
     color?: string;
+    platform?: string;
     product?: { title?: string; price?: number; imageUrl?: string };
   }>;
 };
 
-const FILTERS = ["all", ...PIPELINE, "Cancelled"] as const;
+const FILTERS = [
+  "all",
+  "PendingConfirmation",
+  ...PIPELINE,
+  "Cancelled",
+] as const;
 
 export default function AdminOrders({ initialStatus = "all" }: { initialStatus?: string }) {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -168,14 +185,44 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                   <div>
                     <strong>#{String(order._id).slice(-8).toUpperCase()}</strong>
                     <p>
-                      {name} · {order.shippingAddress?.city || ""} ·{" "}
-                      {order.shippingAddress?.phone || order.user?.phone || ""}
+                      {name}
+                      {order.status === "PendingConfirmation" ? (
+                        <span
+                          style={{
+                            marginLeft: 8,
+                            color: STATUS_COLOR.PendingConfirmation,
+                            fontWeight: 600,
+                          }}
+                        >
+                          · დასადასტურებელი
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="admin-muted" style={{ margin: "4px 0 0" }}>
+                      ტელ:{" "}
+                      {order.shippingAddress?.phone || order.user?.phone || "—"}
+                      {" · "}
+                      {order.shippingAddress?.address || "—"}
+                      {order.shippingAddress?.city
+                        ? `, ${order.shippingAddress.city}`
+                        : ""}
+                      {(() => {
+                        const zone = isShippingZone(order.shippingZone)
+                          ? order.shippingZone
+                          : zoneFromCity(order.shippingAddress?.city);
+                        const meta = shippingMeta(zone);
+                        const fee =
+                          typeof order.shippingFee === "number"
+                            ? order.shippingFee
+                            : meta.fee;
+                        return ` · ზონა: ${meta.label} (${fee.toFixed(0)} ₾)`;
+                      })()}
                     </p>
                     <small>
                       {order.createdAt
                         ? new Date(order.createdAt).toLocaleString("ka-GE")
                         : ""}{" "}
-                      · {payLabel(order.paymentMethod)} ·{" "}
+                      · გადახდა: <b>{payLabel(order.paymentMethod)}</b> ·{" "}
                       {payStatusLabel(order.paymentStatus)}
                     </small>
                   </div>
@@ -224,12 +271,69 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                         </li>
                       ))}
                     </ul>
-                    <p className="admin-muted">
-                      {order.shippingAddress?.address}
-                      {order.user?.email ? ` · ${order.user.email}` : ""}
-                    </p>
+                    <div
+                      className="admin-muted"
+                      style={{
+                        display: "grid",
+                        gap: 4,
+                        marginBottom: 10,
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      <div>
+                        <b>გადახდის ტიპი:</b> {payLabel(order.paymentMethod)} ·{" "}
+                        {payStatusLabel(order.paymentStatus)}
+                      </div>
+                      <div>
+                        <b>ტელეფონი:</b>{" "}
+                        {order.shippingAddress?.phone ||
+                          order.user?.phone ||
+                          "—"}
+                      </div>
+                      <div>
+                        <b>მისამართი:</b>{" "}
+                        {order.shippingAddress?.address || "—"}
+                        {order.shippingAddress?.city
+                          ? `, ${order.shippingAddress.city}`
+                          : ""}
+                      </div>
+                      <div>
+                        <b>მიწოდების ზონა:</b>{" "}
+                        {(() => {
+                          const zone = isShippingZone(order.shippingZone)
+                            ? order.shippingZone
+                            : zoneFromCity(order.shippingAddress?.city);
+                          const meta = shippingMeta(zone);
+                          const fee =
+                            typeof order.shippingFee === "number"
+                              ? order.shippingFee
+                              : meta.fee;
+                          return `${meta.label} · მიტანა ${fee.toFixed(0)} ₾ · ${meta.eta}`;
+                        })()}
+                      </div>
+                      {order.user?.email ? (
+                        <div>
+                          <b>ელფოსტა:</b> {order.user.email}
+                        </div>
+                      ) : null}
+                    </div>
 
                     <div className="admin-flow">
+                      {order.status === "PendingConfirmation" ? (
+                        <button
+                          type="button"
+                          disabled={busy === order._id}
+                          className="on"
+                          onClick={() =>
+                            save(order._id, {
+                              status: "Processing",
+                              note: "ადმინმა დაადასტურა COD — მარაგი ჩამოიჭრა",
+                            })
+                          }
+                        >
+                          დადასტურება
+                        </button>
+                      ) : null}
                       {PIPELINE.map((step) => (
                         <button
                           key={step}
@@ -246,12 +350,24 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                         className="danger"
                         disabled={busy === order._id}
                         onClick={() => {
-                          if (window.confirm("გაუქმდეს შეკვეთა? მარაგი დაბრუნდება.")) {
-                            save(order._id, { status: "Cancelled" });
+                          const rejecting =
+                            order.status === "PendingConfirmation";
+                          const msg = rejecting
+                            ? "უარყოფილია ეს დასადასტურებელი შეკვეთა? თუ მარაგი ჩამოჭრილი იყო, დაბრუნდება."
+                            : "გაუქმდეს შეკვეთა? თუ მარაგი ჩამოჭრილი იყო, დაბრუნდება.";
+                          if (window.confirm(msg)) {
+                            save(order._id, {
+                              status: "Cancelled",
+                              note: rejecting
+                                ? "ადმინმა უარყო (დასადასტურებელი)"
+                                : "ადმინმა გააუქმა",
+                            });
                           }
                         }}
                       >
-                        გაუქმება
+                        {order.status === "PendingConfirmation"
+                          ? "უარყოფა"
+                          : "გაუქმება"}
                       </button>
                     </div>
 
@@ -327,9 +443,16 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                       <button
                         type="button"
                         className="admin-btn ghost"
+                        onClick={() => printShippingLabel(order)}
+                      >
+                        ეტიკეტი
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn ghost"
                         onClick={() => printInvoice(order)}
                       >
-                        ინვოისი
+                        ინვოისი / მიღება-ჩაბარება
                       </button>
                     </div>
                   </div>

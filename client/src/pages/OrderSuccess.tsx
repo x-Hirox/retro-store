@@ -8,10 +8,16 @@ import {
   payLabel,
   payStatusLabel,
   printInvoice,
+  printShippingLabel,
 } from "../utils/invoice";
 import OrderTracker from "../components/OrderTracker";
 import { statusLabel } from "../utils/orderStatus";
 import SeoHead from "../components/SeoHead";
+import {
+  isShippingZone,
+  shippingMeta,
+  zoneFromCity,
+} from "../utils/shipping";
 
 export default function OrderSuccess() {
   const { id } = useParams();
@@ -125,8 +131,9 @@ export default function OrderSuccess() {
               ? "გადახდა მიღებულია"
               : order.paymentStatus === "pending"
                 ? "ბანკში გადახდა მიმდინარეობს"
-                : order.paymentMethod === "cash"
-                  ? "შეკვეთა მიღებულია — კურიერთან გადახდა"
+                : order.paymentMethod === "cash" ||
+                    order.status === "PendingConfirmation"
+                  ? "შეკვეთა დასადასტურებელია — კურიერთან გადახდა"
                   : "შეკვეთა მიღებულია"}
           </h1>
           <p style={{ color: "var(--text)", fontSize: "0.95rem" }}>
@@ -158,6 +165,29 @@ export default function OrderSuccess() {
           <p>
             <strong>ტელეფონი:</strong> {order.shippingAddress?.phone}
           </p>
+          {(() => {
+            const zone = isShippingZone(order.shippingZone)
+              ? order.shippingZone
+              : zoneFromCity(order.shippingAddress?.city);
+            const meta = shippingMeta(zone);
+            const fee =
+              typeof order.shippingFee === "number"
+                ? order.shippingFee
+                : meta.fee;
+            return (
+              <>
+                <p>
+                  <strong>მიწოდების ზონა:</strong> {meta.label}
+                </p>
+                <p>
+                  <strong>მიტანის ვადა:</strong> {meta.eta}
+                </p>
+                <p>
+                  <strong>მიტანის საფასური:</strong> {Number(fee).toFixed(2)} ₾
+                </p>
+              </>
+            );
+          })()}
           <p>
             <strong>გადახდა:</strong> {payLabel(order.paymentMethod)}
             {order.paymentProvider
@@ -190,8 +220,9 @@ export default function OrderSuccess() {
                 lineHeight: 1.5,
               }}
             >
-              <strong>კურიერთან გადახდა.</strong> თანხას ჩაბარებისას გადაუხდი.
-              ბანკში არ გადახვალ. მარაგი უკვე დაირიცხა ამ შეკვეთაზე.
+              <strong>კურიერთან გადახდა — დასადასტურებელი.</strong> თანხას
+              ჩაბარებისას გადაუხდი. გაგზავნა მოხდება მხოლოდ ტელეფონით ან
+              შეტყობინებით დადასტურების შემდეგ. მარაგი ჩამოიჭრება დადასტურებისას.
             </div>
           ) : order.paymentStatus !== "paid" ? (
             <div className="no-print" style={{ marginTop: 16 }}>
@@ -247,24 +278,59 @@ export default function OrderSuccess() {
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
-            fontSize: "1.2rem",
-            fontWeight: "bold",
+            flexDirection: "column",
+            gap: 8,
+            fontSize: "1rem",
             color: "var(--text-h)",
             marginBottom: "30px",
             borderTop: "1px solid var(--border)",
             paddingTop: "15px",
           }}
         >
-          <span>სულ გადასახდელი:</span>
-          <span style={{ color: "var(--accent)" }}>
-            {Number(order.totalPrice || 0).toFixed(2)} ₾
-          </span>
+          {typeof order.itemsSubtotal === "number" ? (
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>პროდუქტები:</span>
+              <span>{Number(order.itemsSubtotal).toFixed(2)} ₾</span>
+            </div>
+          ) : null}
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>მიტანის საფასური:</span>
+            <span>
+              {Number(
+                typeof order.shippingFee === "number"
+                  ? order.shippingFee
+                  : shippingMeta(
+                      isShippingZone(order.shippingZone)
+                        ? order.shippingZone
+                        : zoneFromCity(order.shippingAddress?.city),
+                    ).fee,
+              ).toFixed(2)}{" "}
+              ₾
+            </span>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              fontSize: "1.2rem",
+              fontWeight: "bold",
+            }}
+          >
+            <span>სულ გადასახდელი:</span>
+            <span style={{ color: "var(--accent)" }}>
+              {Number(order.totalPrice || 0).toFixed(2)} ₾
+            </span>
+          </div>
         </div>
 
         <div
           className="no-print"
-          style={{ display: "flex", gap: "15px", justifyContent: "center" }}
+          style={{
+            display: "flex",
+            gap: "15px",
+            justifyContent: "center",
+            flexWrap: "wrap",
+          }}
         >
           <button
             onClick={() => printInvoice(order)}
@@ -278,7 +344,21 @@ export default function OrderSuccess() {
               cursor: "pointer",
             }}
           >
-            ინვოისის ამობეჭდვა 🖨️
+            ინვოისი / მიღება-ჩაბარება 🖨️
+          </button>
+          <button
+            onClick={() => printShippingLabel(order)}
+            style={{
+              backgroundColor: "transparent",
+              color: "var(--text-h)",
+              border: "1px solid var(--border)",
+              padding: "10px 20px",
+              borderRadius: "8px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            ეტიკეტი
           </button>
           <button
             onClick={() => downloadInvoice(order)}

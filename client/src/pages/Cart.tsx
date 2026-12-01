@@ -92,7 +92,10 @@ export default function Cart() {
             ნაკრები −{money.extraPct}% ({formatGel(money.subtotal)} → {formatGel(money.total)})
           </p>
         ) : null}
-        <p className="cart-ship-note">მიწოდების პირობები მალე დაემატება.</p>
+        <p className="cart-ship-note">
+          თბილისი 10 ₾ · შემოგარენი/რეგიონები/მაღალმთიანი 15 ₾ — ვადები
+          checkout-ზე.
+        </p>
         <div className="pd-cta">
           <button type="button" className="pd-ghost" onClick={clearCart}>
             კალათის გასუფთავება

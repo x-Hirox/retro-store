@@ -104,6 +104,22 @@ export default function AdminDashboard({
 
       <h3>შეკვეთების პროცესი</h3>
       <div className="admin-status-grid">
+        <button
+          type="button"
+          className="admin-status-card"
+          style={{ borderColor: STATUS_COLOR.PendingConfirmation }}
+          onClick={() => onOpenOrders("PendingConfirmation")}
+        >
+          <b style={{ color: STATUS_COLOR.PendingConfirmation }}>
+            {statusLabel("PendingConfirmation")}
+          </b>
+          <strong>
+            {stats.byStatus.PendingConfirmation?.count || 0}
+          </strong>
+          <small>
+            {(stats.byStatus.PendingConfirmation?.total || 0).toFixed(0)} ₾
+          </small>
+        </button>
         {PIPELINE.map((status) => {
           const row = stats.byStatus[status] || { count: 0, total: 0 };
           return (

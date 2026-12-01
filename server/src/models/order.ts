@@ -11,6 +11,7 @@ interface IOrderItem {
   price?: number;
   imageUrl?: string;
   color?: string;
+  platform?: string;
 }
 
 export interface IStatusEvent {
@@ -29,12 +30,17 @@ export interface IOrder extends Document {
     postalCode: string;
     phone: string;
   };
+  itemsSubtotal: number;
+  shippingFee: number;
+  shippingZone: "tbilisi" | "periphery" | "regions" | "highland";
   totalPrice: number;
   paymentMethod?: string;
   paymentStatus?: "unpaid" | "pending" | "paid" | "failed";
   paymentProvider?: "tbc" | "bog" | null;
   bankPaymentId?: string | null;
   paidAt?: Date | null;
+  /** True after stock was decremented for this order (paid online or COD confirmed). */
+  stockDecremented?: boolean;
   status: OrderStatus;
   trackingCode?: string;
   courierName?: string;
@@ -70,6 +76,7 @@ const orderSchema = new Schema<IOrder>(
         price: { type: Number, default: 0 },
         imageUrl: { type: String, default: "" },
         color: { type: String, default: "" },
+        platform: { type: String, default: "" },
       },
     ],
     shippingAddress: {
@@ -78,6 +85,21 @@ const orderSchema = new Schema<IOrder>(
       city: { type: String, required: true },
       postalCode: { type: String, required: true },
       phone: { type: String, required: true },
+    },
+    itemsSubtotal: {
+      type: Number,
+      required: true,
+      default: 0.0,
+    },
+    shippingFee: {
+      type: Number,
+      required: true,
+      default: 0.0,
+    },
+    shippingZone: {
+      type: String,
+      enum: ["tbilisi", "periphery", "regions", "highland"],
+      default: "tbilisi",
     },
     totalPrice: {
       type: Number,
@@ -100,6 +122,10 @@ const orderSchema = new Schema<IOrder>(
     },
     bankPaymentId: { type: String, default: null },
     paidAt: { type: Date, default: null },
+    stockDecremented: {
+      type: Boolean,
+      default: false,
+    },
     status: {
       type: String,
       required: true,

@@ -12,53 +12,23 @@ import {
 } from "../utils/payments.js";
 import { syncBankPayment } from "./paymentController.js";
 import {
+  COD_INITIAL_STATUS,
   CUSTOMER_CANCELABLE,
   isOrderStatus,
   STATUS_LABEL_KA,
+  STOCK_HOLDING_STATUSES,
   type OrderStatus,
 } from "../utils/orderStatus.js";
 import { trySendEmail } from "../utils/sendEmail.js";
-
-async function changeStock(
-  productId: unknown,
-  qty: number,
-  color?: string,
-) {
-  const abs = Math.abs(qty);
-  if (color) {
-    const filter =
-      qty < 0
-        ? {
-            _id: productId,
-            colors: { $elemMatch: { name: color, stock: { $gte: abs } } },
-          }
-        : { _id: productId, colors: { $elemMatch: { name: color } } };
-    return Product.findOneAndUpdate(
-      filter,
-      { $inc: { stock: qty, "colors.$.stock": qty } },
-      { new: true },
-    );
-  }
-  const filter =
-    qty < 0
-      ? { _id: productId, stock: { $gte: abs } }
-      : { _id: productId };
-  return Product.findOneAndUpdate(
-    filter,
-    { $inc: { stock: qty } },
-    { new: true },
-  );
-}
-
-async function restoreStock(order: {
-  status: string;
-  orderItems: { product: unknown; quantity: number; color?: string }[];
-}) {
-  if (order.status === "Cancelled") return;
-  for (const item of order.orderItems) {
-    await changeStock(item.product, item.quantity, item.color || "");
-  }
-}
+import {
+  resolveShippingZone,
+  shippingFeeForZone,
+} from "../utils/shipping.js";
+import {
+  availableStock,
+  decrementOrderStock,
+  restoreOrderStock,
+} from "../utils/orderStock.js";
 
 function unitPrice(
   product: {
@@ -97,7 +67,8 @@ export const addOrderItems = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { orderItems, shippingAddress, paymentMethod } = req.body;
+    const { orderItems, shippingAddress, paymentMethod, shippingZone } =
+      req.body;
 
     if (!req.user?.id) {
       res.status(401).json({ message: "ტოკენი არ მოიძებნა, წვდომა აკრძალულია" });
@@ -133,7 +104,6 @@ export const addOrderItems = async (
       return;
     }
 
-    const decremented: { id: string; qty: number; color: string }[] = [];
     const pricedItems: {
       product: string;
       quantity: number;
@@ -141,8 +111,9 @@ export const addOrderItems = async (
       price: number;
       imageUrl: string;
       color: string;
+      platform: string;
     }[] = [];
-    let totalPrice = 0;
+    let itemsSubtotal = 0;
 
     try {
       for (const item of orderItems) {
@@ -159,17 +130,17 @@ export const addOrderItems = async (
         if (hasColors && !color) {
           throw new Error("stock");
         }
-        const updated = await changeStock(
-          product._id,
-          -qty,
-          hasColors ? color : "",
-        );
-        if (!updated) {
+        const onHand = availableStock(product, hasColors ? color : "");
+        if (onHand < qty) {
           throw new Error("stock");
         }
         const price = unitPrice(product, hasColors ? color : "");
         const colorMatch = product.colors?.find((row) => row.name === color);
-        decremented.push({ id: String(product._id), qty, color: hasColors ? color : "" });
+        const platforms = Array.isArray(product.platforms)
+          ? product.platforms.filter(Boolean)
+          : [];
+        const platform =
+          platforms[0] || String(product.platform || "").trim() || "";
         pricedItems.push({
           product: String(product._id),
           quantity: qty,
@@ -177,16 +148,17 @@ export const addOrderItems = async (
           price,
           imageUrl: colorMatch?.imageUrl || product.imageUrl,
           color,
+          platform,
         });
-        totalPrice += price * qty;
+        itemsSubtotal += price * qty;
       }
-      totalPrice = orderTotal(pricedItems);
+      itemsSubtotal = orderTotal(pricedItems);
     } catch (err) {
-      for (const item of decremented) {
-        await changeStock(item.id, item.qty, item.color);
-      }
       if ((err as Error).message === "stock") {
-        res.status(400).json({ message: "პროდუქტი გაიყიდა ან მარაგი არ ჰყოფნის" });
+        res.status(400).json({
+          message:
+            "მარაგი არასაკმარისია — შეკვეთილი რაოდენობა მარაგს აღემატება ან პროდუქტი უკვე გაიყიდა",
+        });
         return;
       }
       if ((err as Error).message === "missing") {
@@ -201,20 +173,33 @@ export const addOrderItems = async (
     const pay = (allowedPay.includes(String(paymentMethod))
       ? String(paymentMethod)
       : "card") as PayMethod;
-    const total = Math.round(totalPrice * 100) / 100;
+    const zone = resolveShippingZone(address.city, shippingZone);
+    const shippingFee = shippingFeeForZone(zone);
+    const total =
+      Math.round((itemsSubtotal + shippingFee) * 100) / 100;
+
+    const cash = pay === "cash";
+    const initialStatus: OrderStatus = cash ? COD_INITIAL_STATUS : "Pending";
+    const historyNote = cash
+      ? "კურიერთან გადახდა — ელოდება ტელეფონით/შეტყობინებით დადასტურებას"
+      : "შეკვეთა მიღებულია — მარაგი ჩამოიჭრება გადახდის დადასტურებისას";
 
     const order = new Order({
       user: req.user.id,
       orderItems: pricedItems,
       shippingAddress: address,
+      itemsSubtotal: Math.round(itemsSubtotal * 100) / 100,
+      shippingFee,
+      shippingZone: zone,
       totalPrice: total,
       paymentMethod: pay,
       paymentStatus: "unpaid",
-      statusHistory: [{ status: "Pending", at: new Date(), note: "შეკვეთა მიღებულია" }],
+      stockDecremented: false,
+      status: initialStatus,
+      statusHistory: [{ status: initialStatus, at: new Date(), note: historyNote }],
     });
 
     const createdOrder = await order.save();
-    const cash = pay === "cash";
     res.status(201).json({
       ...createdOrder.toObject(),
       paymentRequired: !cash,
@@ -231,7 +216,7 @@ export const getOrderById = async (
   try {
     const order = await Order.findById(req.params.id).populate(
       "orderItems.product",
-      "title imageUrl price discount",
+      "title imageUrl price discount platform platforms",
     );
 
     if (!order) {
@@ -433,7 +418,9 @@ export const getOrderStats = async (
         .populate("user", "email firstName lastName name")
         .sort({ createdAt: -1 })
         .limit(8)
-        .select("status totalPrice paymentStatus createdAt shippingAddress"),
+        .select(
+          "status totalPrice paymentStatus paymentMethod createdAt shippingAddress shippingZone shippingFee",
+        ),
     ]);
 
     const byStatus: Record<string, { count: number; total: number }> = {};
@@ -482,12 +469,16 @@ export const updateOrderStatus = async (
     }
 
     const prev = order.status;
-    if (status === "Cancelled" && prev !== "Cancelled") {
-      await restoreStock(order);
+    const becomingCancelled = status === "Cancelled" && prev !== "Cancelled";
+    const becomingActive =
+      prev === "PendingConfirmation" &&
+      STOCK_HOLDING_STATUSES.includes(status as OrderStatus);
+
+    if (becomingCancelled) {
+      await restoreOrderStock(order);
       order.cancelledAt = new Date();
     }
 
-    order.status = status;
     if (typeof req.body.trackingCode === "string") {
       order.trackingCode = clampText(req.body.trackingCode, 40);
     }
@@ -497,11 +488,38 @@ export const updateOrderStatus = async (
     if (typeof req.body.adminNote === "string") {
       order.adminNote = clampText(req.body.adminNote, 400);
     }
+
     const pay = String(req.body.paymentStatus || "");
+    const markingPaid =
+      pay === "paid" && order.paymentStatus !== "paid";
     if (pay === "unpaid" || pay === "pending" || pay === "paid" || pay === "failed") {
       order.paymentStatus = pay;
       if (pay === "paid" && !order.paidAt) order.paidAt = new Date();
     }
+
+    // Hold stock when COD is confirmed, online payment marked paid, or pipeline advances.
+    const shouldHold =
+      !becomingCancelled &&
+      (markingPaid ||
+        becomingActive ||
+        (STOCK_HOLDING_STATUSES.includes(status as OrderStatus) &&
+          !order.stockDecremented &&
+          status !== "Pending"));
+
+    if (shouldHold && !order.stockDecremented) {
+      const result = await decrementOrderStock(order, {
+        force: markingPaid || order.paymentStatus === "paid",
+      });
+      if (!result.ok) {
+        res.status(400).json({
+          message:
+            "მარაგი არასაკმარისია — შეკვეთის დადასტურება ვერ მოხერხდა. შეამოწმე მარაგი ან უარყავი შეკვეთა.",
+        });
+        return;
+      }
+    }
+
+    order.status = status;
     if (status === "Shipped") order.shippedAt = order.shippedAt || new Date();
     if (status === "Delivered") {
       order.deliveredAt = order.deliveredAt || new Date();
@@ -565,7 +583,7 @@ export const cancelMyOrder = async (
       return;
     }
 
-    await restoreStock(order);
+    await restoreOrderStock(order);
     order.status = "Cancelled";
     order.cancelledAt = new Date();
     order.statusHistory = [

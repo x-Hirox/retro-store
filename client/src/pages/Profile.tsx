@@ -9,6 +9,7 @@ import {
   payLabel,
   payStatusLabel,
   printInvoice,
+  printShippingLabel,
 } from "../utils/invoice";
 import { useLang } from "../i18n/LanguageContext";
 import OrderTracker from "../components/OrderTracker";
@@ -381,7 +382,14 @@ export default function Profile() {
                     className="order-btn is-ghost"
                     onClick={() => printInvoice(order)}
                   >
-                    ამობეჭდვა
+                    ინვოისი
+                  </button>
+                  <button
+                    type="button"
+                    className="order-btn is-ghost"
+                    onClick={() => printShippingLabel(order)}
+                  >
+                    ეტიკეტი
                   </button>
                   <button
                     type="button"
