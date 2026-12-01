@@ -11,10 +11,12 @@ import SellQuote from "../models/SellQuote.js";
 import { inboxMail, sendEmail } from "../utils/sendEmail.js";
 import PageMedia from "../models/PageMedia.js";
 import Brand from "../models/Brand.js";
+import ArcadeGame from "../models/ArcadeGame.js";
 import {
   ensurePlatformCatalog,
   ensurePageMedia,
   ensureBrandLogos,
+  ensureArcadeGames,
 } from "../utils/seedContent.js";
 import { clampText } from "../utils/security.js";
 import { normalizeHttpUrl } from "../utils/httpUrl.js";
@@ -31,6 +33,15 @@ function normalizeBrandSlug(raw: unknown) {
     .trim();
 }
 
+function normalizeArcadeSlug(raw: unknown) {
+  return String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
 function crud(Model: any) {
   return {
     list: async (_req: Request, res: Response) => {
@@ -44,8 +55,16 @@ function crud(Model: any) {
         if (Model.modelName === "Brand") {
           await ensureBrandLogos();
         }
+        if (Model.modelName === "ArcadeGame") {
+          await ensureArcadeGames();
+        }
         const sort = Model.schema.path("order") ? { order: 1 } : { createdAt: -1 };
-        const items = await Model.find().sort(sort);
+        const filter =
+          Model.modelName === "ArcadeGame" &&
+          String(_req.query?.all || "") !== "1"
+            ? { enabled: true }
+            : {};
+        const items = await Model.find(filter).sort(sort);
         res.json(items);
       } catch {
         res.status(500).json({ message: "სერვერის შეცდომა" });
@@ -76,6 +95,21 @@ function crud(Model: any) {
           req.body.slug = slug;
           req.body.name = String(req.body?.name || "").trim();
         }
+        if (Model.modelName === "ArcadeGame") {
+          const slug = normalizeArcadeSlug(
+            req.body?.slug || req.body?.title,
+          );
+          const exists = await Model.findOne({ slug });
+          if (exists) {
+            res.status(409).json({ message: "ეს არკადის თამაში უკვე არსებობს." });
+            return;
+          }
+          req.body.slug = slug;
+          req.body.title = String(req.body?.title || "").trim();
+          req.body.platform = String(req.body?.platform || "").trim();
+          req.body.description = String(req.body?.description || "").trim();
+          if (req.body.enabled == null) req.body.enabled = true;
+        }
         const item = await Model.create(req.body);
         res.status(201).json(item);
       } catch (error) {
@@ -104,6 +138,20 @@ function crud(Model: any) {
             req.body.slug = normalizeBrandSlug(
               req.body?.slug || req.body?.name,
             );
+          }
+        }
+        if (Model.modelName === "ArcadeGame") {
+          if (req.body?.title != null) {
+            req.body.title = String(req.body.title).trim();
+          }
+          if (req.body?.platform != null) {
+            req.body.platform = String(req.body.platform).trim();
+          }
+          if (req.body?.description != null) {
+            req.body.description = String(req.body.description).trim();
+          }
+          if (req.body?.slug != null) {
+            req.body.slug = normalizeArcadeSlug(req.body.slug);
           }
         }
         const item = await Model.findByIdAndUpdate(req.params.id, req.body, {
@@ -138,6 +186,7 @@ export const chatReplies = crud(ChatQuickReply);
 export const platformCards = crud(PlatformCard);
 export const pageMedia = crud(PageMedia);
 export const brands = crud(Brand);
+export const arcadeGames = crud(ArcadeGame);
 export const collections = crud(CollectionPage);
 export const chatMessages = crud(ChatMessage);
 

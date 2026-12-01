@@ -6,9 +6,11 @@ import CollectionPage from "../models/CollectionPage.js";
 import SiteSettings from "../models/SiteSettings.js";
 import PageMedia from "../models/PageMedia.js";
 import Brand from "../models/Brand.js";
+import ArcadeGame from "../models/ArcadeGame.js";
 import { PLATFORM_SEED, isGenericBrandLogo } from "./platformSeed.js";
 import { HOME_PAGE_MEDIA_KEYS, PAGE_MEDIA_SEED } from "./pageMediaSeed.js";
 import { BRAND_SEED } from "./brandSeed.js";
+import { ARCADE_GAME_SEED } from "./arcadeGameSeed.js";
 
 export async function seedContentIfEmpty() {
   if ((await SiteSettings.countDocuments()) === 0) {
@@ -204,6 +206,7 @@ export async function seedContentIfEmpty() {
   await ensurePlatformCatalog();
   await ensurePageMedia();
   await ensureBrandLogos();
+  await ensureArcadeGames();
 
   if ((await CollectionPage.countDocuments()) === 0) {
     await CollectionPage.insertMany([
@@ -340,4 +343,36 @@ export async function ensureBrandLogos() {
   }
 
   brandLogosReady = true;
+}
+
+let arcadeGamesReady = false;
+
+export async function ensureArcadeGames() {
+  if (arcadeGamesReady) return;
+
+  for (const item of ARCADE_GAME_SEED) {
+    const existing = await ArcadeGame.findOne({ slug: item.slug });
+    if (!existing) {
+      await ArcadeGame.create({ ...item });
+      continue;
+    }
+    const $set: Record<string, unknown> = {};
+    if (!String(existing.coverUrl || "").trim() && item.coverUrl) {
+      $set.coverUrl = item.coverUrl;
+    }
+    if (!String(existing.playUrl || "").trim() && item.playUrl) {
+      $set.playUrl = item.playUrl;
+    }
+    if (!String(existing.description || "").trim() && item.description) {
+      $set.description = item.description;
+    }
+    if (!String(existing.descriptionEn || "").trim() && item.descriptionEn) {
+      $set.descriptionEn = item.descriptionEn;
+    }
+    if (Object.keys($set).length) {
+      await ArcadeGame.updateOne({ _id: existing._id }, { $set });
+    }
+  }
+
+  arcadeGamesReady = true;
 }

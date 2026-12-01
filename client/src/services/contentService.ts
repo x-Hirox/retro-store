@@ -1,5 +1,6 @@
 import API from "./api";
 import type {
+  IArcadeGame,
   IChatMessage,
   IChatQuickReply,
   ICollectionPage,
@@ -166,3 +167,10 @@ export const getSubscribers = async (): Promise<INewsletterSubscriber[]> =>
 
 export const getCollections = async (): Promise<ICollectionPage[]> =>
   (await API.get("/content/collections")).data;
+
+export const getArcadeGames = async (opts?: {
+  includeDisabled?: boolean;
+}): Promise<IArcadeGame[]> => {
+  const params = opts?.includeDisabled ? { all: "1" } : undefined;
+  return (await API.get("/content/arcade-games", { params })).data;
+};

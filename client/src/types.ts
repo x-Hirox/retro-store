@@ -125,3 +125,21 @@ export interface INewsletterSubscriber {
   email: string;
   createdAt: string;
 }
+
+export interface IArcadeGame {
+  _id: string;
+  slug: string;
+  title: string;
+  platform: string;
+  description: string;
+  descriptionEn?: string;
+  coverUrl?: string;
+  playUrl?: string;
+  author?: string;
+  sourceUrl?: string;
+  license?: string;
+  hint?: string;
+  poster?: string;
+  enabled: boolean;
+  order: number;
+}

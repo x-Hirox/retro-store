@@ -1,16 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ARCADE_GAMES, type ArcadeGame, type ArcadeSystem } from "../data/arcadeGames";
+import {
+  ARCADE_GAMES_FALLBACK,
+  mapArcadeDoc,
+  type ArcadeGame,
+} from "../data/arcadeGames";
+import { getArcadeGames } from "../services/contentService";
 import { useLang } from "../i18n/LanguageContext";
 import HoloCard from "./HoloCard";
-
-const SYSTEM_LABEL: Record<ArcadeSystem, string> = {
-  nes: "NES",
-  segaMD: "MD",
-  snes: "SNES",
-  gba: "GBA",
-  web: "HTML5",
-};
 
 type Props = { mode?: "link" | "play" };
 
@@ -18,15 +15,36 @@ export default function GameCovers({ mode = "play" }: Props) {
   const { t, lang } = useLang();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const [games, setGames] = useState<ArcadeGame[]>(
+    ARCADE_GAMES_FALLBACK.filter((g) => g.enabled !== false),
+  );
   const [playing, setPlaying] = useState<ArcadeGame | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getArcadeGames()
+      .then((docs) => {
+        if (cancelled) return;
+        const mapped = docs
+          .filter((doc) => doc.enabled !== false)
+          .map(mapArcadeDoc);
+        if (mapped.length) setGames(mapped);
+      })
+      .catch(() => {
+        /* keep fallback */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (mode !== "play") return;
     const open = params.get("open");
     if (!open) return;
-    const game = ARCADE_GAMES.find((g) => g.id === open);
+    const game = games.find((g) => g.id === open);
     if (game) setPlaying(game);
-  }, [mode, params]);
+  }, [mode, params, games]);
 
   useEffect(() => {
     document.body.style.overflow = playing ? "hidden" : "";
@@ -35,10 +53,7 @@ export default function GameCovers({ mode = "play" }: Props) {
     };
   }, [playing]);
 
-  const src = playing
-    ? playing.playUrl ||
-      `/arcade/embed.html?core=${encodeURIComponent(playing.core || "")}&rom=${encodeURIComponent(playing.romUrl || "")}&name=${encodeURIComponent(playing.title)}`
-    : "";
+  const src = playing?.playUrl || "";
 
   const onCover = (game: ArcadeGame) => {
     if (mode === "link") navigate(`/play?open=${encodeURIComponent(game.id)}`);
@@ -53,7 +68,7 @@ export default function GameCovers({ mode = "play" }: Props) {
         <p className="home-games-note">{t("legalNote")}</p>
       </div>
       <div className="home-games-grid">
-        {ARCADE_GAMES.map((game) => (
+        {games.map((game) => (
           <HoloCard
             key={game.id}
             className="glow-cover"
@@ -68,10 +83,12 @@ export default function GameCovers({ mode = "play" }: Props) {
               )}
             </span>
             <span className="glow-cover-meta">
-              <em>{SYSTEM_LABEL[game.system]}</em>
+              <em>{game.platform}</em>
               <span className="arcade-badge mini">FREE PLAY</span>
               <strong>{game.title}</strong>
-              <span className="glow-cover-credits">{game.author}</span>
+              {game.author ? (
+                <span className="glow-cover-credits">{game.author}</span>
+              ) : null}
               <span className="glow-cover-blurb">{game.desc[lang]}</span>
             </span>
           </HoloCard>
@@ -83,10 +100,14 @@ export default function GameCovers({ mode = "play" }: Props) {
           <div className="arcade-player-bar">
             <div className="arcade-player-titles">
               <strong>
-                {playing.title} · {SYSTEM_LABEL[playing.system]}
+                {playing.title} · {playing.platform}
               </strong>
               <span className="arcade-credits">
-                {t("arcadeCredits")}: {playing.author}
+                {playing.author ? (
+                  <>
+                    {t("arcadeCredits")}: {playing.author}
+                  </>
+                ) : null}
                 {playing.license ? ` · ${playing.license}` : ""}
                 {playing.sourceUrl ? (
                   <>
@@ -117,12 +138,18 @@ export default function GameCovers({ mode = "play" }: Props) {
             </button>
           </div>
           <div className="arcade-crt-glass">
-            <iframe
-              title={playing.title}
-              src={src}
-              allow="autoplay; fullscreen; gamepad; gyroscope; accelerometer"
-              allowFullScreen
-            />
+            {src ? (
+              <iframe
+                title={playing.title}
+                src={src}
+                allow="autoplay; fullscreen; gamepad; gyroscope; accelerometer"
+                allowFullScreen
+              />
+            ) : (
+              <p className="arcade-player-desc" style={{ padding: 24 }}>
+                Play URL არ არის მითითებული.
+              </p>
+            )}
           </div>
         </div>
       )}

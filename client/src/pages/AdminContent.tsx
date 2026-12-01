@@ -28,10 +28,12 @@ import { saveErrorMessage, type AdminSaveStatus } from "../utils/adminSave";
 import { DEFAULT_RETURNS_POLICY } from "../utils/returnsPolicy";
 import { normalizeHttpUrl } from "../utils/socials";
 import AdminPlatformCards from "./admin/AdminPlatformCards";
+import AdminArcadeGames from "./admin/AdminArcadeGames";
 
 type Tab =
   | "platforms"
   | "brands"
+  | "arcade"
   | "socials"
   | "reviews"
   | "faqs"
@@ -63,6 +65,7 @@ export default function AdminContent() {
           [
             ["platforms", "კონსოლების ბარათები"],
             ["brands", "ბრენდები"],
+            ["arcade", "არკადა /play"],
             ["socials", "სოციალური ქსელები"],
             ["reviews", "შეფასებები"],
             ["faqs", "კითხვები"],
@@ -90,6 +93,7 @@ export default function AdminContent() {
 
       {tab === "platforms" && <AdminPlatformCards />}
       {tab === "brands" && <BrandsAdmin />}
+      {tab === "arcade" && <AdminArcadeGames />}
       {tab === "socials" && <SocialsAdmin />}
       {tab === "reviews" && <ReviewsAdmin />}
       {tab === "faqs" && <FaqsAdmin />}
