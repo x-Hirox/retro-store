@@ -68,7 +68,7 @@ export default function CartDrawer() {
                         <span className="cart-color">{item.selectedColor}</span>
                       )}
                       <span className="cart-drawer-item-price">
-                        {formatGel(sale.final)} × {item.quantity}
+                        {formatGel(sale.final)}
                       </span>
                       <div className="pd-stepper compact">
                         <button

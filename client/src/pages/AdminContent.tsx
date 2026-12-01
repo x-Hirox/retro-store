@@ -160,8 +160,10 @@ function ReviewsAdmin() {
 }
 
 function FaqsAdmin() {
+  const emptyForm = { question: "", answer: "" };
   const [items, setItems] = useState<IFaq[]>([]);
-  const [form, setForm] = useState({ question: "", answer: "" });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
   const load = () => getFaqs().then(setItems);
   useEffect(() => {
     load();
@@ -170,18 +172,66 @@ function FaqsAdmin() {
   return (
     <CrudBlock
       title="ხშირად დასმული კითხვები"
+      submitLabel={editingId ? "შენახვა" : "დამატება"}
       onSubmit={async () => {
-        await createContent("faqs", form);
-        setForm({ question: "", answer: "" });
+        const existing = editingId ? items.find((item) => item._id === editingId) : undefined;
+        const payload = {
+          question: form.question.trim(),
+          answer: form.answer.trim(),
+          order: existing?.order ?? items.length,
+          collectionSlug: existing?.collectionSlug ?? "",
+        };
+        if (editingId) {
+          await updateContent("faqs", editingId, payload);
+          setEditingId(null);
+        } else {
+          await createContent("faqs", payload);
+        }
+        setForm(emptyForm);
         load();
       }}
     >
       <input style={inputStyle} placeholder="კითხვა" value={form.question} onChange={(e) => setForm({ ...form, question: e.target.value })} required />
       <textarea style={inputStyle} placeholder="პასუხი" value={form.answer} onChange={(e) => setForm({ ...form, answer: e.target.value })} required />
+      {editingId && (
+        <button
+          type="button"
+          onClick={() => {
+            setEditingId(null);
+            setForm(emptyForm);
+          }}
+          style={smallBtn("#475569")}
+        >
+          გაუქმება
+        </button>
+      )}
       <List
-        items={items.map((item) => ({ id: item._id, title: item.question, subtitle: item.answer }))}
+        items={items.map((item) => ({
+          id: item._id,
+          title: item.question,
+          subtitle: item.answer,
+          extra: (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(item._id);
+                setForm({
+                  question: item.question,
+                  answer: item.answer,
+                });
+              }}
+              style={smallBtn("#f59e0b")}
+            >
+              რედაქტირება
+            </button>
+          ),
+        }))}
         onDelete={async (id) => {
           await deleteContent("faqs", id);
+          if (editingId === id) {
+            setEditingId(null);
+            setForm(emptyForm);
+          }
           load();
         }}
       />
