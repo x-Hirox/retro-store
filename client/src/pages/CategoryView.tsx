@@ -22,6 +22,11 @@ import { brandKey, matchesBrand } from "../utils/brandMatch";
 import { productPlatforms } from "../utils/productPlatforms";
 import { platformArtUrl } from "../utils/platformArt";
 import {
+  findPlatformCard,
+  platformLabelMatchesCard,
+  slugFromName,
+} from "../utils/platformCatalog";
+import {
   KIND_ROUTES,
   productKind,
   type ProductKind,
@@ -156,35 +161,6 @@ function normalize(value?: string) {
     .trim();
 }
 
-function nameMatchesCard(platformName: string, slug: string, name: string) {
-  const platform = normalize(platformName);
-  if (!platform) return false;
-  const isOriginalDs = slug === "nds" || name === "nintendo ds";
-  const isDsLite = slug === "dsl" || name === "nintendo ds lite";
-  const isDsi = slug === "ndsi" || name === "nintendo dsi";
-  if (isOriginalDs) {
-    return platform === "nds" || platform === "nintendo ds";
-  }
-  if (isDsLite) {
-    return platform === "dsl" || platform === "nintendo ds lite";
-  }
-  if (isDsi) {
-    return platform === "ndsi" || platform === "nintendo dsi";
-  }
-  const isM15 =
-    slug === "m15-pro" || slug === "m15pro" || name === "m15 pro";
-  if (isM15) {
-    return (
-      platform === "m15 pro" ||
-      platform === "m15-pro" ||
-      platform === "m15pro"
-    );
-  }
-  const isSup = slug === "sup" || name === "sup";
-  if (isSup) return platform === "sup";
-  return platform === slug || platform === name;
-}
-
 function hayMatchesCard(hay: string, slug: string, name: string) {
   const isOriginalDs = slug === "nds" || name === "nintendo ds";
   const isDsLite = slug === "dsl" || name === "nintendo ds lite";
@@ -218,39 +194,65 @@ function matchesPlatformCard(
   const slug = normalize(card?.slug || raw);
   const name = normalize(card?.name || raw);
   const names = productPlatforms(product);
-  if (names.some((item) => nameMatchesCard(item, slug, name))) return true;
+  if (names.some((item) => platformLabelMatchesCard(item, slug, name))) {
+    return true;
+  }
   const hay = `${product.title} ${names.join(" ")}`.toLowerCase();
   return hayMatchesCard(hay, slug, name);
 }
 
 function artForPlatform(name: string) {
-  const want = name.toLowerCase();
+  const want = name.toLowerCase().trim();
+  const alias = slugFromName(name);
   for (const list of Object.values(fallbackCards)) {
-    const hit = list.find((item) => item.name.toLowerCase() === want);
+    const hit = list.find(
+      (item) =>
+        item.name.toLowerCase() === want ||
+        item.slug === want ||
+        item.slug === alias,
+    );
     if (hit) return hit.image;
   }
-  return platformArtUrl(name.toLowerCase().replace(/\s+/g, "-"));
+  return platformArtUrl(alias || want.replace(/\s+/g, "-"));
 }
 
-function cardsFromProducts(list: IProduct[], brand: string): IPlatformCard[] {
-  const seen = new Set<string>();
+function cardsFromProducts(
+  list: IProduct[],
+  brand: string,
+  catalog: IPlatformCard[] = [],
+): IPlatformCard[] {
+  const seenNames = new Set<string>();
+  const seenCards = new Set<string>();
   const out: IPlatformCard[] = [];
   for (const product of list) {
     for (const name of productPlatforms(product)) {
       const key = name.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
+      if (seenNames.has(key)) continue;
+      seenNames.add(key);
+      const matched = findPlatformCard(catalog, name);
+      if (matched?._id) {
+        if (seenCards.has(matched._id)) continue;
+        seenCards.add(matched._id);
+      }
       out.push({
-        _id: name,
-        brand,
-        name,
-        slug: name,
-        imageUrl: artForPlatform(name),
-        order: out.length,
+        _id: matched?._id || name,
+        brand: matched?.brand || brand,
+        name: matched?.name || name,
+        slug: matched?.slug || slugFromName(name) || name,
+        imageUrl: matched?.imageUrl || artForPlatform(name),
+        year: matched?.year,
+        order: matched?.order ?? out.length,
       });
     }
   }
   return out;
+}
+
+function catalogForRoute(platformCards: IPlatformCard[], brand: string) {
+  // Accessories/games chips are built from product platforms across brands —
+  // keep the full Platform Card catalog so uploaded console art can resolve.
+  if (KIND_ROUTES[brand]) return platformCards;
+  return platformCards.filter((card) => brandKey(card.brand) === brand);
 }
 
 function matchesSub(
@@ -295,9 +297,7 @@ export default function CategoryView() {
     const cachedPage = peekCollection(brand);
     if (cachedProducts) {
       setProducts(cachedProducts);
-      setCards(
-        (cachedCards || []).filter((card) => brandKey(card.brand) === brand),
-      );
+      setCards(catalogForRoute(cachedCards || [], brand));
       setLoading(false);
     } else {
       setLoading(true);
@@ -316,9 +316,7 @@ export default function CategoryView() {
       .then(([data, platformCards, page]) => {
         if (cancelled) return;
         setProducts(data);
-        setCards(
-          platformCards.filter((card) => brandKey(card.brand) === brand),
-        );
+        setCards(catalogForRoute(platformCards, brand));
         setCollection(page);
       })
       .catch((err) => console.error("Error fetching products:", err))
@@ -339,7 +337,7 @@ export default function CategoryView() {
   );
 
   const currentCards: IPlatformCard[] = useMemo(() => {
-    if (kindRoute) return cardsFromProducts(brandProducts, brand);
+    if (kindRoute) return cardsFromProducts(brandProducts, brand, cards);
     const fromApi = [...cards].sort(
       (a, b) => (a.order ?? 0) - (b.order ?? 0),
     );

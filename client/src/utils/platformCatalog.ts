@@ -16,31 +16,64 @@ const SLUG_ALIASES: Record<string, string> = {
   "playstation 5": "ps5",
   "playstation portable": "psp",
   "playstation vita": "psvita",
+  ps1: "ps1",
+  ps2: "ps2",
+  ps3: "ps3",
+  ps4: "ps4",
+  ps5: "ps5",
+  psp: "psp",
+  psvita: "psvita",
   "nintendo ds lite": "dsl",
+  "ds lite": "dsl",
+  dsl: "dsl",
   "nintendo dsi": "ndsi",
+  dsi: "ndsi",
+  ndsi: "ndsi",
   "nintendo 3ds": "3ds",
+  "3ds": "3ds",
   "nintendo ds": "nds",
+  nds: "nds",
   "game boy advance": "gba",
+  gba: "gba",
   "nintendo switch": "switch",
+  switch: "switch",
   "nintendo nes": "nes",
+  nes: "nes",
   "super nintendo (snes)": "snes",
   "super nintendo": "snes",
+  snes: "snes",
   "nintendo 64": "n64",
+  n64: "n64",
   "nintendo gamecube": "gamecube",
+  gamecube: "gamecube",
   "nintendo wii": "wii",
+  wii: "wii",
   "nintendo wii u": "wii-u",
+  "wii u": "wii-u",
+  "wii-u": "wii-u",
   "original xbox": "xbox",
   xbox: "xbox",
   "xbox 360": "xbox360",
+  xbox360: "xbox360",
   "xbox one": "xboxone",
+  xboxone: "xboxone",
   "master system": "master-system",
   "sega genesis": "sega-genesis",
   "sega saturn": "sega-saturn",
   "sega dreamcast": "sega-dreamcast",
   r36s: "r36s",
   "m15 pro": "m15-pro",
+  "m15-pro": "m15-pro",
+  m15pro: "m15-pro",
   sup: "sup",
 };
+
+function normalizeLabel(value?: string) {
+  return decodeURIComponent(value || "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+}
 
 export function brandLabel(value?: string) {
   const key = String(value || "").toLowerCase();
@@ -54,6 +87,90 @@ export function slugFromName(name: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
+}
+
+/** True when a product platform label refers to this console card (name/slug/aliases). */
+export function platformLabelMatchesCard(
+  platformName: string,
+  slug?: string,
+  name?: string,
+) {
+  const platform = normalizeLabel(platformName);
+  if (!platform) return false;
+  const cardSlug = normalizeLabel(slug);
+  const cardName = normalizeLabel(name);
+  const alias = slugFromName(platformName);
+
+  const isOriginalDs = cardSlug === "nds" || cardName === "nintendo ds";
+  const isDsLite =
+    cardSlug === "dsl" ||
+    cardName === "nintendo ds lite" ||
+    cardName === "ds lite";
+  const isDsi =
+    cardSlug === "ndsi" ||
+    cardName === "nintendo dsi" ||
+    cardName === "dsi";
+  if (isOriginalDs) {
+    return platform === "nds" || platform === "nintendo ds";
+  }
+  if (isDsLite) {
+    return (
+      platform === "dsl" ||
+      platform === "nintendo ds lite" ||
+      platform === "ds lite"
+    );
+  }
+  if (isDsi) {
+    return (
+      platform === "ndsi" ||
+      platform === "nintendo dsi" ||
+      platform === "dsi"
+    );
+  }
+
+  const isM15 =
+    cardSlug === "m15-pro" ||
+    cardSlug === "m15pro" ||
+    cardName === "m15 pro";
+  if (isM15) {
+    return (
+      platform === "m15 pro" ||
+      platform === "m15-pro" ||
+      platform === "m15pro"
+    );
+  }
+  const isSup = cardSlug === "sup" || cardName === "sup";
+  if (isSup) return platform === "sup";
+
+  if (platform === cardSlug || platform === cardName) return true;
+  if (alias && (alias === cardSlug || alias === slugFromName(cardName))) {
+    return true;
+  }
+  return false;
+}
+
+/** Resolve a product platform label to an existing Platform Card, if any. */
+export function findPlatformCard(
+  cards: IPlatformCard[],
+  platformName: string,
+): IPlatformCard | undefined {
+  const want = normalizeLabel(platformName);
+  if (!want || !cards.length) return undefined;
+  const alias = slugFromName(platformName);
+  return (
+    cards.find((card) =>
+      platformLabelMatchesCard(platformName, card.slug, card.name),
+    ) ||
+    cards.find((card) => {
+      const slug = normalizeLabel(card.slug);
+      const name = normalizeLabel(card.name);
+      return (
+        slug === want ||
+        name === want ||
+        (alias && (slug === alias || slugFromName(card.name) === alias))
+      );
+    })
+  );
 }
 
 export function groupPlatformNav(
