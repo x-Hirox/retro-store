@@ -49,81 +49,92 @@ export default function CartDrawer() {
           </button>
         </header>
 
-        {cart.length === 0 ? (
-          <p className="cart-drawer-empty">კალათა ცარიელია.</p>
-        ) : (
-          <ul className="cart-drawer-list">
-            {cart.map((item) => {
-              const sale = getSalePrice(item);
-              return (
-                <li key={cartLineKey(item)} className="cart-drawer-item">
-                  <img src={item.imageUrl || ""} alt={item.title || "RetroBit"} />
-                  <div>
-                    <strong>{item.title}</strong>
-                    {item.selectedColor && (
-                      <span className="cart-color">{item.selectedColor}</span>
-                    )}
-                    <span>
-                      {formatGel(sale.final)} × {item.quantity}
-                    </span>
-                    <div className="pd-stepper compact">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateQuantity(cartLineKey(item), item.quantity - 1)
-                        }
-                      >
-                        −
-                      </button>
-                      <span>{item.quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateQuantity(cartLineKey(item), item.quantity + 1)
-                        }
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="cart-remove"
-                    onClick={() => removeFromCart(cartLineKey(item))}
-                  >
-                    წაშლა
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {addons.length > 0 && (
-          <section className="cart-upsell">
-            <h3>დაამატე აქსესუარი ან თამაში</h3>
-            <div className="cart-upsell-row">
-              {addons.map((item) => {
+        <div className="cart-drawer-body">
+          {cart.length === 0 ? (
+            <p className="cart-drawer-empty">კალათა ცარიელია.</p>
+          ) : (
+            <ul className="cart-drawer-list" aria-label="კალათის პროდუქტები">
+              {cart.map((item) => {
                 const sale = getSalePrice(item);
-                const inCart = cart.some((c) => c._id === item._id);
                 return (
-                  <article key={item._id} className="cart-upsell-card">
-                    <img src={item.imageUrl || ""} alt={item.title} />
-                    <p>{item.title}</p>
-                    <strong>{formatGel(sale.final)}</strong>
+                  <li key={cartLineKey(item)} className="cart-drawer-item">
+                    <img
+                      src={item.imageUrl || ""}
+                      alt={item.title || "RetroBit"}
+                    />
+                    <div className="cart-drawer-item-meta">
+                      <strong>{item.title}</strong>
+                      {item.selectedColor && (
+                        <span className="cart-color">{item.selectedColor}</span>
+                      )}
+                      <span className="cart-drawer-item-price">
+                        {formatGel(sale.final)} × {item.quantity}
+                      </span>
+                      <div className="pd-stepper compact">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(
+                              cartLineKey(item),
+                              item.quantity - 1,
+                            )
+                          }
+                        >
+                          −
+                        </button>
+                        <span>{item.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(
+                              cartLineKey(item),
+                              item.quantity + 1,
+                            )
+                          }
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
                     <button
                       type="button"
-                      disabled={inCart}
-                      onClick={() => addToCart(item)}
+                      className="cart-remove"
+                      onClick={() => removeFromCart(cartLineKey(item))}
                     >
-                      {inCart ? "კალათაშია" : "დამატება"}
+                      წაშლა
                     </button>
-                  </article>
+                  </li>
                 );
               })}
-            </div>
-          </section>
-        )}
+            </ul>
+          )}
+
+          {addons.length > 0 && (
+            <section className="cart-upsell">
+              <h3>დაამატე აქსესუარი ან თამაში</h3>
+              <div className="cart-upsell-row">
+                {addons.map((item) => {
+                  const sale = getSalePrice(item);
+                  const inCart = cart.some((c) => c._id === item._id);
+                  return (
+                    <article key={item._id} className="cart-upsell-card">
+                      <img src={item.imageUrl || ""} alt={item.title} />
+                      <p>{item.title}</p>
+                      <strong>{formatGel(sale.final)}</strong>
+                      <button
+                        type="button"
+                        disabled={inCart}
+                        onClick={() => addToCart(item)}
+                      >
+                        {inCart ? "კალათაშია" : "დამატება"}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
 
         <footer className="cart-drawer-foot">
           <div className="cart-drawer-total">
