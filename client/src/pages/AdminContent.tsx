@@ -194,16 +194,21 @@ function FaqsAdmin() {
       <input style={inputStyle} placeholder="კითხვა" value={form.question} onChange={(e) => setForm({ ...form, question: e.target.value })} required />
       <textarea style={inputStyle} placeholder="პასუხი" value={form.answer} onChange={(e) => setForm({ ...form, answer: e.target.value })} required />
       {editingId && (
-        <button
-          type="button"
-          onClick={() => {
-            setEditingId(null);
-            setForm(emptyForm);
-          }}
-          style={smallBtn("#475569")}
-        >
-          გაუქმება
-        </button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <button type="submit" style={smallBtn("#10b981")}>
+            ცვლილების შენახვა
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingId(null);
+              setForm(emptyForm);
+            }}
+            style={smallBtn("#475569")}
+          >
+            გაუქმება
+          </button>
+        </div>
       )}
       <List
         items={items.map((item) => ({

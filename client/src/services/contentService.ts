@@ -134,6 +134,7 @@ export const askChat = async (
 function invalidateContent(path: string) {
   if (path.includes("platform-cards")) invalidatePlatformCards();
   if (path.includes("collections")) collectionCache.clear();
+  if (path.includes("faqs")) faqCache = null;
 }
 
 export const createContent = async (path: string, data: unknown) => {
