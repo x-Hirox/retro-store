@@ -80,6 +80,11 @@ export function brandLabel(value?: string) {
   return PLATFORM_BRANDS.find((item) => item.value === key)?.label || value || "";
 }
 
+/** Locale-aware, case-insensitive sort for platform display names. */
+export function comparePlatformNames(a: string, b: string) {
+  return a.localeCompare(b, undefined, { sensitivity: "base" });
+}
+
 export function slugFromName(name: string) {
   const key = name.trim().toLowerCase();
   if (SLUG_ALIASES[key]) return SLUG_ALIASES[key];
@@ -180,7 +185,9 @@ export function groupPlatformNav(
   if (!cards.length) {
     return fallback.map((cat) => ({
       name: cat.name,
-      sub: cat.sub.map((item) => ({ name: item, slug: item })),
+      sub: [...cat.sub]
+        .sort(comparePlatformNames)
+        .map((item) => ({ name: item, slug: item })),
     }));
   }
   return fallback.map((cat) => {
@@ -190,7 +197,7 @@ export function groupPlatformNav(
     const brand = cat.name.toLowerCase();
     const sub = cards
       .filter((card) => card.brand.toLowerCase() === brand)
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .sort((a, b) => comparePlatformNames(a.name, b.name))
       .map((card) => ({ name: card.name, slug: card.slug }));
     return { name: cat.name, sub };
   });

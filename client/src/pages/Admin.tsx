@@ -16,7 +16,10 @@ import AdminDashboard from "./admin/AdminDashboard";
 import AdminOrders from "./admin/AdminOrders";
 import AdminCustomers from "./admin/AdminCustomers";
 import { getPlatformCards } from "../services/contentService";
-import { PLATFORM_BRANDS } from "../utils/platformCatalog";
+import {
+  comparePlatformNames,
+  PLATFORM_BRANDS,
+} from "../utils/platformCatalog";
 import { isBannerProduct } from "../utils/pricing";
 import PlatformMultiSelect from "../components/PlatformMultiSelect";
 import { productPlatforms } from "../utils/productPlatforms";
@@ -145,10 +148,7 @@ export default function Admin() {
         byBrand.set(key, list);
       }
     };
-    const sortedCards = [...platformCards].sort(
-      (a, b) => (a.order ?? 0) - (b.order ?? 0),
-    );
-    for (const card of sortedCards) {
+    for (const card of platformCards) {
       add(card.brand, card.name);
     }
     if (!byBrand.size) {
@@ -162,11 +162,16 @@ export default function Admin() {
     }
     const current = category.toLowerCase();
     return [...byBrand.entries()]
-      .map(([brand, names]) => ({ brand, names }))
+      .map(([brand, names]) => ({
+        brand,
+        names: [...names].sort(comparePlatformNames),
+      }))
       .sort((a, b) => {
         if (a.brand === current) return -1;
         if (b.brand === current) return 1;
-        return a.brand.localeCompare(b.brand);
+        return a.brand.localeCompare(b.brand, undefined, {
+          sensitivity: "base",
+        });
       });
   }, [platformCards, category, platforms]);
 

@@ -22,6 +22,7 @@ import { brandKey, matchesBrand } from "../utils/brandMatch";
 import { productPlatforms } from "../utils/productPlatforms";
 import { platformArtUrl } from "../utils/platformArt";
 import {
+  comparePlatformNames,
   findPlatformCard,
   platformLabelMatchesCard,
   slugFromName,
@@ -337,20 +338,20 @@ export default function CategoryView() {
   );
 
   const currentCards: IPlatformCard[] = useMemo(() => {
-    if (kindRoute) return cardsFromProducts(brandProducts, brand, cards);
-    const fromApi = [...cards].sort(
-      (a, b) => (a.order ?? 0) - (b.order ?? 0),
-    );
-    if (fromApi.length) return fromApi;
-    return (fallbackCards[brand] || []).map((item, index) => ({
-      _id: item.slug,
-      brand,
-      name: item.name,
-      slug: item.slug,
-      imageUrl: item.image,
-      year: item.year,
-      order: index,
-    }));
+    const list = kindRoute
+      ? cardsFromProducts(brandProducts, brand, cards)
+      : cards.length
+        ? [...cards]
+        : (fallbackCards[brand] || []).map((item, index) => ({
+            _id: item.slug,
+            brand,
+            name: item.name,
+            slug: item.slug,
+            imageUrl: item.image,
+            year: item.year,
+            order: index,
+          }));
+    return list.sort((a, b) => comparePlatformNames(a.name, b.name));
   }, [brand, brandProducts, cards, kindRoute]);
 
   const genres = useMemo(() => {
