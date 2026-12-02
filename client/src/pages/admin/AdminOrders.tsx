@@ -90,12 +90,33 @@ const FILTERS = [
   "Cancelled",
 ] as const;
 
+type OrderDraft = {
+  orderId: string;
+  status: string;
+  trackingCode: string;
+  courierName: string;
+  paymentStatus: string;
+  adminNote: string;
+};
+
+function draftFromOrder(order: AdminOrder): OrderDraft {
+  return {
+    orderId: order._id,
+    status: order.status || "Pending",
+    trackingCode: order.trackingCode || "",
+    courierName: order.courierName || "",
+    paymentStatus: order.paymentStatus || "unpaid",
+    adminNote: order.adminNote || "",
+  };
+}
+
 export default function AdminOrders({ initialStatus = "all" }: { initialStatus?: string }) {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState(initialStatus || "all");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<AdminSaveStatus | null>(null);
 
@@ -136,6 +157,16 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
     return map;
   }, [orders]);
 
+  const closePanel = () => {
+    setOpenId(null);
+    setDraft(null);
+  };
+
+  const openPanel = (order: AdminOrder) => {
+    setOpenId(order._id);
+    setDraft(draftFromOrder(order));
+  };
+
   const save = async (
     id: string,
     body: Record<string, string>,
@@ -145,12 +176,27 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
     try {
       const { data } = await API.put(`/orders/${id}/status`, body);
       setOrders((prev) => prev.map((o) => (o._id === id ? { ...o, ...data } : o)));
+      setDraft((prev) =>
+        prev?.orderId === id ? draftFromOrder({ ...data, _id: id }) : prev,
+      );
       setStatusMsg({ kind: "ok", text: "შეკვეთა განახლდა" });
+      return true;
     } catch (err: unknown) {
       setStatusMsg({ kind: "err", text: saveErrorMessage(err) });
+      return false;
     } finally {
       setBusy(null);
     }
+  };
+
+  const saveDraft = async (id: string, current: OrderDraft) => {
+    await save(id, {
+      status: current.status,
+      trackingCode: current.trackingCode.trim(),
+      courierName: current.courierName.trim(),
+      paymentStatus: current.paymentStatus,
+      adminNote: current.adminNote.trim(),
+    });
   };
 
   return (
@@ -267,7 +313,7 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                     <button
                       type="button"
                       className="admin-btn ghost"
-                      onClick={() => setOpenId(open ? null : order._id)}
+                      onClick={() => (open ? closePanel() : openPanel(order))}
                     >
                       {open ? "დახურვა" : "მართვა"}
                     </button>
@@ -276,7 +322,7 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
 
                 <OrderTracker status={order.status} />
 
-                {open && (
+                {open && draft?.orderId === order._id && (
                   <div className="admin-order-body">
                     <ul className="admin-items">
                       {(order.orderItems || []).map((item, i) => (
@@ -367,8 +413,12 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                           key={step}
                           type="button"
                           disabled={busy === order._id}
-                          className={order.status === step ? "on" : ""}
-                          onClick={() => save(order._id, { status: step })}
+                          className={draft.status === step ? "on" : ""}
+                          onClick={() =>
+                            setDraft((prev) =>
+                              prev ? { ...prev, status: step } : prev,
+                            )
+                          }
                         >
                           {statusLabel(step)}
                         </button>
@@ -403,44 +453,41 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                       <label>
                         თრექინგის კოდი
                         <input
-                          defaultValue={order.trackingCode || ""}
-                          onBlur={(e) => {
-                            const value = e.target.value.trim();
-                            if (value !== (order.trackingCode || "")) {
-                              save(order._id, {
-                                status: order.status || "Shipped",
-                                trackingCode: value,
-                              });
-                            }
-                          }}
+                          value={draft.trackingCode}
+                          onChange={(e) =>
+                            setDraft((prev) =>
+                              prev
+                                ? { ...prev, trackingCode: e.target.value }
+                                : prev,
+                            )
+                          }
                           placeholder="მაგ: GEO123456"
                         />
                       </label>
                       <label>
                         კურიერი
                         <input
-                          defaultValue={order.courierName || ""}
-                          onBlur={(e) => {
-                            const value = e.target.value.trim();
-                            if (value !== (order.courierName || "")) {
-                              save(order._id, {
-                                status: order.status || "Shipped",
-                                courierName: value,
-                              });
-                            }
-                          }}
+                          value={draft.courierName}
+                          onChange={(e) =>
+                            setDraft((prev) =>
+                              prev
+                                ? { ...prev, courierName: e.target.value }
+                                : prev,
+                            )
+                          }
                           placeholder="მაგ: Wolt / Glovo / საკურიერო"
                         />
                       </label>
                       <label>
                         გადახდა
                         <select
-                          value={order.paymentStatus || "unpaid"}
+                          value={draft.paymentStatus}
                           onChange={(e) =>
-                            save(order._id, {
-                              status: order.status || "Pending",
-                              paymentStatus: e.target.value,
-                            })
+                            setDraft((prev) =>
+                              prev
+                                ? { ...prev, paymentStatus: e.target.value }
+                                : prev,
+                            )
                           }
                         >
                           <option value="unpaid">გადაუხდელი</option>
@@ -452,22 +499,36 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                       <label>
                         ადმინის შენიშვნა
                         <input
-                          defaultValue={order.adminNote || ""}
-                          onBlur={(e) => {
-                            const value = e.target.value.trim();
-                            if (value !== (order.adminNote || "")) {
-                              save(order._id, {
-                                status: order.status || "Pending",
-                                adminNote: value,
-                              });
-                            }
-                          }}
+                          value={draft.adminNote}
+                          onChange={(e) =>
+                            setDraft((prev) =>
+                              prev
+                                ? { ...prev, adminNote: e.target.value }
+                                : prev,
+                            )
+                          }
                           placeholder="მხოლოდ ადმინისთვის"
                         />
                       </label>
                     </div>
 
                     <div className="admin-actions-row">
+                      <button
+                        type="button"
+                        className="admin-btn primary"
+                        disabled={busy === order._id}
+                        onClick={() => saveDraft(order._id, draft)}
+                      >
+                        {busy === order._id ? "ინახება..." : "შენახვა"}
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn ghost"
+                        disabled={busy === order._id}
+                        onClick={closePanel}
+                      >
+                        დახურვა
+                      </button>
                       <button
                         type="button"
                         className="admin-btn ghost"
