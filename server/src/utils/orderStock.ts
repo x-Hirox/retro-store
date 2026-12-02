@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Product from "../models/Product.js";
 
 type OrderLike = {
@@ -54,26 +55,34 @@ export async function changeStock(
   color?: string,
   opts?: { force?: boolean },
 ) {
+  if (productId == null || productId === "") {
+    return null;
+  }
+
   const abs = Math.abs(qty);
   const force = Boolean(opts?.force);
-  if (color) {
-    const filter =
+  const colorName = String(color || "").trim();
+
+  // sanitizeFilter wraps bare { $gte } / { $elemMatch } in $eq and breaks casting.
+  // Mark intentional operator filters as trusted (see mongoose.set("sanitizeFilter")).
+  if (colorName) {
+    const colorMatch =
       qty < 0 && !force
-        ? {
-            _id: productId,
-            colors: { $elemMatch: { name: color, stock: { $gte: abs } } },
-          }
-        : { _id: productId, colors: { $elemMatch: { name: color } } };
+        ? mongoose.trusted({
+            $elemMatch: { name: colorName, stock: { $gte: abs } },
+          })
+        : mongoose.trusted({ $elemMatch: { name: colorName } });
     const updated = await Product.findOneAndUpdate(
-      filter,
+      { _id: productId, colors: colorMatch },
       { $inc: { stock: qty, "colors.$.stock": qty } },
       { new: true },
     );
     return syncAvailability(updated);
   }
+
   const filter =
     qty < 0 && !force
-      ? { _id: productId, stock: { $gte: abs } }
+      ? { _id: productId, stock: mongoose.trusted({ $gte: abs }) }
       : { _id: productId };
   const updated = await Product.findOneAndUpdate(
     filter,
@@ -103,9 +112,13 @@ export function availableStock(
 export async function decrementOrderStock(order: OrderLike, opts?: { force?: boolean }) {
   if (order.stockDecremented) return { ok: true as const, already: true };
   for (const item of order.orderItems) {
+    const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
+    if (!qty || item.product == null) {
+      return { ok: false as const, productId: String(item.product ?? "") };
+    }
     const updated = await changeStock(
       item.product,
-      -item.quantity,
+      -qty,
       item.color || "",
       opts,
     );
@@ -121,7 +134,9 @@ export async function decrementOrderStock(order: OrderLike, opts?: { force?: boo
 export async function restoreOrderStock(order: OrderLike) {
   if (!order.stockDecremented) return false;
   for (const item of order.orderItems) {
-    await changeStock(item.product, item.quantity, item.color || "", {
+    const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
+    if (!qty || item.product == null) continue;
+    await changeStock(item.product, qty, item.color || "", {
       force: true,
     });
   }

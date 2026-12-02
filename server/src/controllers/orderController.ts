@@ -683,7 +683,8 @@ export const updateOrderStatus = async (
     }
 
     res.status(200).json(updatedOrder);
-  } catch {
+  } catch (err) {
+    console.error("updateOrderStatus failed:", err);
     res.status(500).json({ message: "სერვერის შეცდომა" });
   }
 };
