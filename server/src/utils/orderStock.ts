@@ -5,6 +5,49 @@ type OrderLike = {
   orderItems: { product: unknown; quantity: number; color?: string }[];
 };
 
+type ProductDoc = {
+  stock?: number;
+  colors?: { name?: string; stock?: number }[];
+  save: () => Promise<unknown>;
+};
+
+/**
+ * Clamp stock ≥ 0 and keep top-level stock in sync with color stocks.
+ * When total hits 0, storefront/SEO availability (derived from stock) shows sold out.
+ */
+async function syncAvailability(product: ProductDoc | null) {
+  if (!product) return product;
+  const colors = Array.isArray(product.colors) ? product.colors : [];
+  let dirty = false;
+
+  if (colors.length > 0) {
+    for (const row of colors) {
+      const n = Math.max(0, Math.floor(Number(row.stock) || 0));
+      if (row.stock !== n) {
+        row.stock = n;
+        dirty = true;
+      }
+    }
+    const sum = colors.reduce(
+      (acc, row) => acc + Math.max(0, Math.floor(Number(row.stock) || 0)),
+      0,
+    );
+    if (Number(product.stock) !== sum) {
+      product.stock = sum;
+      dirty = true;
+    }
+  } else {
+    const n = Math.max(0, Math.floor(Number(product.stock) || 0));
+    if (Number(product.stock) !== n) {
+      product.stock = n;
+      dirty = true;
+    }
+  }
+
+  if (dirty) await product.save();
+  return product;
+}
+
 export async function changeStock(
   productId: unknown,
   qty: number,
@@ -21,21 +64,23 @@ export async function changeStock(
             colors: { $elemMatch: { name: color, stock: { $gte: abs } } },
           }
         : { _id: productId, colors: { $elemMatch: { name: color } } };
-    return Product.findOneAndUpdate(
+    const updated = await Product.findOneAndUpdate(
       filter,
       { $inc: { stock: qty, "colors.$.stock": qty } },
       { new: true },
     );
+    return syncAvailability(updated);
   }
   const filter =
     qty < 0 && !force
       ? { _id: productId, stock: { $gte: abs } }
       : { _id: productId };
-  return Product.findOneAndUpdate(
+  const updated = await Product.findOneAndUpdate(
     filter,
     { $inc: { stock: qty } },
     { new: true },
   );
+  return syncAvailability(updated);
 }
 
 export function availableStock(
