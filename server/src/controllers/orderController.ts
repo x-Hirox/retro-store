@@ -621,16 +621,16 @@ export const updateOrderStatus = async (
       if (pay === "paid" && !order.paidAt) order.paidAt = new Date();
     }
 
-    // Hold stock when COD is confirmed, online payment marked paid, or pipeline advances.
+    // Hold stock only when COD is confirmed or payment is marked paid.
+    // Do NOT re-hold on later pipeline clicks (Preparing/Shipped/Delivered):
+    // legacy orders often have stockDecremented=false and deleted products,
+    // which blocked "ჩაბარდა" with a stock/server error.
     const shouldHold =
       !becomingCancelled &&
-      (markingPaid ||
-        becomingActive ||
-        (STOCK_HOLDING_STATUSES.includes(status as OrderStatus) &&
-          !order.stockDecremented &&
-          status !== "Pending"));
+      !order.stockDecremented &&
+      (markingPaid || becomingActive);
 
-    if (shouldHold && !order.stockDecremented) {
+    if (shouldHold) {
       const result = await decrementOrderStock(order, {
         force: markingPaid || order.paymentStatus === "paid",
       });
