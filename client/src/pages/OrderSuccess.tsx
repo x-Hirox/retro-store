@@ -2,13 +2,10 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import API from "../services/api";
 import {
-  downloadInvoice,
   itemPrice,
   itemTitle,
   payLabel,
   payStatusLabel,
-  printInvoice,
-  printShippingLabel,
   type InvoiceOrder,
 } from "../utils/invoice";
 import OrderTracker from "../components/OrderTracker";
@@ -57,6 +54,18 @@ function firePurchaseOnce(order: InvoiceOrder) {
     value: Number(order.totalPrice) || 0,
     items,
   });
+}
+
+function headingFor(order: InvoiceOrder) {
+  if (order.paymentStatus === "paid") return "გადახდა მიღებულია";
+  if (order.paymentStatus === "pending") return "ბანკში გადახდა მიმდინარეობს";
+  if (
+    order.paymentMethod === "cash" ||
+    order.status === "PendingConfirmation"
+  ) {
+    return "შეკვეთა დასადასტურებელია — კურიერთან გადახდა";
+  }
+  return "შეკვეთა მიღებულია";
 }
 
 export default function OrderSuccess() {
@@ -116,7 +125,7 @@ export default function OrderSuccess() {
       <div
         style={{ textAlign: "center", padding: "80px", color: "var(--text)" }}
       >
-        იტვირთება ინვოისი... 🔄
+        იტვირთება...
       </div>
     );
   }
@@ -139,24 +148,30 @@ export default function OrderSuccess() {
     );
   }
 
+  const zone = isShippingZone(order.shippingZone)
+    ? order.shippingZone
+    : zoneFromCity(order.shippingAddress?.city);
+  const meta = shippingMeta(zone);
+  const fee =
+    typeof order.shippingFee === "number" ? order.shippingFee : meta.fee;
+
   return (
     <div
       style={{
         minHeight: "100vh",
         backgroundColor: "var(--bg)",
         color: "var(--text)",
-        padding: "40px 20px",
+        padding: "24px 16px",
       }}
     >
       <div
-        id="printable-invoice"
         style={{
-          maxWidth: "700px",
+          maxWidth: "920px",
           margin: "0 auto",
           backgroundColor: "var(--code-bg)",
           border: "1px solid var(--border)",
           borderRadius: "16px",
-          padding: "30px",
+          padding: "22px 24px",
           boxShadow: "var(--shadow)",
         }}
       >
@@ -166,306 +181,300 @@ export default function OrderSuccess() {
           path={`/order-success/${order._id}`}
           noindex
         />
-        <div style={{ textAlign: "center", marginBottom: "30px" }}>
-          <h1 style={{ color: "var(--text-h)", marginBottom: "10px" }}>
-            {order.paymentStatus === "paid"
-              ? "გადახდა მიღებულია"
-              : order.paymentStatus === "pending"
-                ? "ბანკში გადახდა მიმდინარეობს"
-                : order.paymentMethod === "cash" ||
-                    order.status === "PendingConfirmation"
-                  ? "შეკვეთა დასადასტურებელია — კურიერთან გადახდა"
-                  : "შეკვეთა მიღებულია"}
+
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "baseline",
+            justifyContent: "space-between",
+            gap: "8px 16px",
+            marginBottom: "16px",
+            paddingBottom: "12px",
+            borderBottom: "1px solid var(--border)",
+          }}
+        >
+          <h1
+            style={{
+              color: "var(--text-h)",
+              margin: 0,
+              fontSize: "1.35rem",
+              lineHeight: 1.3,
+            }}
+          >
+            {headingFor(order)}
           </h1>
-          <p style={{ color: "var(--text)", fontSize: "0.95rem" }}>
-            შეკვეთის ნომერი:{" "}
+          <p style={{ margin: 0, color: "var(--text)", fontSize: "0.95rem" }}>
+            ნომერი:{" "}
             <strong style={{ color: "var(--accent)" }}>{order._id}</strong>
           </p>
         </div>
 
-        <div
-          style={{
-            marginBottom: "25px",
-            borderBottom: "1px solid var(--border)",
-            paddingBottom: "15px",
-          }}
-        >
-          <h3 style={{ color: "var(--text-h)", marginBottom: "10px" }}>
-            მიწოდების დეტალები 📦
-          </h3>
-          <p>
-            <strong>სახელი:</strong>{" "}
-            {order.shippingAddress?.fullName ||
-              order.fullName ||
-              "მომხმარებელი"}
-          </p>
-          <p>
-            <strong>ქალაქი / მისამართი:</strong> {order.shippingAddress?.city},{" "}
-            {order.shippingAddress?.address}
-          </p>
-          <p>
-            <strong>ტელეფონი:</strong> {order.shippingAddress?.phone}
-          </p>
-          {(() => {
-            const zone = isShippingZone(order.shippingZone)
-              ? order.shippingZone
-              : zoneFromCity(order.shippingAddress?.city);
-            const meta = shippingMeta(zone);
-            const fee =
-              typeof order.shippingFee === "number"
-                ? order.shippingFee
-                : meta.fee;
-            return (
-              <>
-                <p>
-                  <strong>მიწოდების ზონა:</strong> {meta.label}
-                </p>
-                <p>
-                  <strong>მიტანის ვადა:</strong> {meta.eta}
-                </p>
-                <p>
-                  <strong>მიტანის საფასური:</strong> {Number(fee).toFixed(2)} ₾
-                </p>
-              </>
-            );
-          })()}
-          <p>
-            <strong>გადახდა:</strong> {payLabel(order.paymentMethod)}
-            {order.paymentProvider
-              ? ` · ${String(order.paymentProvider).toUpperCase()}`
-              : ""}
-          </p>
-          <p>
-            <strong>გადახდის სტატუსი:</strong>{" "}
-            {payStatusLabel(order.paymentStatus)}
-          </p>
-          <p>
-            <strong>შეკვეთის პროცესი:</strong> {statusLabel(order.status)}
-          </p>
-          {order.trackingCode && (
-            <p>
-              <strong>თრექინგი:</strong> {order.trackingCode}
-              {order.courierName ? ` · ${order.courierName}` : ""}
-            </p>
-          )}
-          <OrderTracker status={order.status} />
-          {order.paymentMethod === "cash" ? (
-            <div
-              className="no-print"
+        <div className="os-grid">
+          <section>
+            <h3
               style={{
-                marginTop: 16,
-                padding: "14px 16px",
-                borderRadius: 12,
-                border: "1px solid var(--border)",
-                background: "rgba(16, 185, 129, 0.12)",
-                lineHeight: 1.5,
+                color: "var(--text-h)",
+                margin: "0 0 8px",
+                fontSize: "1rem",
               }}
             >
-              <strong>კურიერთან გადახდა — დასადასტურებელი.</strong> თანხას
-              ჩაბარებისას გადაუხდი. გაგზავნა მოხდება მხოლოდ ტელეფონით ან
-              შეტყობინებით დადასტურების შემდეგ. მარაგი ჩამოიჭრება დადასტურებისას.
-            </div>
-          ) : order.paymentStatus !== "paid" ? (
-            <div className="no-print" style={{ marginTop: 16 }}>
-              <p className="cart-ship-note" style={{ marginBottom: 10 }}>
-                {order.paymentStatus === "pending"
-                  ? "ბანკის გვერდზე ხარ ან გადახდა ჯერ დასრულდა. თუ არ გადახდილა, სცადე ხელახლა."
-                  : "შეკვეთა შენახულია. აქ აირჩიე «ბანკით გადახდა» — Visa, Apple Pay და Google Pay ბანკის გვერდზე გამოჩნდება."}
-              </p>
-              <button
-                type="button"
-                className="pd-buy-now"
-                disabled={paying}
-                onClick={retryPay}
-              >
-                {paying ? "იგზავნება..." : "ბანკით გადახდა"}
-              </button>
-            </div>
-          ) : null}
-        </div>
-
-        <div style={{ marginBottom: "25px" }}>
-          <h3 style={{ color: "var(--text-h)", marginBottom: "15px" }}>
-            შეძენილი პროდუქტები 🛒
-          </h3>
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "10px" }}
-          >
-            {order.orderItems?.map((item: any, index: number) => {
-              const price = itemPrice(item);
-              return (
-                <div
-                  key={index}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    fontSize: "1rem",
-                    borderBottom: "1px dashed var(--border)",
-                    paddingBottom: "8px",
-                  }}
-                >
-                  <span>
-                    {itemTitle(item)} (x{item.quantity})
-                  </span>
-                  <span style={{ fontWeight: "bold", color: "var(--text-h)" }}>
-                    {(price * item.quantity).toFixed(2)} ₾
-                  </span>
+              მიწოდება
+            </h3>
+            <dl className="os-meta">
+              <div>
+                <dt>სახელი</dt>
+                <dd>
+                  {order.shippingAddress?.fullName ||
+                    order.fullName ||
+                    "მომხმარებელი"}
+                </dd>
+              </div>
+              <div>
+                <dt>მისამართი</dt>
+                <dd>
+                  {order.shippingAddress?.city}, {order.shippingAddress?.address}
+                </dd>
+              </div>
+              <div>
+                <dt>ტელეფონი</dt>
+                <dd>{order.shippingAddress?.phone}</dd>
+              </div>
+              <div>
+                <dt>ზონა / ვადა</dt>
+                <dd>
+                  {meta.label} · {meta.eta}
+                </dd>
+              </div>
+              <div>
+                <dt>მიტანის საფასური</dt>
+                <dd>{Number(fee).toFixed(2)} ₾</dd>
+              </div>
+              <div>
+                <dt>გადახდა</dt>
+                <dd>
+                  {payLabel(order.paymentMethod)}
+                  {order.paymentProvider
+                    ? ` · ${String(order.paymentProvider).toUpperCase()}`
+                    : ""}{" "}
+                  · {payStatusLabel(order.paymentStatus)}
+                </dd>
+              </div>
+              <div>
+                <dt>სტატუსი</dt>
+                <dd>{statusLabel(order.status)}</dd>
+              </div>
+              {order.trackingCode ? (
+                <div>
+                  <dt>თრექინგი</dt>
+                  <dd>
+                    {order.trackingCode}
+                    {order.courierName ? ` · ${order.courierName}` : ""}
+                  </dd>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              ) : null}
+            </dl>
 
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-            fontSize: "1rem",
-            color: "var(--text-h)",
-            marginBottom: "30px",
-            borderTop: "1px solid var(--border)",
-            paddingTop: "15px",
-          }}
-        >
-          {typeof order.itemsSubtotal === "number" ? (
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>პროდუქტები:</span>
-              <span>{Number(order.itemsSubtotal).toFixed(2)} ₾</span>
+            <div style={{ marginTop: 10 }}>
+              <OrderTracker status={order.status} />
             </div>
-          ) : null}
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span>მიტანის საფასური:</span>
-            <span>
-              {Number(
-                typeof order.shippingFee === "number"
-                  ? order.shippingFee
-                  : shippingMeta(
-                      isShippingZone(order.shippingZone)
-                        ? order.shippingZone
-                        : zoneFromCity(order.shippingAddress?.city),
-                    ).fee,
-              ).toFixed(2)}{" "}
-              ₾
-            </span>
-          </div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: "1.2rem",
-              fontWeight: "bold",
-            }}
-          >
-            <span>სულ გადასახდელი:</span>
-            <span style={{ color: "var(--accent)" }}>
-              {Number(order.totalPrice || 0).toFixed(2)} ₾
-            </span>
-          </div>
-        </div>
 
-        <div
-          className="no-print"
-          style={{
-            display: "flex",
-            gap: "15px",
-            justifyContent: "center",
-            flexWrap: "wrap",
-          }}
-        >
-          <button
-            onClick={() => printInvoice(order)}
-            style={{
-              backgroundColor: "transparent",
-              color: "var(--text-h)",
-              border: "1px solid var(--border)",
-              padding: "10px 20px",
-              borderRadius: "8px",
-              fontWeight: "bold",
-              cursor: "pointer",
-            }}
-          >
-            ინვოისი / მიღება-ჩაბარება 🖨️
-          </button>
-          <button
-            onClick={() => printShippingLabel(order)}
-            style={{
-              backgroundColor: "transparent",
-              color: "var(--text-h)",
-              border: "1px solid var(--border)",
-              padding: "10px 20px",
-              borderRadius: "8px",
-              fontWeight: "bold",
-              cursor: "pointer",
-            }}
-          >
-            ეტიკეტი
-          </button>
-          <button
-            onClick={() => downloadInvoice(order)}
-            style={{
-              backgroundColor: "transparent",
-              color: "var(--text-h)",
-              border: "1px solid var(--border)",
-              padding: "10px 20px",
-              borderRadius: "8px",
-              fontWeight: "bold",
-              cursor: "pointer",
-            }}
-          >
-            ჩამოტვირთვა
-          </button>
-          <Link
-            to="/profile"
-            style={{
-              backgroundColor: "transparent",
-              color: "var(--text-h)",
-              border: "1px solid var(--border)",
-              padding: "10px 20px",
-              borderRadius: "8px",
-              textDecoration: "none",
-              fontWeight: "bold",
-            }}
-          >
-            ჩემი შეკვეთები
-          </Link>
-          <Link
-            to="/"
-            style={{
-              backgroundColor: "var(--accent)",
-              color: "white",
-              padding: "10px 20px",
-              borderRadius: "8px",
-              textDecoration: "none",
-              fontWeight: "bold",
-            }}
-          >
-            მთავარ გვერდზე დაბრუნება
-          </Link>
+            {order.paymentMethod === "cash" ? (
+              <p className="os-note">
+                კურიერთან გადახდა — დასადასტურებელი. თანხას ჩაბარებისას გადაუხდი;
+                გაგზავნა ტელეფონით ან შეტყობინებით დადასტურების შემდეგ.
+              </p>
+            ) : order.paymentStatus !== "paid" ? (
+              <div style={{ marginTop: 12 }}>
+                <p className="cart-ship-note" style={{ marginBottom: 10 }}>
+                  {order.paymentStatus === "pending"
+                    ? "ბანკის გვერდზე ხარ ან გადახდა ჯერ დასრულდა. თუ არ გადახდილა, სცადე ხელახლა."
+                    : "შეკვეთა შენახულია. აქ აირჩიე «ბანკით გადახდა» — Visa, Apple Pay და Google Pay ბანკის გვერდზე გამოჩნდება."}
+                </p>
+                <button
+                  type="button"
+                  className="pd-buy-now"
+                  disabled={paying}
+                  onClick={retryPay}
+                >
+                  {paying ? "იგზავნება..." : "ბანკით გადახდა"}
+                </button>
+              </div>
+            ) : null}
+          </section>
+
+          <section>
+            <h3
+              style={{
+                color: "var(--text-h)",
+                margin: "0 0 8px",
+                fontSize: "1rem",
+              }}
+            >
+              პროდუქტები
+            </h3>
+            <div
+              style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+            >
+              {order.orderItems?.map((item: any, index: number) => {
+                const price = itemPrice(item);
+                return (
+                  <div
+                    key={index}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      fontSize: "0.95rem",
+                      borderBottom: "1px dashed var(--border)",
+                      paddingBottom: "6px",
+                    }}
+                  >
+                    <span>
+                      {itemTitle(item)} (x{item.quantity})
+                    </span>
+                    <span
+                      style={{
+                        fontWeight: "bold",
+                        color: "var(--text-h)",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {(price * item.quantity).toFixed(2)} ₾
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 6,
+                fontSize: "0.95rem",
+                color: "var(--text-h)",
+                marginTop: 12,
+                borderTop: "1px solid var(--border)",
+                paddingTop: 10,
+              }}
+            >
+              {typeof order.itemsSubtotal === "number" ? (
+                <div
+                  style={{ display: "flex", justifyContent: "space-between" }}
+                >
+                  <span>პროდუქტები:</span>
+                  <span>{Number(order.itemsSubtotal).toFixed(2)} ₾</span>
+                </div>
+              ) : null}
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>მიტანის საფასური:</span>
+                <span>{Number(fee).toFixed(2)} ₾</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  fontSize: "1.15rem",
+                  fontWeight: "bold",
+                }}
+              >
+                <span>სულ გადასახდელი:</span>
+                <span style={{ color: "var(--accent)" }}>
+                  {Number(order.totalPrice || 0).toFixed(2)} ₾
+                </span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                gap: "10px",
+                justifyContent: "flex-end",
+                flexWrap: "wrap",
+                marginTop: 16,
+              }}
+            >
+              <Link
+                to="/profile"
+                style={{
+                  backgroundColor: "transparent",
+                  color: "var(--text-h)",
+                  border: "1px solid var(--border)",
+                  padding: "10px 16px",
+                  borderRadius: "8px",
+                  textDecoration: "none",
+                  fontWeight: "bold",
+                }}
+              >
+                ჩემი შეკვეთები
+              </Link>
+              <Link
+                to="/"
+                style={{
+                  backgroundColor: "var(--accent)",
+                  color: "white",
+                  padding: "10px 16px",
+                  borderRadius: "8px",
+                  textDecoration: "none",
+                  fontWeight: "bold",
+                }}
+              >
+                მთავარ გვერდზე დაბრუნება
+              </Link>
+            </div>
+          </section>
         </div>
       </div>
 
-      {/* პრინტისთვის განკუთვნილი სტილები */}
       <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
+        .os-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        @media (min-width: 760px) {
+          .os-grid {
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: 28px;
+            align-items: start;
           }
-          #printable-invoice, #printable-invoice * {
-            visibility: visible;
-          }
-          #printable-invoice {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            border: none !important;
-            box-shadow: none !important;
-            background: white !important;
-            color: black !important;
-          }
-          .no-print {
-            display: none !important;
+        }
+        .os-meta {
+          margin: 0;
+          display: grid;
+          gap: 6px;
+        }
+        .os-meta > div {
+          display: grid;
+          grid-template-columns: 7.5rem 1fr;
+          gap: 8px;
+          font-size: 0.95rem;
+          line-height: 1.35;
+        }
+        .os-meta dt {
+          margin: 0;
+          color: var(--text);
+          opacity: 0.85;
+          font-weight: 600;
+        }
+        .os-meta dd {
+          margin: 0;
+          color: var(--text-h);
+        }
+        .os-note {
+          margin: 12px 0 0;
+          padding: 10px 12px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          background: rgba(16, 185, 129, 0.12);
+          line-height: 1.45;
+          font-size: 0.95rem;
+        }
+        @media (max-width: 520px) {
+          .os-meta > div {
+            grid-template-columns: 1fr;
+            gap: 2px;
           }
         }
       `}</style>
