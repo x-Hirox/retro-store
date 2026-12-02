@@ -471,16 +471,18 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                       <button
                         type="button"
                         className="admin-btn ghost"
+                        title="ბეჭდვა: Shipping Label სტიკერი (ბრაუზერის Print)"
                         onClick={() => printShippingLabel(order)}
                       >
-                        ეტიკეტი
+                        Shipping Label (სტიკერი)
                       </button>
                       <button
                         type="button"
                         className="admin-btn ghost"
+                        title="ბეჭდვა: A4 ინვოისი + მიღება-ჩაბარების აქტი"
                         onClick={() => printInvoice(order)}
                       >
-                        ინვოისი / მიღება-ჩაბარება
+                        ინვოისი + მიღება-ჩაბარების აქტი
                       </button>
                     </div>
                   </div>

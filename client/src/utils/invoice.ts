@@ -49,6 +49,9 @@ const STATUS_KA: Record<string, string> = {
   Cancelled: "გაუქმდა",
 };
 
+const PRINT_FONT_LINK =
+  "https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;900&display=swap";
+
 export function payLabel(method?: string) {
   return PAY[method || ""] || method || "ბარათი";
 }
@@ -109,6 +112,38 @@ function money(n: number) {
   return `${Number(n || 0).toFixed(2)} ₾`;
 }
 
+function esc(value: unknown) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function paymentLine(order: InvoiceOrder) {
+  const method = payLabel(order.paymentMethod);
+  const status = payStatusLabel(order.paymentStatus);
+  const provider = order.paymentProvider
+    ? ` · ${String(order.paymentProvider).toUpperCase()}`
+    : "";
+  return `${method}${provider} · ${status}`;
+}
+
+function shortProductList(order: InvoiceOrder, limit = 6) {
+  const items = order.orderItems || [];
+  if (!items.length) return "<li>პროდუქტები არ არის</li>";
+  const shown = items.slice(0, limit).map((item) => {
+    const qty = Number(item.quantity || 1);
+    const platform = itemPlatform(item);
+    const plat = platform && platform !== "—" ? ` (${esc(platform)})` : "";
+    return `<li>${esc(itemTitle(item))}${plat} × ${qty}</li>`;
+  });
+  if (items.length > limit) {
+    shown.push(`<li>… +${items.length - limit} სხვა</li>`);
+  }
+  return shown.join("");
+}
+
 function openPrintWindow(html: string, fallbackName: string) {
   const frame = window.open("", "_blank", "noopener,width=900,height=1100");
   if (!frame) {
@@ -124,11 +159,24 @@ function openPrintWindow(html: string, fallbackName: string) {
   frame.document.write(html);
   frame.document.close();
   frame.focus();
-  setTimeout(() => {
-    frame.print();
-  }, 250);
+  const trigger = () => {
+    try {
+      frame.print();
+    } catch {
+      /* ignore */
+    }
+  };
+  // Wait for Georgian font / layout, then print only this document window.
+  if (frame.document.fonts?.ready) {
+    frame.document.fonts.ready.then(() => setTimeout(trigger, 50)).catch(() => {
+      setTimeout(trigger, 300);
+    });
+  } else {
+    setTimeout(trigger, 350);
+  }
 }
 
+/** Compact shipping-label sticker for courier / package. */
 export function shippingLabelHtml(order: InvoiceOrder) {
   const { fee, meta } = shippingOf(order);
   const ship = order.shippingAddress || {};
@@ -137,46 +185,74 @@ export function shippingLabelHtml(order: InvoiceOrder) {
 <html lang="ka">
 <head>
   <meta charset="utf-8" />
-  <title>ეტიკეტი ${orderCode(order)}</title>
+  <title>ეტიკეტი ${esc(orderCode(order))}</title>
+  <link rel="stylesheet" href="${PRINT_FONT_LINK}" />
   <style>
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      padding: 12px;
-      font-family: "Noto Sans Georgian", "DejaVu Sans", Arial, sans-serif;
-      color: #111;
+      padding: 0;
       background: #fff;
+      color: #111;
+      font-family: "Noto Sans Georgian", "DejaVu Sans", Arial, sans-serif;
     }
+    body { padding: 8px; }
     .label {
       width: 100mm;
       min-height: 70mm;
+      max-width: 100%;
       border: 2px solid #111;
-      padding: 10px 12px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
     .brand {
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 900;
       letter-spacing: 0.04em;
       line-height: 1.1;
     }
-    .contact { font-size: 11px; color: #333; }
-    .rule { border: 0; border-top: 1px solid #111; margin: 4px 0; }
-    .row { font-size: 13px; line-height: 1.35; }
-    .row strong { display: inline-block; min-width: 4.5em; }
-    .eta {
+    .contact { font-size: 10px; color: #333; }
+    .rule { border: 0; border-top: 1px solid #111; margin: 3px 0; }
+    .row { font-size: 12px; line-height: 1.3; }
+    .row strong { display: inline-block; min-width: 5.2em; }
+    .products {
+      margin: 2px 0 0;
+      padding-left: 1.1em;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .products li { margin: 0; }
+    .foot {
       margin-top: auto;
-      padding-top: 6px;
+      padding-top: 4px;
       border-top: 1px dashed #444;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
+      line-height: 1.3;
     }
     @media print {
       @page { size: 100mm 70mm; margin: 0; }
-      body { padding: 0; }
-      .label { border-width: 1.5px; page-break-inside: avoid; }
+      html, body {
+        width: 100mm;
+        height: 70mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body * { visibility: hidden; }
+      .label, .label * { visibility: visible; }
+      .label {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border-width: 1.5px;
+        page-break-inside: avoid;
+        page-break-after: avoid;
+      }
     }
   </style>
 </head>
@@ -185,19 +261,22 @@ export function shippingLabelHtml(order: InvoiceOrder) {
     <div class="brand">RetroBit</div>
     <div class="contact">retrobit.ge · retrobit.support@gmail.com</div>
     <hr class="rule" />
-    <div class="row"><strong>შეკვეთა:</strong> #${orderCode(order)}</div>
-    <div class="row"><strong>თარიღი:</strong> ${orderDate(order)}</div>
-    <div class="row"><strong>მიმღები:</strong> ${ship.fullName || ""}</div>
-    <div class="row"><strong>ტელ:</strong> ${ship.phone || ""}</div>
-    <div class="row"><strong>მისამართი:</strong> ${ship.city || ""}, ${ship.address || ""}</div>
-    <div class="eta">
-      ზონა: ${meta.label} · ტარიფი ${money(fee)} · ETA: ${meta.eta}
-    </div>
+    <div class="row"><strong>შეკვეთა:</strong> #${esc(orderCode(order))}</div>
+    <div class="row"><strong>თარიღი:</strong> ${esc(orderDate(order))}</div>
+    <div class="row"><strong>სახელი:</strong> ${esc(ship.fullName || "")}</div>
+    <div class="row"><strong>ტელ:</strong> ${esc(ship.phone || "")}</div>
+    <div class="row"><strong>ზონა:</strong> ${esc(meta.label)} · ტარიფი ${esc(money(fee))}</div>
+    <div class="row"><strong>მისამართი:</strong> ${esc(ship.city || "")}, ${esc(ship.address || "")}</div>
+    <div class="row"><strong>გადახდა:</strong> ${esc(paymentLine(order))}</div>
+    <div class="row"><strong>პროდუქტები:</strong></div>
+    <ul class="products">${shortProductList(order)}</ul>
+    <div class="foot">ETA: ${esc(meta.eta)}</div>
   </div>
 </body>
 </html>`;
 }
 
+/** A4 invoice + მიღება-ჩაბარების აქტი (browser print / @media print). */
 export function invoiceHtml(order: InvoiceOrder) {
   const { fee, meta } = shippingOf(order);
   const subtotal = itemsSubtotalOf(order);
@@ -206,17 +285,18 @@ export function invoiceHtml(order: InvoiceOrder) {
       ? Number(order.totalPrice)
       : subtotal + fee;
   const ship = order.shippingAddress || {};
+  const code = orderCode(order);
 
   const rows = (order.orderItems || [])
     .map((item) => {
       const qty = Number(item.quantity || 1);
       const price = itemPrice(item);
       return `<tr>
-        <td>${itemTitle(item)}</td>
-        <td>${itemPlatform(item)}</td>
+        <td>${esc(itemTitle(item))}</td>
+        <td>${esc(itemPlatform(item))}</td>
         <td class="num">${qty}</td>
-        <td class="num">${money(price)}</td>
-        <td class="num">${money(price * qty)}</td>
+        <td class="num">${esc(money(price))}</td>
+        <td class="num">${esc(money(price * qty))}</td>
       </tr>`;
     })
     .join("");
@@ -225,15 +305,18 @@ export function invoiceHtml(order: InvoiceOrder) {
 <html lang="ka">
 <head>
   <meta charset="utf-8" />
-  <title>ინვოისი ${orderCode(order)}</title>
+  <title>ინვოისი ${esc(code)}</title>
+  <link rel="stylesheet" href="${PRINT_FONT_LINK}" />
   <style>
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      background: #f3f4f6;
+      padding: 0;
+      background: #fff;
       color: #111;
       font-family: "Noto Sans Georgian", "DejaVu Sans", Arial, sans-serif;
     }
+    body { background: #f3f4f6; }
     .sheet {
       width: 210mm;
       min-height: 297mm;
@@ -252,6 +335,24 @@ export function invoiceHtml(order: InvoiceOrder) {
     }
     .brand { font-size: 24px; font-weight: 900; letter-spacing: 0.03em; }
     .meta { text-align: right; font-size: 12px; line-height: 1.4; }
+    .parties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 8px 0 10px;
+    }
+    .party {
+      border: 1px solid #ccc;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .party h3 {
+      margin: 0 0 4px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
     h1 { font-size: 16px; margin: 0 0 8px; }
     h2 {
       font-size: 13px;
@@ -272,7 +373,7 @@ export function invoiceHtml(order: InvoiceOrder) {
     .totals {
       margin-top: 8px;
       width: 100%;
-      max-width: 280px;
+      max-width: 300px;
       margin-left: auto;
       font-size: 12px;
     }
@@ -301,11 +402,22 @@ export function invoiceHtml(order: InvoiceOrder) {
       min-height: 48px;
       font-size: 11px;
     }
-    .chrome { display: none; }
+    .chrome, .no-print { display: none; }
     @media print {
       @page { size: A4; margin: 8mm; }
-      body { background: #fff; }
+      html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body * { visibility: hidden; }
+      .sheet, .sheet * { visibility: visible; }
       .sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
         width: auto;
         min-height: auto;
         margin: 0;
@@ -314,7 +426,7 @@ export function invoiceHtml(order: InvoiceOrder) {
         box-shadow: none;
       }
       .chrome, .no-print { display: none !important; }
-      .receipt, table, .head { page-break-inside: avoid; }
+      .receipt, table, .head, .parties { page-break-inside: avoid; }
     }
   </style>
 </head>
@@ -327,24 +439,33 @@ export function invoiceHtml(order: InvoiceOrder) {
         <p>+995 595 95 00 39</p>
       </div>
       <div class="meta">
-        <div>ინვოისი / მიღება-ჩაბარება</div>
-        <div><strong>#${orderCode(order)}</strong></div>
-        <div>${orderDate(order)}</div>
+        <div>ინვოისი + მიღება-ჩაბარების აქტი</div>
+        <div><strong>#${esc(code)}</strong></div>
+        <div>${esc(orderDate(order))}</div>
       </div>
     </div>
 
     <h1>შეკვეთის ინვოისი</h1>
-    <p>მყიდველი: <strong>${ship.fullName || ""}</strong></p>
-    <p>მისამართი: ${ship.city || ""}, ${ship.address || ""}</p>
-    <p>ტელეფონი: ${ship.phone || ""}</p>
-    <p>გადახდა: ${payLabel(order.paymentMethod)}${
-      order.paymentProvider
-        ? ` · ${String(order.paymentProvider).toUpperCase()}`
-        : ""
-    }</p>
-    <p>გადახდის სტატუსი: ${payStatusLabel(order.paymentStatus)}</p>
-    <p>სტატუსი: ${STATUS_KA[order.status || "Pending"] || order.status}</p>
-    <p>მიწოდების ზონა: ${meta.label} · ${meta.eta}</p>
+
+    <div class="parties">
+      <div class="party">
+        <h3>გამყიდველი</h3>
+        <p><strong>RetroBit</strong></p>
+        <p>retrobit.ge</p>
+        <p>retrobit.support@gmail.com</p>
+        <p>+995 595 95 00 39</p>
+      </div>
+      <div class="party">
+        <h3>მყიდველი</h3>
+        <p><strong>${esc(ship.fullName || "")}</strong></p>
+        <p>${esc(ship.city || "")}, ${esc(ship.address || "")}</p>
+        <p>ტელ: ${esc(ship.phone || "")}</p>
+        <p>გადახდა: ${esc(paymentLine(order))}</p>
+        <p>სტატუსი: ${esc(STATUS_KA[order.status || "Pending"] || order.status || "")}</p>
+      </div>
+    </div>
+
+    <p>მიწოდების ზონა: <strong>${esc(meta.label)}</strong> · ტარიფი <strong>${esc(money(fee))}</strong> (თბილისი 10 ₾ / სხვა ზონები 15 ₾) · ${esc(meta.eta)}</p>
 
     <table>
       <thead>
@@ -356,18 +477,18 @@ export function invoiceHtml(order: InvoiceOrder) {
           <th class="num">ჯამი</th>
         </tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || `<tr><td colspan="5">პროდუქტები არ არის</td></tr>`}</tbody>
     </table>
 
     <div class="totals">
-      <div><span>პროდუქტები</span><span>${money(subtotal)}</span></div>
-      <div><span>მიტანის საფასური</span><span>${money(fee)}</span></div>
-      <div class="grand"><span>სულ ჯამი</span><span>${money(total)}</span></div>
+      <div><span>პროდუქტები</span><span>${esc(money(subtotal))}</span></div>
+      <div><span>მიტანის საფასური (${esc(meta.label)})</span><span>${esc(money(fee))}</span></div>
+      <div class="grand"><span>სულ ჯამი</span><span>${esc(money(total))}</span></div>
     </div>
 
     <div class="receipt">
-      <h2>მიღება-ჩაბარების დასტური</h2>
-      <p>${handoverReceiptKa(orderCode(order))}</p>
+      <h2>მიღება-ჩაბარების აქტი</h2>
+      <p>${esc(handoverReceiptKa(code))}</p>
       <div class="signs">
         <div class="sign-box">
           <div>მიმღების სახელი / ხელმოწერა</div>
