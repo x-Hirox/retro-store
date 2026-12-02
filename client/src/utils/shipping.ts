@@ -89,6 +89,31 @@ export function shippingMeta(zone: ShippingZone) {
   return SHIPPING_BY_ZONE[zone];
 }
 
+/**
+ * Resolve display fee for an order. Never treat stored 0 as a real tariff
+ * (legacy / schema default) — Tbilisi 10₾; regions/villages/periphery/highland 15₾.
+ * When fee is missing/0, prefer city → zone so a default shippingZone:"tbilisi"
+ * does not mask a regional city.
+ */
+export function resolvedShippingFee(input: {
+  shippingFee?: number | null;
+  shippingZone?: string | null;
+  city?: string | null;
+}): { zone: ShippingZone; fee: number; meta: (typeof SHIPPING_BY_ZONE)[ShippingZone] } {
+  const stored = Number(input.shippingFee);
+  const hasRealFee = Number.isFinite(stored) && stored > 0;
+  const storedZone = isShippingZone(input.shippingZone)
+    ? input.shippingZone
+    : undefined;
+  const zone =
+    hasRealFee && storedZone
+      ? storedZone
+      : zoneFromCity(input.city || undefined, storedZone);
+  const meta = SHIPPING_BY_ZONE[zone];
+  const fee = hasRealFee ? stored : meta.fee;
+  return { zone, fee, meta };
+}
+
 export function shippingOptionForValue(value: string) {
   return SHIPPING_OPTIONS.find((opt) => opt.value === value);
 }

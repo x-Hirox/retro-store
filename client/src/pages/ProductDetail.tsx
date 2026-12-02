@@ -37,6 +37,7 @@ import {
   conditionLabel,
   productCondition,
 } from "../utils/productCondition";
+import { trackViewContent } from "../lib/analytics";
 
 type ShopTab = "accessories" | "similar" | "specs";
 
@@ -119,6 +120,18 @@ export default function ProductDetail() {
       navigate(canonical, { replace: true });
     }
   }, [product, loading, slugId, location.pathname, navigate]);
+
+  useEffect(() => {
+    if (!product) return;
+    const sale = getSalePrice(product);
+    trackViewContent({
+      id: String(product._id),
+      name: product.title,
+      price: sale.final,
+      quantity: 1,
+      category: product.category,
+    });
+  }, [product]);
 
   useEffect(() => {
     const el = ctaRef.current;

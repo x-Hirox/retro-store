@@ -63,7 +63,7 @@ app.get("/sitemap.xml", (req, res) => {
       res
         .status(200)
         .send(
-          `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.retrobit.ge/</loc></url></urlset>`,
+          `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://retrobit.ge/</loc></url></urlset>`,
         );
     }
   });

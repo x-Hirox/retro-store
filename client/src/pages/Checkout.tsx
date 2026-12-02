@@ -16,6 +16,7 @@ import {
   shippingOptionForValue,
   zoneFromCity,
 } from "../utils/shipping";
+import { trackInitiateCheckout } from "../lib/analytics";
 
 export default function Checkout() {
   const { cart, clearCart } = useCart();
@@ -42,6 +43,22 @@ export default function Checkout() {
   const totalAmount = money.total + shippingFee;
   const cityOption = shippingOptionForValue(formData.city);
   const needsCustomCity = Boolean(cityOption?.needsCustomCity);
+
+  useEffect(() => {
+    if (cart.length === 0) return;
+    trackInitiateCheckout(
+      cart.map((item) => ({
+        id: String(item._id),
+        name: item.title,
+        price: getSalePrice(item).final,
+        quantity: item.quantity,
+        category: item.category,
+      })),
+      money.total,
+    );
+    // Fire once on checkout entry for the current cart snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     authService

@@ -4,15 +4,15 @@ function publicSiteUrl(raw: string) {
   const trimmed = String(raw || "").replace(/\/+$/, "");
   try {
     const url = new URL(trimmed);
-    if (url.hostname === "retrobit.ge") url.hostname = "www.retrobit.ge";
+    if (url.hostname === "www.retrobit.ge") url.hostname = "retrobit.ge";
     return url.origin;
   } catch {
-    return "https://www.retrobit.ge";
+    return "https://retrobit.ge";
   }
 }
 
 export const SITE_URL = publicSiteUrl(
-  process.env.SITE_URL || "https://www.retrobit.ge",
+  process.env.SITE_URL || "https://retrobit.ge",
 );
 
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/retrobit.png`;
@@ -84,8 +84,15 @@ export function escapeHtml(value: string) {
 export function absUrl(url?: string | null) {
   const raw = String(url || "").trim();
   if (!raw) return DEFAULT_OG_IMAGE;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  if (raw.startsWith("//")) return `https:${raw}`;
+  if (/^https?:\/\//i.test(raw) || raw.startsWith("//")) {
+    try {
+      const parsed = new URL(raw.startsWith("//") ? `https:${raw}` : raw);
+      if (parsed.hostname === "www.retrobit.ge") parsed.hostname = "retrobit.ge";
+      return parsed.toString();
+    } catch {
+      return raw.startsWith("//") ? `https:${raw}` : raw;
+    }
+  }
   return `${SITE_URL}${raw.startsWith("/") ? raw : `/${raw}`}`;
 }
 

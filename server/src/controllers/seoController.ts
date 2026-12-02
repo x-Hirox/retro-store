@@ -29,7 +29,6 @@ import {
   saleRange,
   totalStock,
 } from "../seo/productOffer.js";
-import { platformsLabel } from "../utils/productPlatforms.js";
 
 function isBanner(product: {
   isHeroBanner?: boolean;
@@ -191,7 +190,7 @@ export async function googleMerchantXml(_req: Request, res: Response) {
 ${extra}<g:price>${range.min.toFixed(2)} GEL</g:price>
 <g:availability>${availability}</g:availability>
 <g:condition>${condition}</g:condition>
-<g:brand>${escapeXml(platformsLabel(product).replace(/, /g, " / ") || product.category || "RetroBit")}</g:brand>
+<g:brand>RetroBit</g:brand>
 </item>`;
     })
     .join("");

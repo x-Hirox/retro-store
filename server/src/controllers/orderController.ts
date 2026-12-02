@@ -62,6 +62,122 @@ function orderTotal(pricedItems: { product: string; quantity: number; price: num
   return Math.min(together, subtotal - 1);
 }
 
+/** Digits-only GE mobile key for matching prior orders. */
+function phoneMatchKey(phone?: string): string {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (!digits) return "";
+  let n = digits;
+  if (n.startsWith("995") && n.length >= 12) n = n.slice(3);
+  if (n.startsWith("0") && n.length === 10) n = n.slice(1);
+  return n;
+}
+
+function addressMatchKey(address?: string, city?: string): string {
+  const street = String(address || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  const town = String(city || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  if (!street) return "";
+  return `${street}|${town}`;
+}
+
+type BuyerPriorStats = {
+  total: number;
+  delivered: number;
+  cancelled: number;
+};
+
+function emptyBuyerPrior(): BuyerPriorStats {
+  return { total: 0, delivered: 0, cancelled: 0 };
+}
+
+function bumpBuyerPrior(stats: BuyerPriorStats, status?: string) {
+  stats.total += 1;
+  if (status === "Delivered") stats.delivered += 1;
+  if (status === "Cancelled") stats.cancelled += 1;
+}
+
+/** Prior orders sharing the same phone or address (excludes the current order). */
+async function buyerPriorByOrderIds(
+  orders: Array<{
+    _id: unknown;
+    shippingAddress?: { phone?: string; address?: string; city?: string };
+  }>,
+): Promise<Map<string, BuyerPriorStats>> {
+  const result = new Map<string, BuyerPriorStats>();
+  if (orders.length === 0) return result;
+
+  const phones = new Set<string>();
+  const addresses = new Set<string>();
+  for (const order of orders) {
+    const pk = phoneMatchKey(order.shippingAddress?.phone);
+    const ak = addressMatchKey(
+      order.shippingAddress?.address,
+      order.shippingAddress?.city,
+    );
+    if (pk) phones.add(pk);
+    if (ak) addresses.add(ak);
+  }
+
+  const lean = await Order.find({})
+    .select("_id status shippingAddress.phone shippingAddress.address shippingAddress.city")
+    .lean();
+
+  type LeanRow = {
+    _id: unknown;
+    status?: string;
+    shippingAddress?: { phone?: string; address?: string; city?: string };
+  };
+
+  const byPhone = new Map<string, LeanRow[]>();
+  const byAddress = new Map<string, LeanRow[]>();
+  for (const row of lean as LeanRow[]) {
+    const pk = phoneMatchKey(row.shippingAddress?.phone);
+    const ak = addressMatchKey(
+      row.shippingAddress?.address,
+      row.shippingAddress?.city,
+    );
+    if (pk && phones.has(pk)) {
+      const list = byPhone.get(pk) || [];
+      list.push(row);
+      byPhone.set(pk, list);
+    }
+    if (ak && addresses.has(ak)) {
+      const list = byAddress.get(ak) || [];
+      list.push(row);
+      byAddress.set(ak, list);
+    }
+  }
+
+  for (const order of orders) {
+    const id = String(order._id);
+    const pk = phoneMatchKey(order.shippingAddress?.phone);
+    const ak = addressMatchKey(
+      order.shippingAddress?.address,
+      order.shippingAddress?.city,
+    );
+    const seen = new Set<string>();
+    const stats = emptyBuyerPrior();
+    const candidates = [
+      ...(pk ? byPhone.get(pk) || [] : []),
+      ...(ak ? byAddress.get(ak) || [] : []),
+    ];
+    for (const row of candidates) {
+      const otherId = String(row._id);
+      if (otherId === id || seen.has(otherId)) continue;
+      seen.add(otherId);
+      bumpBuyerPrior(stats, row.status);
+    }
+    result.set(id, stats);
+  }
+
+  return result;
+}
+
 export const addOrderItems = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -347,6 +463,7 @@ export const getOrders = async (
           name?: string;
           firstName?: string;
           lastName?: string;
+          phone?: string;
         } | null;
         const hay = [
           String(order._id),
@@ -359,6 +476,7 @@ export const getOrders = async (
           user?.name,
           user?.firstName,
           user?.lastName,
+          user?.phone,
           ...order.orderItems.map((item) => item.title),
         ]
           .filter(Boolean)
@@ -368,7 +486,13 @@ export const getOrders = async (
       });
     }
 
-    res.status(200).json(orders);
+    const priorMap = await buyerPriorByOrderIds(orders);
+    res.status(200).json(
+      orders.map((order) => ({
+        ...order.toObject(),
+        buyerPrior: priorMap.get(String(order._id)) || emptyBuyerPrior(),
+      })),
+    );
   } catch {
     res.status(500).json({ message: "სერვერის შეცდომა" });
   }

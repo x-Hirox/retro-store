@@ -14,9 +14,15 @@ import {
   printInvoice,
   printShippingLabel,
 } from "../../utils/invoice";
-import { shippingMeta, zoneFromCity, isShippingZone } from "../../utils/shipping";
+import { resolvedShippingFee } from "../../utils/shipping";
 import AdminSaveBanner from "../../components/AdminSaveBanner";
 import { saveErrorMessage, type AdminSaveStatus } from "../../utils/adminSave";
+
+type BuyerPrior = {
+  total: number;
+  delivered: number;
+  cancelled: number;
+};
 
 type AdminOrder = {
   _id: string;
@@ -32,6 +38,7 @@ type AdminOrder = {
   trackingCode?: string;
   courierName?: string;
   adminNote?: string;
+  buyerPrior?: BuyerPrior;
   statusHistory?: Array<{ status: string; at?: string; note?: string }>;
   user?: {
     email?: string;
@@ -56,6 +63,25 @@ type AdminOrder = {
     product?: { title?: string; price?: number; imageUrl?: string };
   }>;
 };
+
+const ORDERS_SEARCH_PLACEHOLDER =
+  "ძებნა: სახელი, ტელეფონი, მისამართი, ქალაქი, შეკვეთის ID, თრექინგი, ელფოსტა, პროდუქტი";
+
+function priorLabel(prior?: BuyerPrior) {
+  const total = Number(prior?.total || 0);
+  const delivered = Number(prior?.delivered || 0);
+  const cancelled = Number(prior?.cancelled || 0);
+  return `წინა (ტელ/მისამართი): სულ ${total} · ჩაბარებული ${delivered} · გაუქმებული/დაბრუნებული ${cancelled}`;
+}
+
+function shippingLine(order: AdminOrder) {
+  const { fee, meta } = resolvedShippingFee({
+    shippingFee: order.shippingFee,
+    shippingZone: order.shippingZone,
+    city: order.shippingAddress?.city,
+  });
+  return { fee, meta };
+}
 
 const FILTERS = [
   "all",
@@ -132,8 +158,10 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
       <AdminSaveBanner status={statusMsg} />
       <div className="admin-toolbar">
         <input
-          className="admin-search"
-          placeholder="ძებნა: სახელი, ტელეფონი, ID, პროდუქტი..."
+          className="admin-search admin-orders-search"
+          placeholder={ORDERS_SEARCH_PLACEHOLDER}
+          title={ORDERS_SEARCH_PLACEHOLDER}
+          aria-label={ORDERS_SEARCH_PLACEHOLDER}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
@@ -207,16 +235,16 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                         ? `, ${order.shippingAddress.city}`
                         : ""}
                       {(() => {
-                        const zone = isShippingZone(order.shippingZone)
-                          ? order.shippingZone
-                          : zoneFromCity(order.shippingAddress?.city);
-                        const meta = shippingMeta(zone);
-                        const fee =
-                          typeof order.shippingFee === "number"
-                            ? order.shippingFee
-                            : meta.fee;
+                        const { fee, meta } = shippingLine(order);
                         return ` · ზონა: ${meta.label} (${fee.toFixed(0)} ₾)`;
                       })()}
+                    </p>
+                    <p
+                      className="admin-muted admin-buyer-prior"
+                      style={{ margin: "4px 0 0" }}
+                      title="იგივე ტელეფონი ან მისამართი — მყიდველის რისკი"
+                    >
+                      {priorLabel(order.buyerPrior)}
                     </p>
                     <small>
                       {order.createdAt
@@ -300,16 +328,16 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                       <div>
                         <b>მიწოდების ზონა:</b>{" "}
                         {(() => {
-                          const zone = isShippingZone(order.shippingZone)
-                            ? order.shippingZone
-                            : zoneFromCity(order.shippingAddress?.city);
-                          const meta = shippingMeta(zone);
-                          const fee =
-                            typeof order.shippingFee === "number"
-                              ? order.shippingFee
-                              : meta.fee;
+                          const { fee, meta } = shippingLine(order);
                           return `${meta.label} · მიტანა ${fee.toFixed(0)} ₾ · ${meta.eta}`;
                         })()}
+                      </div>
+                      <div title="იგივე ტელეფონი ან მისამართი — მყიდველის რისკი">
+                        <b>წინა შეკვეთები:</b> სულ{" "}
+                        {Number(order.buyerPrior?.total || 0)} · ჩაბარებული{" "}
+                        {Number(order.buyerPrior?.delivered || 0)} ·
+                        გაუქმებული/დაბრუნებული{" "}
+                        {Number(order.buyerPrior?.cancelled || 0)}
                       </div>
                       {order.user?.email ? (
                         <div>

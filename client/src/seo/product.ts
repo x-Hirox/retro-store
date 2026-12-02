@@ -9,12 +9,17 @@ import { productCondition } from "../utils/productCondition";
 import { platformsLabel } from "../utils/productPlatforms";
 import { productKeywords } from "../utils/tags";
 import {
-  SITE_URL,
   absUrl,
   breadcrumbGraph,
   canonicalUrl,
   jsonLdGraph,
 } from "./site";
+import {
+  merchantReturnPolicy,
+  offerShippingDetails,
+  productBrand,
+  productSeller,
+} from "./offerCommerce";
 import { productPath } from "./productUrl";
 
 export { parseProductParam, productPath, slugifyProductTitle } from "./productUrl";
@@ -28,21 +33,46 @@ export function isNewProduct(product: {
   return productCondition(product) === "new";
 }
 
-export function productSeoTitle(product: { title?: string }, price: number) {
-  const gel = Math.round(Number(price) || 0);
-  return `${product.title || "პროდუქტი"} — ${gel} ₾ ყიდვა თბილისში`;
+function modelLabel(product: { title?: string }) {
+  return String(product.title || "პროდუქტი").replace(/\s+/g, " ").trim();
+}
+
+function categoryLabel(product: { category?: string }) {
+  return String(product.category || "").replace(/\s+/g, " ").trim();
+}
+
+export function productSeoTitle(
+  product: { title?: string; category?: string },
+  _price?: number,
+) {
+  const model = modelLabel(product);
+  const category = categoryLabel(product);
+  return category
+    ? `${model} — ${category} | RetroBit`
+    : `${model} | RetroBit`;
 }
 
 export function productSeoDescription(
-  product: { title?: string; description?: string },
+  product: { title?: string; description?: string; category?: string; platform?: string; platforms?: string[] },
   price: number,
 ) {
   const gel = Math.round(Number(price) || 0);
-  const base = String(product.description || product.title || "")
+  const model = modelLabel(product);
+  const category = categoryLabel(product);
+  const platform = platformsLabel(product).replace(/, /g, " / ").trim();
+  const detail = String(product.description || "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 220);
-  return `${base} ფასი ${gel} GEL. ყიდვა RetroBit-ზე, თბილისი.`;
+    .slice(0, 160);
+  const bits = [
+    model,
+    category ? `კატეგორია: ${category}` : "",
+    platform && platform !== category ? `მოდელი/პლატფორმა: ${platform}` : "",
+    detail,
+    `ფასი ${gel} GEL`,
+    "ყიდვა RetroBit-ზე, თბილისი",
+  ].filter(Boolean);
+  return bits.join(". ").replace(/\.\s*\./g, ".").slice(0, 320);
 }
 
 function itemCondition(product: IProduct) {
@@ -62,8 +92,10 @@ function productOffers(product: IProduct, url: string) {
     priceCurrency: "GEL",
     availability,
     itemCondition: itemCondition(product),
-    seller: { "@id": `${SITE_URL}/#organization` },
+    seller: productSeller(),
     url,
+    shippingDetails: offerShippingDetails(),
+    hasMerchantReturnPolicy: merchantReturnPolicy(),
   };
   if (range.min !== range.max) {
     return {
@@ -87,6 +119,7 @@ export function productJsonLd(product: IProduct, extraSameAs: string[] = []) {
   const range = saleRange(product);
   const description = productSeoDescription(product, range.min);
   const photos = productPhotos(product);
+  const name = modelLabel(product);
   return jsonLdGraph(
     [
       breadcrumbGraph([
@@ -95,25 +128,19 @@ export function productJsonLd(product: IProduct, extraSameAs: string[] = []) {
           name: product.category || "კატეგორია",
           path: `/category/${encodeURIComponent(product.category || "Nintendo")}`,
         },
-        { name: product.title, path },
+        { name, path },
       ]),
       {
         "@type": "Product",
         "@id": `${url}#product`,
-        name: product.title,
+        name,
         description,
         url,
         sku: String(product._id),
         image: (photos.length ? photos : [product.imageUrl || ""]).map((src) =>
           absUrl(src),
         ),
-        brand: {
-          "@type": "Brand",
-          name:
-            platformsLabel(product).replace(/, /g, " / ") ||
-            product.category ||
-            "RetroBit",
-        },
+        brand: productBrand(),
         category: product.category,
         itemCondition: itemCondition(product),
         keywords: productKeywords(product),

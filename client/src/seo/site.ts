@@ -1,4 +1,4 @@
-export const SITE_URL = "https://www.retrobit.ge";
+export const SITE_URL = "https://retrobit.ge";
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/retrobit.png`;
 export const DEFAULT_TITLE =
   "RetroBit.ge — რეტრო კონსოლები და თამაშები თბილისში";
@@ -47,8 +47,15 @@ export function canonicalUrl(path: string) {
 export function absUrl(url?: string | null) {
   const raw = String(url || "").trim();
   if (!raw) return DEFAULT_OG_IMAGE;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  if (raw.startsWith("//")) return `https:${raw}`;
+  if (/^https?:\/\//i.test(raw) || raw.startsWith("//")) {
+    try {
+      const parsed = new URL(raw.startsWith("//") ? `https:${raw}` : raw);
+      if (parsed.hostname === "www.retrobit.ge") parsed.hostname = "retrobit.ge";
+      return parsed.toString();
+    } catch {
+      return raw.startsWith("//") ? `https:${raw}` : raw;
+    }
+  }
   return `${SITE_URL}${raw.startsWith("/") ? raw : `/${raw}`}`;
 }
 

@@ -9,6 +9,7 @@ import {
   payStatusLabel,
   printInvoice,
   printShippingLabel,
+  type InvoiceOrder,
 } from "../utils/invoice";
 import OrderTracker from "../components/OrderTracker";
 import { statusLabel } from "../utils/orderStatus";
@@ -18,6 +19,45 @@ import {
   shippingMeta,
   zoneFromCity,
 } from "../utils/shipping";
+import { trackPurchase } from "../lib/analytics";
+
+function purchaseKey(orderId: string) {
+  return `analytics:purchase:${orderId}`;
+}
+
+function firePurchaseOnce(order: InvoiceOrder) {
+  const orderId = String(order?._id || "");
+  if (!orderId) return;
+  try {
+    if (sessionStorage.getItem(purchaseKey(orderId))) return;
+    sessionStorage.setItem(purchaseKey(orderId), "1");
+  } catch {
+    // sessionStorage may be blocked; still send once per mount via caller
+  }
+
+  const items = (order.orderItems || []).map((item, index) => {
+    const product = item.product;
+    const rawId =
+      product &&
+      typeof product === "object" &&
+      "_id" in product &&
+      (product as { _id?: string })._id
+        ? String((product as { _id?: string })._id)
+        : `line-${index}`;
+    return {
+      id: rawId,
+      name: itemTitle(item),
+      price: itemPrice(item),
+      quantity: Math.max(1, Number(item.quantity) || 1),
+    };
+  });
+
+  trackPurchase({
+    transactionId: orderId,
+    value: Number(order.totalPrice) || 0,
+    items,
+  });
+}
 
 export default function OrderSuccess() {
   const { id } = useParams();
@@ -33,6 +73,7 @@ export default function OrderSuccess() {
         const response = await API.get(`/orders/${id}`);
         setOrder(response.data);
         setError("");
+        firePurchaseOnce(response.data);
         if (response.data?.paymentStatus === "pending") {
           timer = window.setTimeout(fetchOrder, 2500);
         }

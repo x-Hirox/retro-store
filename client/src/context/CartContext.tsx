@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { IProduct } from "../types";
+import { trackAddToCart } from "../lib/analytics";
+import { getSalePrice } from "../utils/pricing";
 import { cartLineKey } from "../utils/productColors";
 
 export interface CartItem extends IProduct {
@@ -49,6 +51,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if ((product.stock ?? 0) <= 0) return;
     const addBy = Math.max(1, Math.floor(qty));
     const key = cartLineKey(product);
+    let addedQty = 0;
     setCart((prevCart) => {
       const cap = lineCap(product);
       if (cap < 1) return prevCart;
@@ -58,19 +61,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (existingIndex > -1) {
         const current = prevCart[existingIndex];
         const nextQty = Math.min(cap, current.quantity + addBy);
-        if (nextQty === current.quantity) return prevCart;
+        addedQty = nextQty - current.quantity;
+        if (addedQty <= 0) return prevCart;
         return prevCart.map((item, index) =>
           index === existingIndex ? { ...item, quantity: nextQty } : item,
         );
       }
+      addedQty = Math.min(cap, addBy);
+      if (addedQty < 1) return prevCart;
       return [
         ...prevCart,
         {
           ...product,
-          quantity: Math.min(cap, addBy),
+          quantity: addedQty,
         },
       ];
     });
+    if (addedQty > 0) {
+      trackAddToCart({
+        id: String(product._id),
+        name: product.title,
+        price: getSalePrice(product).final,
+        quantity: addedQty,
+        category: product.category,
+      });
+    }
     if (opts?.drawer !== false) setDrawerOpen(true);
   }, []);
 

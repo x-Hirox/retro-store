@@ -25,6 +25,7 @@ import Arcade from "./pages/Arcade";
 import Sell from "./pages/Sell";
 import Gifts from "./pages/Gifts";
 import Returns from "./pages/Returns";
+import AnalyticsRouteTracker from "./components/AnalyticsRouteTracker";
 
 const categoriesData = [
   { name: "All", sub: [] },
@@ -96,6 +97,7 @@ export default function App() {
 
   return (
     <Router>
+      <AnalyticsRouteTracker />
       <AuthModalProvider>
       <div
         className="site-shell"

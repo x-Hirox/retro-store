@@ -1,10 +1,4 @@
-import {
-  handoverReceiptKa,
-  isShippingZone,
-  shippingMeta,
-  zoneFromCity,
-  type ShippingZone,
-} from "./shipping";
+import { handoverReceiptKa, resolvedShippingFee } from "./shipping";
 
 export type InvoiceOrder = {
   _id: string;
@@ -93,9 +87,12 @@ function orderDate(order: InvoiceOrder) {
     : "";
 }
 
-function resolveZone(order: InvoiceOrder): ShippingZone {
-  if (isShippingZone(order.shippingZone)) return order.shippingZone;
-  return zoneFromCity(order.shippingAddress?.city);
+function shippingOf(order: InvoiceOrder) {
+  return resolvedShippingFee({
+    shippingFee: order.shippingFee,
+    shippingZone: order.shippingZone,
+    city: order.shippingAddress?.city,
+  });
 }
 
 function itemsSubtotalOf(order: InvoiceOrder) {
@@ -106,13 +103,6 @@ function itemsSubtotalOf(order: InvoiceOrder) {
     (sum, item) => sum + itemPrice(item) * Number(item.quantity || 1),
     0,
   );
-}
-
-function shippingFeeOf(order: InvoiceOrder) {
-  if (typeof order.shippingFee === "number" && Number.isFinite(order.shippingFee)) {
-    return Number(order.shippingFee);
-  }
-  return shippingMeta(resolveZone(order)).fee;
 }
 
 function money(n: number) {
@@ -140,9 +130,7 @@ function openPrintWindow(html: string, fallbackName: string) {
 }
 
 export function shippingLabelHtml(order: InvoiceOrder) {
-  const zone = resolveZone(order);
-  const meta = shippingMeta(zone);
-  const fee = shippingFeeOf(order);
+  const { fee, meta } = shippingOf(order);
   const ship = order.shippingAddress || {};
 
   return `<!DOCTYPE html>
@@ -211,9 +199,7 @@ export function shippingLabelHtml(order: InvoiceOrder) {
 }
 
 export function invoiceHtml(order: InvoiceOrder) {
-  const zone = resolveZone(order);
-  const meta = shippingMeta(zone);
-  const fee = shippingFeeOf(order);
+  const { fee, meta } = shippingOf(order);
   const subtotal = itemsSubtotalOf(order);
   const total =
     typeof order.totalPrice === "number" && Number.isFinite(order.totalPrice)
