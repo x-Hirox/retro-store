@@ -29,6 +29,7 @@ import {
   decrementOrderStock,
   restoreOrderStock,
 } from "../utils/orderStock.js";
+import { notifyNewOrderTelegram } from "../utils/telegramNotify.js";
 
 function unitPrice(
   product: {
@@ -316,6 +317,7 @@ export const addOrderItems = async (
     });
 
     const createdOrder = await order.save();
+    void notifyNewOrderTelegram(createdOrder);
     res.status(201).json({
       ...createdOrder.toObject(),
       paymentRequired: !cash,
