@@ -142,17 +142,41 @@ const fallbackCards: Record<
   ],
 };
 
+/** Dark category banners — separate from neon accents */
 const bannerColors: Record<string, string> = {
-  nintendo: "#c41e3a",
-  playstation: "#003791",
-  xbox: "#107c10",
-  sega: "#1b365d",
-  bundles: "#b45309",
-  "atari & more": "#6b21a8",
-  "chinese consoles": "#334155",
-  accessories: "#dc2626",
-  games: "#059669",
+  nintendo: "#6b1220",
+  playstation: "#0a1f4d",
+  xbox: "#0a2e14",
+  sega: "#0f1f3d",
+  bundles: "#7c3a0a",
+  "atari & more": "#2e1065",
+  "chinese consoles": "#0f172a",
+  accessories: "#3f0a14",
+  games: "#78350f",
 };
+
+/** One neon accent per category (orbs, console border, title glow) */
+const categoryNeon: Record<string, { neon: string; neonAlt: string }> = {
+  playstation: { neon: "#38bdf8", neonAlt: "#60a5fa" },
+  nintendo: { neon: "#ff3b5c", neonAlt: "#ff6b85" },
+  xbox: { neon: "#22c55e", neonAlt: "#4ade80" },
+  sega: { neon: "#3b82f6", neonAlt: "#60a5fa" },
+  "chinese consoles": { neon: "#22d3ee", neonAlt: "#a855f7" },
+  games: { neon: "#f59e0b", neonAlt: "#fbbf24" },
+  accessories: { neon: "#f43f5e", neonAlt: "#fb7185" },
+  gifts: { neon: "#ec4899", neonAlt: "#f472b6" },
+  bundles: { neon: "#f59e0b", neonAlt: "#fbbf24" },
+  "atari & more": { neon: "#a855f7", neonAlt: "#c084fc" },
+};
+
+function categoryThemeClass(brand: string) {
+  const slug = brand
+    .toLowerCase()
+    .trim()
+    .replace(/&/g, "and")
+    .replace(/\s+/g, "-");
+  return slug ? ` category-${slug}` : "";
+}
 
 const PAGE_SIZE = 8;
 
@@ -486,14 +510,19 @@ export default function CategoryView() {
     setVisibleCount(PAGE_SIZE);
   };
 
+  const neon =
+    categoryNeon[brand] || { neon: "#60a5fa", neonAlt: "#38bdf8" };
+
   return (
     <div
-      className="shop-page"
+      className={`shop-page${categoryThemeClass(brand)}`}
       style={{
         minHeight: "100vh",
         color: "var(--text)",
-        paddingBottom: "40px",
+        paddingBottom: "28px",
         ["--banner" as string]: bannerColor,
+        ["--cat-neon" as string]: neon.neon,
+        ["--cat-neon-alt" as string]: neon.neonAlt,
       }}
     >
       <SeoHead
@@ -517,7 +546,7 @@ export default function CategoryView() {
 
       <div className="shop-title-row">
         <span className="ny-orb" aria-hidden />
-        <h1 className="collection-title" style={{ color: bannerColor }}>
+        <h1 className="collection-title" style={{ color: neon.neon }}>
           {seoTitle}
         </h1>
         <span className="ny-orb ny-orb-alt" aria-hidden />
@@ -530,7 +559,7 @@ export default function CategoryView() {
 
       {brand.includes("atari") && <GameCovers mode="play" />}
 
-      <div className="shop-layout" style={{ marginTop: "20px" }}>
+      <div className="shop-layout" style={{ marginTop: "12px" }}>
         <ShopFilters
           priceMin={priceMin}
           priceMax={priceMax}
@@ -560,22 +589,22 @@ export default function CategoryView() {
           canClear={canClear}
         />
 
-        <div style={{ flex: 1, padding: "0 12px" }}>
-          <p style={{ marginBottom: 18, color: "var(--text)" }}>
+        <div style={{ flex: 1, padding: "0 8px", minWidth: 0 }}>
+          <p style={{ marginBottom: 12, color: "var(--text)", fontSize: "0.95rem" }}>
             ნაპოვნია {filteredProducts.length} პროდუქტი
           </p>
 
           {loading ? (
-            <p style={{ textAlign: "center", padding: 40 }}>
+            <p style={{ textAlign: "center", padding: 24 }}>
               იტვირთება რეტრო სამყარო... ✨
             </p>
           ) : filteredProducts.length === 0 ? (
             <div
               style={{
                 textAlign: "center",
-                padding: "50px",
+                padding: "28px 16px",
                 backgroundColor: "rgba(168, 85, 247, 0.04)",
-                borderRadius: "20px",
+                borderRadius: "14px",
                 border: "1px dashed rgba(168, 85, 247, 0.3)",
               }}
             >
@@ -589,7 +618,7 @@ export default function CategoryView() {
                 ))}
               </div>
               {visibleCount < filteredProducts.length && (
-                <div style={{ textAlign: "center", marginTop: 28 }}>
+                <div style={{ textAlign: "center", marginTop: 18 }}>
                   <button
                     className="load-more-btn"
                     onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
@@ -597,10 +626,11 @@ export default function CategoryView() {
                       background: "transparent",
                       color: "#2563eb",
                       border: "2px solid #2563eb",
-                      padding: "10px 28px",
+                      padding: "8px 22px",
                       borderRadius: 24,
                       fontWeight: 800,
                       cursor: "pointer",
+                      fontSize: "0.95rem",
                     }}
                   >
                     მეტის ნახვა
@@ -611,11 +641,11 @@ export default function CategoryView() {
           )}
 
           {collection?.description && (
-            <div style={{ marginTop: 48, maxWidth: 800 }}>
-              <h2 style={{ color: "var(--text-h)", textTransform: "none" }}>
+            <div style={{ marginTop: 28, maxWidth: 800 }}>
+              <h2 style={{ color: "var(--text-h)", textTransform: "none", fontSize: "var(--fs-section)" }}>
                 {collection.title} — კონსოლები და თამაშები
               </h2>
-              <p style={{ lineHeight: 1.7 }}>{collection.description}</p>
+              <p style={{ lineHeight: 1.5, fontSize: "0.95rem" }}>{collection.description}</p>
             </div>
           )}
         </div>

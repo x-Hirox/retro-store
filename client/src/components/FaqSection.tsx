@@ -15,20 +15,19 @@ export default function FaqSection() {
   if (!faqs.length) return null;
 
   return (
-    <div style={{ maxWidth: "900px", margin: "60px auto", padding: "0 20px" }}>
+    <div style={{ maxWidth: "var(--content-max)", margin: "32px auto", padding: "0 20px" }}>
       <h2
         className="section-title"
         style={{
           textAlign: "center",
-          fontSize: "2rem",
-          marginBottom: "30px",
+          marginBottom: "16px",
           color: "var(--text-h)",
           textTransform: "none",
         }}
       >
         ხშირად დასმული კითხვები
       </h2>
-      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxWidth: 920, margin: "0 auto" }}>
         {faqs.map((item) => {
           const open = openFaq === item._id;
           return (
@@ -40,8 +39,8 @@ export default function FaqSection() {
               style={{
                 backgroundColor: "var(--code-bg)",
                 border: "1px solid var(--border)",
-                borderRadius: "12px",
-                padding: "16px 20px",
+                borderRadius: "10px",
+                padding: "12px 14px",
                 cursor: "pointer",
               }}
               onClick={() => setOpenFaq(open ? null : item._id)}

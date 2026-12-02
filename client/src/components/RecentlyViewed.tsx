@@ -16,19 +16,19 @@ export default function RecentlyViewed() {
   if (!items.length) return null;
 
   return (
-    <div style={{ maxWidth: 1200, margin: "40px auto", padding: "0 20px" }}>
+    <div style={{ maxWidth: "var(--content-max)", margin: "28px auto", padding: "0 20px" }}>
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          marginBottom: 20,
+          marginBottom: 12,
         }}
       >
         <h2
+          className="section-title"
           style={{
             color: "var(--text-h)",
-            fontSize: "1.6rem",
             textTransform: "none",
             margin: 0,
           }}
@@ -46,8 +46,8 @@ export default function RecentlyViewed() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-          gap: 20,
+          gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+          gap: 14,
         }}
       >
         {items.slice(0, 5).map((product) => (

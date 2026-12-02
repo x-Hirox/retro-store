@@ -269,19 +269,19 @@ export default function Checkout() {
         minHeight: "100vh",
         backgroundColor: "var(--bg)",
         color: "var(--text)",
-        padding: "20px 16px 32px",
+        padding: "16px 16px 28px",
         transition: "background-color 0.3s ease, color 0.3s ease",
       }}
     >
       <div
         style={{
-          maxWidth: "900px",
+          maxWidth: "1040px",
           margin: "0 auto",
           backgroundColor: "var(--bg)",
           color: "var(--text)",
           border: "1px solid var(--border)",
-          borderRadius: "14px",
-          padding: "18px 18px 16px",
+          borderRadius: "12px",
+          padding: "14px 16px 14px",
           boxShadow: "var(--shadow)",
         }}
       >
@@ -294,8 +294,9 @@ export default function Checkout() {
         <h1
           style={{
             color: "var(--text-h)",
-            margin: "0 0 14px",
-            fontSize: "1.45rem",
+            margin: "0 0 12px",
+            fontSize: "clamp(1.5rem, 2.5vw, 1.875rem)",
+            lineHeight: 1.25,
           }}
         >
           შეკვეთის გაფორმება

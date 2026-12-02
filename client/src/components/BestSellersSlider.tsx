@@ -81,7 +81,7 @@ export default function BestSellersSlider({
     <div className="section-gutter" style={{ overflow: "visible" }}>
       <div
         style={{
-          marginBottom: "25px",
+          marginBottom: "14px",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -93,7 +93,7 @@ export default function BestSellersSlider({
           style={{
             color: "var(--text-h)",
             fontWeight: "900",
-            letterSpacing: "1.5px",
+            letterSpacing: "0.8px",
             fontFamily: "'Noto Serif Georgian', serif",
           }}
         >
@@ -112,9 +112,9 @@ export default function BestSellersSlider({
         <div
           style={{
             textAlign: "center",
-            fontSize: "1.2rem",
+            fontSize: "1rem",
             color: "var(--text)",
-            marginTop: "50px",
+            marginTop: "24px",
           }}
         >
           {t("loading")}
@@ -123,13 +123,13 @@ export default function BestSellersSlider({
         <div
           style={{
             textAlign: "center",
-            padding: "40px",
+            padding: "24px",
             backgroundColor: "var(--code-bg)",
             borderRadius: "12px",
             border: "1px solid var(--border)",
           }}
         >
-          <p style={{ color: "var(--text)", fontSize: "1.1rem" }}>
+          <p style={{ color: "var(--text)", fontSize: "0.95rem" }}>
             {t("noProducts")}
           </p>
         </div>
@@ -178,12 +178,12 @@ export default function BestSellersSlider({
             }}
             style={{
               display: "flex",
-              gap: "24px",
+              gap: "16px",
               overflowX: "auto",
               overflowY: "visible",
               scrollBehavior: "smooth",
-              paddingTop: "15px",
-              paddingBottom: "15px",
+              paddingTop: "10px",
+              paddingBottom: "10px",
               scrollbarWidth: "none",
               cursor: "grab",
               userSelect: "none",
@@ -247,7 +247,7 @@ export default function BestSellersSlider({
 
                 <div
                   style={{
-                    padding: "14px 0 0 0",
+                    padding: "8px 0 0 0",
                     display: "flex",
                     flexDirection: "column",
                     flex: 1,
@@ -255,9 +255,9 @@ export default function BestSellersSlider({
                 >
                   <h3
                     style={{
-                      margin: "0 0 8px 0",
+                      margin: "0 0 6px 0",
                       color: "var(--text-h)",
-                      fontSize: "1rem",
+                      fontSize: "var(--fs-card-title)",
                       fontWeight: "bold",
                       whiteSpace: "nowrap",
                       overflow: "hidden",
@@ -283,13 +283,13 @@ export default function BestSellersSlider({
                       display: "flex",
                       alignItems: "center",
                       gap: "5px",
-                      marginBottom: "12px",
+                      marginBottom: "8px",
                     }}
                   >
-                    <span style={{ color: "#f59e0b", fontSize: "0.9rem" }}>
+                    <span style={{ color: "#f59e0b", fontSize: "0.85rem" }}>
                       ★
                     </span>
-                    <span style={{ fontSize: "0.85rem", color: "var(--text)" }}>
+                    <span style={{ fontSize: "0.8rem", color: "var(--text)" }}>
                       4.8 (399)
                     </span>
                   </div>
@@ -298,13 +298,13 @@ export default function BestSellersSlider({
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: "10px",
+                      gap: "8px",
                       marginTop: "auto",
                     }}
                   >
                     <span
                       style={{
-                        fontSize: "1.2rem",
+                        fontSize: "var(--fs-price)",
                         fontWeight: "800",
                         color: "var(--text-h)",
                       }}
@@ -316,7 +316,7 @@ export default function BestSellersSlider({
                     {sale.discount > 0 && (
                     <span
                       style={{
-                        fontSize: "0.85rem",
+                        fontSize: "0.8rem",
                         color: "var(--text)",
                         textDecoration: "line-through",
                       }}
@@ -338,8 +338,8 @@ export default function BestSellersSlider({
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
-              gap: "12px",
-              marginTop: "20px",
+              gap: "10px",
+              marginTop: "12px",
             }}
           >
             <button

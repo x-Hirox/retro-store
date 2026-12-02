@@ -123,7 +123,7 @@ export default function OrderSuccess() {
   if (loading) {
     return (
       <div
-        style={{ textAlign: "center", padding: "80px", color: "var(--text)" }}
+        style={{ textAlign: "center", padding: "40px 16px", color: "var(--text)" }}
       >
         იტვირთება...
       </div>
@@ -132,13 +132,13 @@ export default function OrderSuccess() {
 
   if (error || !order) {
     return (
-      <div style={{ textAlign: "center", padding: "80px", color: "#e74c3c" }}>
+      <div style={{ textAlign: "center", padding: "40px 16px", color: "#e74c3c" }}>
         <h2>{error || "შეცდომა მოხდა"}</h2>
         <Link
           to="/"
           style={{
             color: "var(--accent)",
-            marginTop: "20px",
+            marginTop: "16px",
             display: "inline-block",
           }}
         >
@@ -161,17 +161,17 @@ export default function OrderSuccess() {
         minHeight: "100vh",
         backgroundColor: "var(--bg)",
         color: "var(--text)",
-        padding: "24px 16px",
+        padding: "16px 16px 28px",
       }}
     >
       <div
         style={{
-          maxWidth: "920px",
+          maxWidth: "1040px",
           margin: "0 auto",
           backgroundColor: "var(--code-bg)",
           border: "1px solid var(--border)",
-          borderRadius: "16px",
-          padding: "22px 24px",
+          borderRadius: "12px",
+          padding: "16px 18px",
           boxShadow: "var(--shadow)",
         }}
       >
@@ -198,8 +198,8 @@ export default function OrderSuccess() {
             style={{
               color: "var(--text-h)",
               margin: 0,
-              fontSize: "1.35rem",
-              lineHeight: 1.3,
+              fontSize: "clamp(1.5rem, 2.5vw, 1.875rem)",
+              lineHeight: 1.25,
             }}
           >
             {headingFor(order)}
@@ -431,12 +431,12 @@ export default function OrderSuccess() {
         .os-grid {
           display: grid;
           grid-template-columns: 1fr;
-          gap: 20px;
+          gap: 14px;
         }
         @media (min-width: 760px) {
           .os-grid {
             grid-template-columns: 1.05fr 0.95fr;
-            gap: 28px;
+            gap: 18px;
             align-items: start;
           }
         }

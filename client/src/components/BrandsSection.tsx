@@ -43,11 +43,11 @@ export default function BrandsSection() {
       style={{
         background:
           "radial-gradient(circle at center, #15151c 0%, #070709 100%)",
-        padding: "50px 20px",
+        padding: "28px 20px",
         borderTop: "2px solid #222",
         borderBottom: "2px solid #222",
-        marginTop: "60px",
-        marginBottom: "40px",
+        marginTop: "28px",
+        marginBottom: "24px",
         boxShadow: "inset 0 0 30px rgba(0,0,0,0.8)",
         overflowX: "hidden",
         width: "100%",
@@ -58,10 +58,9 @@ export default function BrandsSection() {
         className="section-title"
         style={{
           textAlign: "center",
-          marginBottom: "35px",
+          marginBottom: "18px",
           color: "#fff",
-          fontSize: "clamp(1.25rem, 4vw, 2rem)",
-          letterSpacing: "2.5px",
+          letterSpacing: "1.2px",
           fontWeight: "900",
           fontFamily: "'Noto Serif Georgian', serif",
           textShadow: "0 2px 10px rgba(0, 0, 0, 0.7)",
@@ -75,8 +74,8 @@ export default function BrandsSection() {
           justifyContent: "center",
           alignItems: "center",
           flexWrap: "wrap",
-          gap: "24px",
-          maxWidth: "1250px",
+          gap: "16px",
+          maxWidth: "var(--content-max)",
           margin: "0 auto",
           width: "100%",
         }}

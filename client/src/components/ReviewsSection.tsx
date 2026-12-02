@@ -7,30 +7,29 @@ export default function ReviewsSection() {
     <div
       style={{
         backgroundColor: "var(--code-bg)",
-        padding: "50px 20px",
-        marginTop: "50px",
+        padding: "28px 20px",
+        marginTop: "28px",
       }}
     >
-      <div style={{ maxWidth: "1200px", margin: "0 auto", textAlign: "center" }}>
+      <div style={{ maxWidth: "var(--content-max)", margin: "0 auto", textAlign: "center" }}>
         <h2
           className="section-title"
           style={{
-            fontSize: "2rem",
-            marginBottom: "10px",
+            marginBottom: "6px",
             color: "var(--text-h)",
             textTransform: "none",
           }}
         >
           რას ამბობენ ჩვენი მომხმარებლები
         </h2>
-        <p style={{ color: "var(--text)", marginBottom: "30px" }}>
+        <p style={{ color: "var(--text)", marginBottom: "16px", fontSize: "0.95rem" }}>
           მოკლე შეფასებები მყიდველებისგან საქართველოში
         </p>
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: "20px",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: "14px",
             textAlign: "left",
           }}
         >
@@ -39,17 +38,17 @@ export default function ReviewsSection() {
               key={item._id}
               style={{
                 backgroundColor: "var(--bg)",
-                padding: "20px",
-                borderRadius: "16px",
+                padding: "14px",
+                borderRadius: "12px",
                 border: "1px solid var(--border)",
               }}
             >
               <p
                 style={{
                   fontSize: "0.95rem",
-                  marginBottom: "15px",
+                  marginBottom: "10px",
                   color: "var(--text)",
-                  lineHeight: 1.55,
+                  lineHeight: 1.5,
                 }}
               >
                 {item.text}

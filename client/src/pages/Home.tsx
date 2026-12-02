@@ -61,7 +61,7 @@ export default function Home() {
         minHeight: "100vh",
         backgroundColor: "transparent",
         color: "var(--text)",
-        paddingBottom: "60px",
+        paddingBottom: "40px",
         overflowX: "hidden",
         overflowY: "hidden",
         fontFamily: "'Noto Serif Georgian', sans-serif",
@@ -84,7 +84,7 @@ export default function Home() {
       <h1 className="home-seo-h1">{DEFAULT_TITLE}</h1>
 
       {/* 2. ყველაზე გაყიდვადი */}
-      <div style={{ paddingTop: "25px", overflow: "visible" }}>
+      <div style={{ paddingTop: "12px", overflow: "visible" }}>
         <BestSellersSlider
           products={products}
           loading={loading}
@@ -94,15 +94,15 @@ export default function Home() {
       </div>
 
       {!searchQuery && newest.length > 0 && (
-        <div className="section-gutter" style={{ paddingTop: "10px" }}>
+        <div className="section-gutter" style={{ paddingTop: "8px" }}>
           <h2
             className="section-title"
             style={{
               color: "var(--text-h)",
               fontWeight: 900,
-              letterSpacing: "1.5px",
+              letterSpacing: "0.8px",
               fontFamily: "'Noto Serif Georgian', serif",
-              marginBottom: "25px",
+              marginBottom: "14px",
             }}
           >
             ახალი დამატებული
@@ -128,7 +128,7 @@ export default function Home() {
           className="is-hot"
           role="button"
           tabIndex={0}
-          style={{ width: "100%", marginTop: "50px" }}
+          style={{ width: "100%", marginTop: "28px" }}
           onClick={() => navigate("/category/playstation")}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -142,7 +142,7 @@ export default function Home() {
             alt="RetroBit — რეტრო კონსოლების შუა ბანერი"
             style={{
               width: "100%",
-              maxHeight: "300px",
+              maxHeight: "260px",
               objectFit: "cover",
               display: "block",
             }}
@@ -156,7 +156,7 @@ export default function Home() {
           className="is-hot"
           role="button"
           tabIndex={0}
-          style={{ width: "100%", marginTop: "50px" }}
+          style={{ width: "100%", marginTop: "28px" }}
           onClick={() => navigate("/category/playstation")}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -170,7 +170,7 @@ export default function Home() {
             alt="RetroBit — რეტრო კონსოლების ქვედა ბანერი"
             style={{
               width: "100%",
-              maxHeight: "300px",
+              maxHeight: "260px",
               objectFit: "cover",
               display: "block",
             }}
