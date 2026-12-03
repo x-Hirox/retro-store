@@ -7087,3 +7087,75 @@ body.dark .main-nav-bar a:focus-visible {
     filter: none !important;
   }
 }
+
+/* ——— PWA install prompt (beforeinstallprompt only) ——— */
+.pwa-install-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 1200;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, #0a0a12 88%, transparent);
+  color: var(--text-h);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--sans);
+}
+
+body:not(.dark) .pwa-install-banner {
+  background: color-mix(in srgb, #ffffff 92%, transparent);
+  color: var(--text-h);
+}
+
+.pwa-install-text {
+  margin: 0;
+  flex: 1 1 180px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.pwa-install-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pwa-install-cta {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font: 600 13px/1.2 var(--btn-font);
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent) 0%, #8200e6 100%);
+}
+
+.pwa-install-dismiss {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font: 500 12px/1.2 var(--sans);
+}
+
+@media (display-mode: standalone) {
+  .pwa-install-banner {
+    display: none !important;
+  }
+}

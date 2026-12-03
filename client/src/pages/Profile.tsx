@@ -65,14 +65,34 @@ function readCachedUser(): StoredUser | null {
   }
 }
 
-function formFromUser(user: StoredUser | null) {
-  const parts = String(user?.name || "")
+function isEmailLikeName(value: unknown, email?: string): boolean {
+  const text = String(value || "").trim();
+  if (!text) return true;
+  const lower = text.toLowerCase();
+  const mail = String(email || "")
     .trim()
-    .split(/\s+/);
+    .toLowerCase();
+  if (mail && lower === mail) return true;
+  if (text.includes("@")) return true;
+  if (/gmail|google/i.test(text)) return true;
+  return false;
+}
+
+function formFromUser(user: StoredUser | null) {
+  const email = user?.email || "";
+  const safeName = isEmailLikeName(user?.name, email) ? "" : String(user?.name || "").trim();
+  const parts = safeName.split(/\s+/).filter(Boolean);
+  const firstFromUser = String(user?.firstName || "").trim();
+  const lastFromUser = String(user?.lastName || "").trim();
   return {
-    firstName: user?.firstName || parts[0] || "",
-    lastName: user?.lastName || parts.slice(1).join(" ") || "",
-    email: user?.email || "",
+    // Never seed „სახელი“ from email / email-like name
+    firstName: !isEmailLikeName(firstFromUser, email)
+      ? firstFromUser
+      : parts[0] || "",
+    lastName: !isEmailLikeName(lastFromUser, email)
+      ? lastFromUser
+      : parts.slice(1).join(" ") || "",
+    email,
     phone: user?.phone || "",
     address: user?.address || "",
     city: user?.city || "",
@@ -243,11 +263,16 @@ export default function Profile() {
     if (!text || text.includes("@") || /gmail|google/i.test(text)) return "";
     return text;
   };
-  const displayName =
-    [cleanName(form.firstName), cleanName(form.lastName)]
-      .filter(Boolean)
-      .join(" ") || t("profile");
-  const greetName = cleanName(form.firstName) || displayName;
+  const realFirst = cleanName(form.firstName);
+  const emailLocal = String(form.email || "")
+    .split("@")[0]
+    ?.trim();
+  // Real first name → „გამარჯობა, {სახელი}“; else email local-part; else bare greeting
+  const greeting = realFirst
+    ? `გამარჯობა, ${realFirst}`
+    : emailLocal
+      ? `გამარჯობა, ${emailLocal}`
+      : "გამარჯობა!";
   const savedOk = message === "პროფილი შენახულია";
 
   return (
@@ -259,7 +284,7 @@ export default function Profile() {
         noindex
       />
 
-      <h1 className="profile-greeting">გამარჯობა, {greetName}</h1>
+      <h1 className="profile-greeting">{greeting}</h1>
 
       {setup && (
         <p className="profile-banner">
@@ -470,7 +495,16 @@ export default function Profile() {
                       <button
                         type="button"
                         className="order-btn is-ghost"
-                        onClick={() => printInvoice(order)}
+                        onClick={() =>
+                          printInvoice({
+                            ...order,
+                            user: {
+                              email: form.email,
+                              firstName: form.firstName,
+                              lastName: form.lastName,
+                            },
+                          })
+                        }
                       >
                         ინვოისი
                       </button>
@@ -484,7 +518,16 @@ export default function Profile() {
                       <button
                         type="button"
                         className="order-btn is-ghost"
-                        onClick={() => downloadInvoice(order)}
+                        onClick={() =>
+                          downloadInvoice({
+                            ...order,
+                            user: {
+                              email: form.email,
+                              firstName: form.firstName,
+                              lastName: form.lastName,
+                            },
+                          })
+                        }
                       >
                         {t("downloadInvoice")}
                       </button>

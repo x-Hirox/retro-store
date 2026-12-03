@@ -14,7 +14,7 @@ import {
 } from "../utils/sendEmail.js";
 import { OAuth2Client } from "google-auth-library";
 import { getJwtSecret, isAdminEmail } from "../utils/security.js";
-import { publicUser, displayName } from "../utils/publicUser.js";
+import { publicUser, displayName, splitName } from "../utils/publicUser.js";
 import { clampText } from "../utils/security.js";
 import {
   isValidEmail,
@@ -25,6 +25,67 @@ import {
 
 function googleClient() {
   return new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+}
+
+/** Reject email / email-like strings for person-name fields. */
+function isEmailLikeName(value: unknown, email?: string): boolean {
+  const text = String(value || "").trim();
+  if (!text) return true;
+  const lower = text.toLowerCase();
+  const mail = String(email || "")
+    .trim()
+    .toLowerCase();
+  if (mail && lower === mail) return true;
+  if (text.includes("@")) return true;
+  if (/gmail|google/i.test(text)) return true;
+  return false;
+}
+
+/**
+ * Map Google ID-token claims → first/last.
+ * Prefer given_name / family_name; fall back to splitting `name` only when
+ * both are missing. Never put email into firstName.
+ */
+function namesFromGooglePayload(payload: {
+  email?: string | null;
+  name?: string | null;
+  given_name?: string | null;
+  family_name?: string | null;
+}) {
+  const email = String(payload.email || "")
+    .trim()
+    .toLowerCase();
+  let firstName = clampText(payload.given_name, 40);
+  let lastName = clampText(payload.family_name, 40);
+  if (isEmailLikeName(firstName, email)) firstName = "";
+  if (isEmailLikeName(lastName, email)) lastName = "";
+
+  const full = clampText(payload.name, 80);
+  if (!firstName && !lastName && full && !isEmailLikeName(full, email)) {
+    const parts = splitName(full);
+    firstName = clampText(parts.firstName, 40);
+    lastName = clampText(parts.lastName, 40);
+    if (isEmailLikeName(firstName, email)) firstName = "";
+    if (isEmailLikeName(lastName, email)) lastName = "";
+  } else if (!lastName && full && firstName && !isEmailLikeName(full, email)) {
+    // family_name missing: take remainder of full name after given_name
+    const lowerFull = full.toLowerCase();
+    const lowerFirst = firstName.toLowerCase();
+    const rest =
+      lowerFull.startsWith(lowerFirst)
+        ? full.slice(firstName.length).trim()
+        : "";
+    if (rest && !isEmailLikeName(rest, email)) {
+      lastName = clampText(rest, 40);
+    }
+  }
+
+  // Explicit: never leave an email string in სახელი
+  if (isEmailLikeName(firstName, email)) firstName = "";
+
+  const safeFull =
+    full && !isEmailLikeName(full, email) ? full : "";
+  return { firstName, lastName, fullName: safeFull };
 }
 
 function resolveRole(email: string, _role?: string): "admin" | "customer" {
@@ -349,9 +410,10 @@ export const googleAuth = async (
       return;
     }
 
-    const { email, name, given_name, family_name } = payload;
-    const firstName = clampText(given_name || name, 40);
-    const lastName = clampText(family_name, 40);
+    const email = String(payload.email).trim().toLowerCase();
+    const { firstName, lastName, fullName } = namesFromGooglePayload(payload);
+    const resolvedName =
+      displayName({ firstName, lastName }) || fullName || "Google User";
 
     let user = await User.findOne({ email });
 
@@ -366,7 +428,7 @@ export const googleAuth = async (
 
       user = await User.create({
         email,
-        name: displayName({ firstName, lastName }) || name || "Google User",
+        name: resolvedName,
         firstName,
         lastName,
         password: randomPassword,
@@ -381,6 +443,32 @@ export const googleAuth = async (
       }
       if (user.role !== role) {
         user.role = role;
+        dirty = true;
+      }
+      // Backfill / clear email-as-name; never overwrite a real saved name
+      const storedFirst = String(user.firstName || "").trim();
+      const storedLast = String(user.lastName || "").trim();
+      if ((!storedFirst || isEmailLikeName(storedFirst, email)) && firstName) {
+        user.firstName = firstName;
+        dirty = true;
+      } else if (storedFirst && isEmailLikeName(storedFirst, email) && !firstName) {
+        user.firstName = "";
+        dirty = true;
+      }
+      if ((!storedLast || isEmailLikeName(storedLast, email)) && lastName) {
+        user.lastName = lastName;
+        dirty = true;
+      }
+      const nextDisplay =
+        displayName({
+          firstName: user.firstName || "",
+          lastName: user.lastName || "",
+        }) || fullName;
+      if (
+        nextDisplay &&
+        (isEmailLikeName(user.name, email) || !String(user.name || "").trim())
+      ) {
+        user.name = nextDisplay;
         dirty = true;
       }
       if (dirty) await user.save();

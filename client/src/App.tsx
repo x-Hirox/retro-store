@@ -26,6 +26,7 @@ import Sell from "./pages/Sell";
 import Gifts from "./pages/Gifts";
 import Returns from "./pages/Returns";
 import AnalyticsRouteTracker from "./components/AnalyticsRouteTracker";
+import InstallPrompt from "./pwa/InstallPrompt";
 
 const categoriesData = [
   { name: "All", sub: [] },
@@ -178,6 +179,7 @@ export default function App() {
         <SiteFooter />
         <CartDrawer />
         <AuthModal />
+        <InstallPrompt />
       </div>
       </AuthModalProvider>
     </Router>

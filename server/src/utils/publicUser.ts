@@ -21,15 +21,38 @@ export function displayName(user: {
   return joined || user.name || "";
 }
 
+function isEmailLikeName(value: unknown, email?: string): boolean {
+  const text = String(value || "").trim();
+  if (!text) return true;
+  const lower = text.toLowerCase();
+  const mail = String(email || "")
+    .trim()
+    .toLowerCase();
+  if (mail && lower === mail) return true;
+  if (text.includes("@")) return true;
+  if (/gmail|google/i.test(text)) return true;
+  return false;
+}
+
 export function publicUser(user: IUser) {
   const role = isAdminEmail(user.email) ? "admin" : "customer";
-  const fromName = splitName(user.name);
+  const fromName = splitName(
+    isEmailLikeName(user.name, user.email) ? "" : user.name,
+  );
+  const firstName = !isEmailLikeName(user.firstName, user.email)
+    ? String(user.firstName || "").trim()
+    : fromName.firstName;
+  const lastName = !isEmailLikeName(user.lastName, user.email)
+    ? String(user.lastName || "").trim()
+    : fromName.lastName;
+  const joined = `${firstName} ${lastName}`.trim();
   return {
     id: user._id,
     email: user.email,
-    name: displayName(user) || user.email,
-    firstName: user.firstName || fromName.firstName,
-    lastName: user.lastName || fromName.lastName,
+    // Keep email for identity when names are empty, but never as firstName
+    name: joined || (!isEmailLikeName(user.name, user.email) ? user.name : "") || user.email,
+    firstName,
+    lastName,
     phone: user.phone || "",
     address: user.address || "",
     city: user.city || "",

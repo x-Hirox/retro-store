@@ -61,6 +61,8 @@ export const messages = {
     giftsDesc:
       "რეტრო საჩუქრები თბილისიდან: კონსოლის ნაკრებები, Nintendo, PlayStation RetroBit-ზე.",
     giftsLead: "კონსოლი, თამაშები ან ნაკრები — საჩუქრად მეორადი რეტრო ტექნიკა.",
+    installApp: "აპლიკაციის დაყენება",
+    installAppHint: "დააინსტალირე RetroBit მთავარ ეკრანზე — სწრაფი წვდომა მაღაზიასთან.",
   },
   en: {
     catAll: "All",
@@ -122,6 +124,8 @@ export const messages = {
     giftsDesc:
       "Retro gifts from Tbilisi: console bundles, Nintendo, PlayStation and sets on RetroBit.",
     giftsLead: "A console, games or a bundle — used retro gear as a gift.",
+    installApp: "Install app",
+    installAppHint: "Install RetroBit on your home screen for quick access to the shop.",
   },
 } as const;
 

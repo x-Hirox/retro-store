@@ -11,6 +11,13 @@ export type InvoiceOrder = {
   paymentMethod?: string;
   paymentStatus?: string;
   paymentProvider?: string;
+  user?: {
+    email?: string;
+    name?: string;
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+  };
   shippingAddress?: {
     fullName?: string;
     address?: string;
@@ -118,6 +125,46 @@ function esc(value: unknown) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function isEmailLikeName(value: unknown, email?: string): boolean {
+  const text = String(value || "").trim();
+  if (!text) return true;
+  const lower = text.toLowerCase();
+  const mail = String(email || "")
+    .trim()
+    .toLowerCase();
+  if (mail && lower === mail) return true;
+  if (text.includes("@")) return true;
+  if (/gmail|google/i.test(text)) return true;
+  return false;
+}
+
+/** Buyer display for invoice „მყიდველი“: name first, email only if names missing. */
+export function buyerPartyLines(order: InvoiceOrder) {
+  const ship = order.shippingAddress || {};
+  const user = order.user || {};
+  const email = String(user.email || "").trim();
+  const first = String(user.firstName || "").trim();
+  const last = String(user.lastName || "").trim();
+  const joined = [first, last]
+    .filter((part) => part && !isEmailLikeName(part, email))
+    .join(" ")
+    .trim();
+  const shipName = String(ship.fullName || "").trim();
+  const profileName = String(user.name || "").trim();
+  const buyerName =
+    joined ||
+    (!isEmailLikeName(shipName, email) ? shipName : "") ||
+    (!isEmailLikeName(profileName, email) ? profileName : "");
+  const phone = String(ship.phone || user.phone || "").trim();
+  const address = [ship.city, ship.address].filter(Boolean).join(", ").trim();
+
+  // First line: first+last (or order/profile name). Email only when both names missing.
+  const headline = buyerName || email;
+  const showEmailBelow = Boolean(email && buyerName);
+
+  return { headline, email, showEmailBelow, address, phone };
 }
 
 function paymentLine(order: InvoiceOrder) {
@@ -284,8 +331,18 @@ export function invoiceHtml(order: InvoiceOrder) {
     typeof order.totalPrice === "number" && Number.isFinite(order.totalPrice)
       ? Number(order.totalPrice)
       : subtotal + fee;
-  const ship = order.shippingAddress || {};
   const code = orderCode(order);
+  const buyer = buyerPartyLines(order);
+  const buyerBlock = [
+    buyer.headline ? `<p><strong>${esc(buyer.headline)}</strong></p>` : "",
+    buyer.showEmailBelow ? `<p>${esc(buyer.email)}</p>` : "",
+    buyer.address ? `<p>${esc(buyer.address)}</p>` : "",
+    buyer.phone ? `<p>ტელ: ${esc(buyer.phone)}</p>` : "",
+    `<p>გადახდა: ${esc(paymentLine(order))}</p>`,
+    `<p>სტატუსი: ${esc(STATUS_KA[order.status || "Pending"] || order.status || "")}</p>`,
+  ]
+    .filter(Boolean)
+    .join("\n        ");
 
   const rows = (order.orderItems || [])
     .map((item) => {
@@ -457,11 +514,7 @@ export function invoiceHtml(order: InvoiceOrder) {
       </div>
       <div class="party">
         <h3>მყიდველი</h3>
-        <p><strong>${esc(ship.fullName || "")}</strong></p>
-        <p>${esc(ship.city || "")}, ${esc(ship.address || "")}</p>
-        <p>ტელ: ${esc(ship.phone || "")}</p>
-        <p>გადახდა: ${esc(paymentLine(order))}</p>
-        <p>სტატუსი: ${esc(STATUS_KA[order.status || "Pending"] || order.status || "")}</p>
+        ${buyerBlock}
       </div>
     </div>
 
