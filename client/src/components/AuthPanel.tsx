@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ActivationCodeForm from "./ActivationCodeForm";
 import { authService } from "../services/authService";
@@ -36,6 +36,8 @@ declare global {
   }
 }
 
+const GOOGLE_BTN_WIDTH = 320;
+
 export default function AuthPanel({
   tab,
   onTab,
@@ -55,6 +57,8 @@ export default function AuthPanel({
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [needActivation, setNeedActivation] = useState(false);
+  const googleBtnRef = useRef<HTMLDivElement>(null);
+  const googleCbRef = useRef<(response: { credential: string }) => void>(() => {});
 
   useEffect(() => {
     setError("");
@@ -62,42 +66,45 @@ export default function AuthPanel({
     setNeedActivation(false);
   }, [tab]);
 
+  googleCbRef.current = async (response: { credential: string }) => {
+    setError("");
+    setLoading(true);
+    try {
+      const data = await authService.googleAuth({
+        credential: response.credential,
+      });
+      saveAuthSession(data);
+      window.location.href = afterLoginPath(data.user);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Google ავტორიზაცია ვერ მოხერხდა");
+      setLoading(false);
+    }
+  };
+
+  // Mount GIS once — never remount/clear on login↔register tab toggles (CLS + flash).
   useEffect(() => {
     const clientId = getGoogleClientId();
     if (!clientId) return;
 
-    const handleGoogleResponse = async (response: { credential: string }) => {
-      setError("");
-      setLoading(true);
-      try {
-        const data = await authService.googleAuth({
-          credential: response.credential,
-        });
-        saveAuthSession(data);
-        window.location.href = afterLoginPath(data.user);
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Google ავტორიზაცია ვერ მოხერხდა");
-        setLoading(false);
-      }
-    };
+    let cancelled = false;
 
     const mount = () => {
-      if (!window.google?.accounts) return;
+      if (cancelled) return;
+      const node = googleBtnRef.current;
+      if (!window.google?.accounts || !node) return;
+      // Already painted — keep the iframe; recreating causes left-jump + ghost flash.
+      if (node.childElementCount > 0) return;
+
       window.google.accounts.id.initialize({
         client_id: clientId,
-        callback: handleGoogleResponse,
+        callback: (response) => googleCbRef.current(response),
         auto_select: false,
       });
-      window.google.accounts.id.cancel?.();
-      const node = document.getElementById("google-auth-btn");
-      if (node) {
-        node.innerHTML = "";
-        window.google.accounts.id.renderButton(node, {
-          theme: "outline",
-          size: "medium",
-          width: 320,
-        });
-      }
+      window.google.accounts.id.renderButton(node, {
+        theme: "outline",
+        size: "medium",
+        width: GOOGLE_BTN_WIDTH,
+      });
     };
 
     if (!document.getElementById("google-client-script")) {
@@ -108,10 +115,21 @@ export default function AuthPanel({
       script.defer = true;
       script.onload = mount;
       document.body.appendChild(script);
-    } else {
+    } else if (window.google?.accounts) {
       mount();
+    } else {
+      const existing = document.getElementById("google-client-script");
+      existing?.addEventListener("load", mount);
+      return () => {
+        cancelled = true;
+        existing?.removeEventListener("load", mount);
+      };
     }
-  }, [tab]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,12 +200,15 @@ export default function AuthPanel({
     }
   };
 
+  const showGoogle = Boolean(getGoogleClientId());
+
   return (
     <div className="auth-panel">
       <div className="auth-tabs" role="tablist">
         <button
           type="button"
           role="tab"
+          aria-selected={tab === "login"}
           className={tab === "login" ? "is-on" : ""}
           onClick={() => onTab("login")}
         >
@@ -196,6 +217,7 @@ export default function AuthPanel({
         <button
           type="button"
           role="tab"
+          aria-selected={tab === "register"}
           className={tab === "register" ? "is-on" : ""}
           onClick={() => onTab("register")}
         >
@@ -206,8 +228,15 @@ export default function AuthPanel({
       {error && <p className="auth-alert is-err">{error}</p>}
       {message && <p className="auth-alert is-ok">{message}</p>}
 
-      {tab === "login" ? (
-        <form className="auth-form" onSubmit={login}>
+      {/* Both panels stay mounted (no remount); inactive uses hidden/display:none — not visibility. */}
+      <div className="auth-forms">
+        <form
+          className={`auth-form${tab === "login" ? " is-on" : " is-off"}`}
+          onSubmit={login}
+          hidden={tab !== "login"}
+          aria-hidden={tab !== "login"}
+          inert={tab !== "login" ? true : undefined}
+        >
           <label>
             ელ-ფოსტა
             <input
@@ -215,7 +244,8 @@ export default function AuthPanel({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              required
+              required={tab === "login"}
+              tabIndex={tab === "login" ? undefined : -1}
               placeholder="name@gmail.com"
             />
           </label>
@@ -227,23 +257,43 @@ export default function AuthPanel({
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                required
+                required={tab === "login"}
+                tabIndex={tab === "login" ? undefined : -1}
                 placeholder="********"
               />
-              <button type="button" onClick={() => setShowPassword((v) => !v)}>
+              <button
+                type="button"
+                tabIndex={tab === "login" ? undefined : -1}
+                onClick={() => setShowPassword((v) => !v)}
+              >
                 {showPassword ? "🙈" : "👁️"}
               </button>
             </span>
           </label>
-          <Link className="auth-forgot" to="/forgot-password">
+          <Link
+            className="auth-forgot"
+            to="/forgot-password"
+            tabIndex={tab === "login" ? undefined : -1}
+          >
             დაგავიწყდა პაროლი?
           </Link>
-          <button type="submit" className="auth-button" disabled={loading}>
-            {loading ? "იგზავნება..." : "შესვლა"}
+          <button
+            type="submit"
+            className="auth-button"
+            disabled={loading || tab !== "login"}
+            tabIndex={tab === "login" ? undefined : -1}
+          >
+            {loading && tab === "login" ? "იგზავნება..." : "შესვლა"}
           </button>
         </form>
-      ) : (
-        <form className="auth-form" onSubmit={register}>
+
+        <form
+          className={`auth-form${tab === "register" ? " is-on" : " is-off"}`}
+          onSubmit={register}
+          hidden={tab !== "register"}
+          aria-hidden={tab !== "register"}
+          inert={tab !== "register" ? true : undefined}
+        >
           <div className="auth-split">
             <label>
               სახელი
@@ -251,7 +301,8 @@ export default function AuthPanel({
                 className="auth-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                required
+                required={tab === "register"}
+                tabIndex={tab === "register" ? undefined : -1}
                 placeholder="ბექა"
               />
             </label>
@@ -261,7 +312,8 @@ export default function AuthPanel({
                 className="auth-input"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
-                required
+                required={tab === "register"}
+                tabIndex={tab === "register" ? undefined : -1}
                 placeholder="გრძელიშვილი"
               />
             </label>
@@ -273,7 +325,8 @@ export default function AuthPanel({
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              required
+              required={tab === "register"}
+              tabIndex={tab === "register" ? undefined : -1}
               placeholder="599123456"
             />
             <small className="auth-hint">
@@ -287,7 +340,8 @@ export default function AuthPanel({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              required
+              required={tab === "register"}
+              tabIndex={tab === "register" ? undefined : -1}
               placeholder="name@gmail.com"
             />
           </label>
@@ -300,10 +354,15 @@ export default function AuthPanel({
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
+                  required={tab === "register"}
+                  tabIndex={tab === "register" ? undefined : -1}
                   placeholder="********"
                 />
-                <button type="button" onClick={() => setShowPassword((v) => !v)}>
+                <button
+                  type="button"
+                  tabIndex={tab === "register" ? undefined : -1}
+                  onClick={() => setShowPassword((v) => !v)}
+                >
                   {showPassword ? "🙈" : "👁️"}
                 </button>
               </span>
@@ -316,20 +375,30 @@ export default function AuthPanel({
                   type={showConfirm ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
+                  required={tab === "register"}
+                  tabIndex={tab === "register" ? undefined : -1}
                   placeholder="********"
                 />
-                <button type="button" onClick={() => setShowConfirm((v) => !v)}>
+                <button
+                  type="button"
+                  tabIndex={tab === "register" ? undefined : -1}
+                  onClick={() => setShowConfirm((v) => !v)}
+                >
                   {showConfirm ? "🙈" : "👁️"}
                 </button>
               </span>
             </label>
           </div>
-          <button type="submit" className="auth-button" disabled={loading}>
-            {loading ? "რეგისტრაცია..." : "რეგისტრაცია"}
+          <button
+            type="submit"
+            className="auth-button"
+            disabled={loading || tab !== "register"}
+            tabIndex={tab === "register" ? undefined : -1}
+          >
+            {loading && tab === "register" ? "რეგისტრაცია..." : "რეგისტრაცია"}
           </button>
         </form>
-      )}
+      </div>
 
       {needActivation && email && (
         <div className="auth-activate">
@@ -337,13 +406,17 @@ export default function AuthPanel({
         </div>
       )}
 
-      {getGoogleClientId() ? (
-        <>
+      {showGoogle ? (
+        <div className="auth-google-block">
           <div className="auth-or">
             <span>ან</span>
           </div>
-          <div id="google-auth-btn" className="auth-google" />
-        </>
+          <div
+            ref={googleBtnRef}
+            className="auth-google"
+            style={{ width: GOOGLE_BTN_WIDTH, maxWidth: "100%" }}
+          />
+        </div>
       ) : null}
     </div>
   );
