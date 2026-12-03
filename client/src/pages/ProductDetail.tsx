@@ -62,7 +62,7 @@ export default function ProductDetail() {
   const [tab, setTab] = useState<ShopTab>("similar");
   const ctaRef = useRef<HTMLDivElement>(null);
   const buySlotRef = useRef<HTMLDivElement>(null);
-  const buyCardRef = useRef<HTMLAsideElement>(null);
+  const buyCardRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!slugId) {
