@@ -43,63 +43,149 @@ type Order = {
   }>;
 };
 
+type ProfileSection = "edit" | "orders";
+
+type StoredUser = {
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  isVerified?: boolean;
+};
+
+function readCachedUser(): StoredUser | null {
+  try {
+    const stored = localStorage.getItem("user");
+    return stored ? (JSON.parse(stored) as StoredUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+function formFromUser(user: StoredUser | null) {
+  const parts = String(user?.name || "")
+    .trim()
+    .split(/\s+/);
+  return {
+    firstName: user?.firstName || parts[0] || "",
+    lastName: user?.lastName || parts.slice(1).join(" ") || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    address: user?.address || "",
+    city: user?.city || "",
+  };
+}
+
+function FloatField({
+  id,
+  label,
+  name,
+  value,
+  onChange,
+  type = "text",
+  autoComplete,
+  required,
+  disabled,
+  placeholder = " ",
+}: {
+  id: string;
+  label: string;
+  name: string;
+  value: string;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  type?: string;
+  autoComplete?: string;
+  required?: boolean;
+  disabled?: boolean;
+  placeholder?: string;
+}) {
+  return (
+    <div className="checkout-float profile-float">
+      <input
+        id={id}
+        type={type}
+        name={name}
+        value={value}
+        onChange={onChange}
+        autoComplete={autoComplete}
+        required={required}
+        disabled={disabled}
+        placeholder={placeholder}
+      />
+      <label htmlFor={id}>{label}</label>
+      {!disabled && (
+        <span className="profile-float-edit" aria-hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M4 20h4.5L19 9.5 14.5 5 4 15.5V20z"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M12.5 6.5l5 5"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function Profile() {
   const { t } = useLang();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setSearchParams] = useSearchParams();
   const setup = params.get("setup") === "1";
-  const [loading, setLoading] = useState(true);
+  const section: ProfileSection =
+    params.get("tab") === "orders" && !setup ? "orders" : "edit";
+
+  const [ordersLoading, setOrdersLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [verified, setVerified] = useState(true);
+  const [verified, setVerified] = useState(
+    () => readCachedUser()?.isVerified !== false,
+  );
   const [orders, setOrders] = useState<Order[]>([]);
-  const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    address: "",
-    city: "",
-  });
+  const [form, setForm] = useState(() => formFromUser(readCachedUser()));
+
+  const setSection = (next: ProfileSection) => {
+    const nextParams = new URLSearchParams(params);
+    if (next === "orders") nextParams.set("tab", "orders");
+    else nextParams.delete("tab");
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const logout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/";
+  };
 
   const load = async () => {
     try {
-      let user: {
-        firstName?: string;
-        lastName?: string;
-        name?: string;
-        email?: string;
-        phone?: string;
-        address?: string;
-        city?: string;
-        isVerified?: boolean;
-      } | null = null;
+      let user = readCachedUser();
       try {
         const me = await authService.me();
         user = me.user;
         localStorage.setItem("user", JSON.stringify(user));
       } catch {
-        const stored = localStorage.getItem("user");
-        user = stored ? JSON.parse(stored) : null;
+        /* keep cached user for instant shell */
       }
-      const parts = String(user?.name || "")
-        .trim()
-        .split(/\s+/);
       setVerified(user?.isVerified !== false);
-      setForm({
-        firstName: user?.firstName || parts[0] || "",
-        lastName: user?.lastName || parts.slice(1).join(" ") || "",
-        email: user?.email || "",
-        phone: user?.phone || "",
-        address: user?.address || "",
-        city: user?.city || "",
-      });
+      setForm(formFromUser(user));
       const { data } = await API.get("/orders/myorders");
       setOrders(data || []);
     } catch {
       setMessage("შეკვეთები ვერ ჩაიტვირთა. შესვლა თავიდან სცადე.");
     } finally {
-      setLoading(false);
+      setOrdersLoading(false);
     }
   };
 
@@ -161,22 +247,8 @@ export default function Profile() {
     [cleanName(form.firstName), cleanName(form.lastName)]
       .filter(Boolean)
       .join(" ") || t("profile");
-  const initialSource = displayName === t("profile") ? "R" : displayName;
-  const initials = initialSource
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const greetName = cleanName(form.firstName) || displayName;
   const savedOk = message === "პროფილი შენახულია";
-
-  if (loading) {
-    return (
-      <div className="profile-page">
-        <div className="profile-loading">{t("loading")}</div>
-      </div>
-    );
-  }
 
   return (
     <div className="profile-page nbit-slot">
@@ -186,31 +258,14 @@ export default function Profile() {
         path="/profile"
         noindex
       />
-      <header className="profile-hero">
-        <div className="profile-avatar" aria-hidden>
-          {initials}
-        </div>
-        <div className="profile-hero-copy">
-          <p className="profile-kicker">RetroBit ID</p>
-          <h1>{displayName}</h1>
-          <p className="profile-hero-mail">{form.email}</p>
-          <div className="profile-chips">
-            {verified ? (
-              <span className="profile-chip is-ok">დადასტურებული</span>
-            ) : (
-              <span className="profile-chip">მეილი დასადასტურებელია</span>
-            )}
-            <span className="profile-chip">
-              {orders.length} შეკვეთა
-            </span>
-          </div>
-        </div>
-      </header>
-      <p className="profile-lead">
-        {setup
-          ? "დაასრულე პროფილი (გვარი და ტელეფონი) — შემდეგ გადახვალ მთავარ გვერდზე."
-          : "შენი მონაცემები და შეკვეთების ისტორია."}
-      </p>
+
+      <h1 className="profile-greeting">გამარჯობა, {greetName}</h1>
+
+      {setup && (
+        <p className="profile-banner">
+          დაასრულე პროფილი (გვარი და ტელეფონი) — შემდეგ გადახვალ მთავარ გვერდზე.
+        </p>
+      )}
       {!verified && (
         <p className="profile-banner">
           დასტურის ბმული გამოგიგზავნეთ მეილზე. ყიდვა შეგიძლია ახლავე — დააკლიკე
@@ -218,200 +273,237 @@ export default function Profile() {
         </p>
       )}
 
-      <div className="profile-grid">
-        <form className="profile-card" onSubmit={save} autoComplete="off">
-          <h2>პირადი მონაცემები</h2>
-          {message && (
-            <p className={savedOk ? "profile-msg" : "profile-msg is-err"}>
-              {message}
-            </p>
-          )}
-          <div className="profile-fields">
-            <label htmlFor="profile-first">
-              სახელი
-              <input
-                id="profile-first"
-                name="given-name"
-                autoComplete="given-name"
-                value={form.firstName}
-                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                required
-              />
-            </label>
-            <label htmlFor="profile-last">
-              გვარი
-              <input
-                id="profile-last"
-                name="family-name"
-                autoComplete="family-name"
-                value={form.lastName}
-                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                required
-              />
-            </label>
-            <label htmlFor="profile-email" className="profile-span">
-              ელ-ფოსტა
-              <input
-                id="profile-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={form.email}
-                disabled
-              />
-            </label>
-            <label htmlFor="profile-phone">
-              ტელეფონი
-              <input
-                id="profile-phone"
-                name="tel"
-                type="tel"
-                autoComplete="tel"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="599123456"
-                required
-              />
-            </label>
-            <label htmlFor="profile-city">
-              ქალაქი
-              <input
-                id="profile-city"
-                name="address-level2"
-                autoComplete="address-level2"
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
-              />
-            </label>
-            <label htmlFor="profile-address" className="profile-span">
-              მისამართი
-              <input
-                id="profile-address"
-                name="street-address"
-                autoComplete="street-address"
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-              />
-            </label>
-          </div>
-          <button type="submit" className="profile-save" disabled={saving}>
-            {saving ? "ინახება..." : t("saveProfile")}
-          </button>
-          <Link to="/" className="profile-home-link">
-            მთავარ გვერდზე
-          </Link>
-        </form>
+      <div className="profile-layout">
+        <aside className="profile-sidebar" aria-label="პროფილის მენიუ">
+          <nav className="profile-nav">
+            <button
+              type="button"
+              className={`profile-nav-link${section === "edit" ? " is-active" : ""}`}
+              onClick={() => setSection("edit")}
+            >
+              პროფილი
+            </button>
+            <button
+              type="button"
+              className={`profile-nav-link${section === "orders" ? " is-active" : ""}`}
+              onClick={() => setSection("orders")}
+            >
+              შეკვეთები
+              {!ordersLoading && orders.length > 0 && (
+                <span className="profile-nav-count">{orders.length}</span>
+              )}
+            </button>
+            <Link to="/forgot-password" className="profile-nav-link">
+              პაროლი
+            </Link>
+            <button
+              type="button"
+              className="profile-nav-link is-logout"
+              onClick={logout}
+            >
+              {t("logout")}
+            </button>
+          </nav>
+        </aside>
 
-        <section className="profile-card profile-orders">
-          <h2>{t("myOrders")}</h2>
-          {orders.length === 0 && (
-            <div className="profile-empty">
-              <span aria-hidden>🎮</span>
-              <p>შეკვეთები ჯერ არ გაქვს.</p>
-              <Link to="/" className="profile-empty-link">
-                კოლექციაში გადასვლა
-              </Link>
-            </div>
-          )}
-          <div className="order-list">
-            {orders.map((order) => (
-              <article key={order._id} className="order-card">
-                <div className="order-head">
-                  <strong>#{String(order._id).slice(-8)}</strong>
-                  <span>{statusLabel(order.status)}</span>
+        <div className="profile-main">
+          {section === "edit" ? (
+            <form className="profile-panel" onSubmit={save} autoComplete="off">
+              <h2 className="profile-panel-title">პროფილის რედაქტირება</h2>
+              {message && (
+                <p className={savedOk ? "profile-msg" : "profile-msg is-err"}>
+                  {message}
+                </p>
+              )}
+              <div className="profile-fields profile-fields--stack">
+                <FloatField
+                  id="profile-phone"
+                  label="ტელეფონის ნომერი"
+                  name="tel"
+                  type="tel"
+                  autoComplete="tel"
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  required
+                />
+                <FloatField
+                  id="profile-email"
+                  label="ელ-ფოსტა"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  value={form.email}
+                  disabled
+                />
+                <FloatField
+                  id="profile-first"
+                  label="სახელი"
+                  name="given-name"
+                  autoComplete="given-name"
+                  value={form.firstName}
+                  onChange={(e) =>
+                    setForm({ ...form, firstName: e.target.value })
+                  }
+                  required
+                />
+                <FloatField
+                  id="profile-last"
+                  label="გვარი"
+                  name="family-name"
+                  autoComplete="family-name"
+                  value={form.lastName}
+                  onChange={(e) =>
+                    setForm({ ...form, lastName: e.target.value })
+                  }
+                  required
+                />
+                <FloatField
+                  id="profile-city"
+                  label="ქალაქი"
+                  name="address-level2"
+                  autoComplete="address-level2"
+                  value={form.city}
+                  onChange={(e) => setForm({ ...form, city: e.target.value })}
+                />
+                <FloatField
+                  id="profile-address"
+                  label="მისამართი"
+                  name="street-address"
+                  autoComplete="street-address"
+                  value={form.address}
+                  onChange={(e) =>
+                    setForm({ ...form, address: e.target.value })
+                  }
+                />
+              </div>
+              <button type="submit" className="profile-save" disabled={saving}>
+                {saving ? "ინახება..." : "განახლება"}
+              </button>
+            </form>
+          ) : (
+            <section className="profile-panel profile-orders">
+              <h2 className="profile-panel-title">{t("myOrders")}</h2>
+              {ordersLoading ? (
+                <div className="profile-orders-pending" aria-busy="true">
+                  იტვირთება...
                 </div>
-                <OrderTracker status={order.status} />
-                <p>
-                  {order.createdAt
-                    ? new Date(order.createdAt).toLocaleString("ka-GE")
-                    : ""}
-                </p>
-                {order.trackingCode && (
-                  <p>
-                    თრექინგი: <strong>{order.trackingCode}</strong>
-                    {order.courierName ? ` · ${order.courierName}` : ""}
-                  </p>
-                )}
-                <ul>
-                  {(order.orderItems || []).map((item, i) => (
-                    <li key={i}>
-                      {itemTitle(item)} × {item.quantity} —{" "}
-                      {(itemPrice(item) * Number(item.quantity || 1)).toFixed(2)}{" "}
-                      ₾
-                    </li>
-                  ))}
-                </ul>
-                <p className="order-total">
-                  სულ {Number(order.totalPrice || 0).toFixed(2)} ₾ ·{" "}
-                  {payLabel(order.paymentMethod)} ·{" "}
-                  {payStatusLabel(order.paymentStatus)}
-                </p>
-                <div className="order-actions">
-                  <Link className="order-btn" to={`/order-success/${order._id}`}>
-                    {t("invoice")}
+              ) : orders.length === 0 ? (
+                <div className="profile-empty">
+                  <p>შეკვეთები ჯერ არ გაქვს.</p>
+                  <Link to="/" className="profile-empty-link">
+                    კოლექციაში გადასვლა
                   </Link>
-                  {order.paymentMethod !== "cash" &&
-                    order.paymentStatus !== "paid" && (
+                </div>
+              ) : null}
+              <div className="order-list">
+                {!ordersLoading &&
+                  orders.map((order) => (
+                  <article key={order._id} className="order-card">
+                    <div className="order-head">
+                      <strong>#{String(order._id).slice(-8)}</strong>
+                      <span>{statusLabel(order.status)}</span>
+                    </div>
+                    <OrderTracker status={order.status} />
+                    <p>
+                      {order.createdAt
+                        ? new Date(order.createdAt).toLocaleString("ka-GE")
+                        : ""}
+                    </p>
+                    {order.trackingCode && (
+                      <p>
+                        თრექინგი: <strong>{order.trackingCode}</strong>
+                        {order.courierName ? ` · ${order.courierName}` : ""}
+                      </p>
+                    )}
+                    <ul>
+                      {(order.orderItems || []).map((item, i) => (
+                        <li key={i}>
+                          {itemTitle(item)} × {item.quantity} —{" "}
+                          {(
+                            itemPrice(item) * Number(item.quantity || 1)
+                          ).toFixed(2)}{" "}
+                          ₾
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="order-total">
+                      სულ {Number(order.totalPrice || 0).toFixed(2)} ₾ ·{" "}
+                      {payLabel(order.paymentMethod)} ·{" "}
+                      {payStatusLabel(order.paymentStatus)}
+                    </p>
+                    <div className="order-actions">
+                      <Link
+                        className="order-btn"
+                        to={`/order-success/${order._id}`}
+                      >
+                        {t("invoice")}
+                      </Link>
+                      {order.paymentMethod !== "cash" &&
+                        order.paymentStatus !== "paid" && (
+                          <button
+                            type="button"
+                            className="order-btn"
+                            onClick={async () => {
+                              try {
+                                const { data } = await API.post(
+                                  `/orders/${order._id}/pay`,
+                                );
+                                if (data.redirectUrl) {
+                                  window.location.assign(data.redirectUrl);
+                                }
+                              } catch (err: unknown) {
+                                const ax = err as {
+                                  response?: {
+                                    data?: { message?: string };
+                                  };
+                                };
+                                alert(
+                                  ax.response?.data?.message ||
+                                    "ბანკის გადახდა ვერ დაიწყო",
+                                );
+                              }
+                            }}
+                          >
+                            ბანკით გადახდა
+                          </button>
+                        )}
                       <button
                         type="button"
-                        className="order-btn"
-                        onClick={async () => {
-                          try {
-                            const { data } = await API.post(
-                              `/orders/${order._id}/pay`,
-                            );
-                            if (data.redirectUrl) {
-                              window.location.assign(data.redirectUrl);
-                            }
-                          } catch (err: unknown) {
-                            const ax = err as {
-                              response?: { data?: { message?: string } };
-                            };
-                            alert(
-                              ax.response?.data?.message ||
-                                "ბანკის გადახდა ვერ დაიწყო",
-                            );
-                          }
-                        }}
+                        className="order-btn is-ghost"
+                        onClick={() => printInvoice(order)}
                       >
-                        ბანკით გადახდა
+                        ინვოისი
                       </button>
-                    )}
-                  <button
-                    type="button"
-                    className="order-btn is-ghost"
-                    onClick={() => printInvoice(order)}
-                  >
-                    ინვოისი
-                  </button>
-                  <button
-                    type="button"
-                    className="order-btn is-ghost"
-                    onClick={() => printShippingLabel(order)}
-                  >
-                    ეტიკეტი
-                  </button>
-                  <button
-                    type="button"
-                    className="order-btn is-ghost"
-                    onClick={() => downloadInvoice(order)}
-                  >
-                    {t("downloadInvoice")}
-                  </button>
-                  {canCustomerCancel(order.status) && (
-                    <button
-                      type="button"
-                      className="order-btn is-danger"
-                      onClick={() => cancelOrder(order._id)}
-                    >
-                      {t("cancelOrder")}
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+                      <button
+                        type="button"
+                        className="order-btn is-ghost"
+                        onClick={() => printShippingLabel(order)}
+                      >
+                        ეტიკეტი
+                      </button>
+                      <button
+                        type="button"
+                        className="order-btn is-ghost"
+                        onClick={() => downloadInvoice(order)}
+                      >
+                        {t("downloadInvoice")}
+                      </button>
+                      {canCustomerCancel(order.status) && (
+                        <button
+                          type="button"
+                          className="order-btn is-danger"
+                          onClick={() => cancelOrder(order._id)}
+                        >
+                          {t("cancelOrder")}
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );

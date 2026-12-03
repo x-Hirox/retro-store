@@ -1,8 +1,12 @@
 import type { IProduct } from "../types";
 import { productColors, withSelectedColor } from "./productColors";
 
-/** Extra off when the cart/order has 2+ different products. */
-export const BUNDLE_EXTRA_PCT = 1;
+/**
+ * Extra % off for multi-item carts/bundles.
+ * Kept at 0 — a ~1% “together cheaper” cut was marketing-only and not a real offer.
+ * Totals stay honest: sale prices only, no invented stack discount.
+ */
+export const BUNDLE_EXTRA_PCT = 0;
 
 export function gelLari(n: number) {
   return Math.round(Number(n) || 0);
@@ -24,12 +28,12 @@ export function formatGel(n: number) {
   return `${gelLari(n)} ₾`;
 }
 
+/** Sum of sale prices — no artificial bundle cut. */
 export function bundleTogether(a: number, b: number) {
   const separate = gelLari(a) + gelLari(b);
-  const together = gelLari(separate * (1 - BUNDLE_EXTRA_PCT / 100));
   return {
     separate,
-    together: Math.min(together, separate - 1),
+    together: separate,
     extraPct: BUNDLE_EXTRA_PCT,
   };
 }
@@ -39,6 +43,9 @@ export function cartTotals(cart: Array<IProduct & { quantity: number }>) {
     (sum, item) => sum + getSalePrice(item).final * Math.max(0, item.quantity || 0),
     0,
   );
+  if (BUNDLE_EXTRA_PCT <= 0) {
+    return { subtotal, extraOff: 0, extraPct: 0, total: subtotal };
+  }
   const distinct = new Set(cart.map((item) => String(item._id || ""))).size;
   if (distinct < 2) {
     return { subtotal, extraOff: 0, extraPct: 0, total: subtotal };

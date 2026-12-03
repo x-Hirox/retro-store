@@ -2,7 +2,8 @@ export type Lang = "ka" | "en";
 
 export const messages = {
   ka: {
-    topBanner: "🔥 უფასო მიწოდება საქართველოში — მეორადი რეტრო კონსოლები",
+    catAll: "ყველა",
+    catChineseConsoles: "ჩინური კონსოლები",
     search: "მოძებნე თამაშები და კონსოლები...",
     games: "თამაშები",
     lightMode: "ღია",
@@ -62,7 +63,8 @@ export const messages = {
     giftsLead: "კონსოლი, თამაშები ან ნაკრები — საჩუქრად მეორადი რეტრო ტექნიკა.",
   },
   en: {
-    topBanner: "🔥 Free delivery in Georgia — used retro consoles",
+    catAll: "All",
+    catChineseConsoles: "Chinese Consoles",
     search: "Search games and consoles...",
     games: "Games",
     lightMode: "Light",

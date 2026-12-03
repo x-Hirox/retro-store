@@ -54,14 +54,11 @@ function unitPrice(
 }
 
 function orderTotal(pricedItems: { product: string; quantity: number; price: number }[]) {
-  const subtotal = pricedItems.reduce(
+  // Honest sum of line sale prices — no invented ~1% multi-item cut.
+  return pricedItems.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
-  const distinct = new Set(pricedItems.map((item) => item.product)).size;
-  if (distinct < 2) return subtotal;
-  const together = Math.round(subtotal * 0.99);
-  return Math.min(together, subtotal - 1);
 }
 
 /** Digits-only GE mobile key for matching prior orders. */

@@ -5,6 +5,7 @@ import API from "../services/api";
 import { authService } from "../services/authService";
 import { cartTotals, formatGel, getSalePrice } from "../utils/pricing";
 import PaymentMarks from "../components/PaymentMarks";
+import CityPicker from "../components/CityPicker";
 import { normalizeGePhone } from "../utils/validate";
 import SeoHead from "../components/SeoHead";
 import {
@@ -27,6 +28,47 @@ type FieldErrors = {
   cart?: string;
   auth?: string;
 };
+
+function FloatField({
+  id,
+  label,
+  name,
+  value,
+  onChange,
+  type = "text",
+  placeholder = " ",
+  invalid,
+  hint,
+  required,
+}: {
+  id: string;
+  label: string;
+  name: string;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  type?: string;
+  placeholder?: string;
+  invalid?: boolean;
+  hint?: React.ReactNode;
+  required?: boolean;
+}) {
+  return (
+    <div className={`checkout-float${invalid ? " is-invalid" : ""}`}>
+      <input
+        id={id}
+        type={type}
+        name={name}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        required={required}
+        aria-invalid={Boolean(invalid)}
+      />
+      <label htmlFor={id}>{label}</label>
+      {hint}
+    </div>
+  );
+}
 
 export default function Checkout() {
   const { cart, clearCart } = useCart();
@@ -274,7 +316,7 @@ export default function Checkout() {
             >
               ← კალათა
             </button>
-            <h1>მიმღები და მისამართი</h1>
+            <h1>მიმღების ინფორმაცია</h1>
           </div>
 
           <div className="checkout-grid">
@@ -283,87 +325,65 @@ export default function Checkout() {
               noValidate
               className="checkout-form"
             >
-              <div className="checkout-fields">
-                <div className="checkout-field">
-                  <label htmlFor="checkout-fullName">სახელი და გვარი</label>
-                  <input
-                    id="checkout-fullName"
-                    type="text"
-                    name="fullName"
-                    value={formData.fullName}
-                    onChange={handleChange}
-                    required
-                    aria-invalid={Boolean(fieldErrors.fullName)}
-                  />
-                  {fieldHint("fullName")}
-                </div>
+              <div className="checkout-fields checkout-fields--stack">
+                <FloatField
+                  id="checkout-fullName"
+                  label="მიმღების სახელი და გვარი"
+                  name="fullName"
+                  value={formData.fullName}
+                  onChange={handleChange}
+                  required
+                  invalid={Boolean(fieldErrors.fullName)}
+                  hint={fieldHint("fullName")}
+                />
 
-                <div className="checkout-field">
-                  <label htmlFor="checkout-phone">ტელეფონის ნომერი</label>
-                  <input
-                    id="checkout-phone"
-                    type="tel"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    required
-                    placeholder="+995 599 XX XX XX"
-                    aria-invalid={Boolean(fieldErrors.phone)}
-                  />
-                  {fieldHint("phone")}
-                </div>
+                <FloatField
+                  id="checkout-phone"
+                  label="ტელეფონის ნომერი"
+                  name="phone"
+                  type="tel"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  required
+                  invalid={Boolean(fieldErrors.phone)}
+                  hint={fieldHint("phone")}
+                />
 
-                <div className="checkout-field">
-                  <label htmlFor="checkout-city">ქალაქი / რეგიონი</label>
-                  <select
-                    id="checkout-city"
-                    name="city"
+                <div className="checkout-city-block">
+                  <CityPicker
                     value={formData.city}
-                    onChange={handleChange}
-                    aria-invalid={Boolean(fieldErrors.city)}
-                  >
-                    {SHIPPING_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    invalid={Boolean(fieldErrors.city)}
+                    onChange={(city) => {
+                      clearFeedback();
+                      setFormData((prev) => ({ ...prev, city }));
+                    }}
+                  />
                   {fieldHint("city")}
                 </div>
 
                 {needsCustomCity && (
-                  <div className="checkout-field">
-                    <label htmlFor="checkout-customCity">
-                      მიუთითეთ რეგიონი / ქალაქი
-                    </label>
-                    <input
-                      id="checkout-customCity"
-                      type="text"
-                      name="customCity"
-                      value={formData.customCity}
-                      onChange={handleChange}
-                      required
-                      placeholder="მაგ: გორი, ფოთი, თელავი..."
-                      aria-invalid={Boolean(fieldErrors.customCity)}
-                    />
-                    {fieldHint("customCity")}
-                  </div>
-                )}
-
-                <div className="checkout-field checkout-field--wide">
-                  <label htmlFor="checkout-address">ზუსტი მისამართი</label>
-                  <input
-                    id="checkout-address"
-                    type="text"
-                    name="address"
-                    value={formData.address}
+                  <FloatField
+                    id="checkout-customCity"
+                    label="მიუთითეთ რეგიონი / ქალაქი"
+                    name="customCity"
+                    value={formData.customCity}
                     onChange={handleChange}
                     required
-                    placeholder="მაგ: რუსთაველის გამზირი 12"
-                    aria-invalid={Boolean(fieldErrors.address)}
+                    invalid={Boolean(fieldErrors.customCity)}
+                    hint={fieldHint("customCity")}
                   />
-                  {fieldHint("address")}
-                </div>
+                )}
+
+                <FloatField
+                  id="checkout-address"
+                  label="ზუსტი მისამართი"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  required
+                  invalid={Boolean(fieldErrors.address)}
+                  hint={fieldHint("address")}
+                />
               </div>
 
               <fieldset className="pay-methods checkout-pay">

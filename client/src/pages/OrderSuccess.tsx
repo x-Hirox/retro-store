@@ -396,7 +396,7 @@ export default function OrderSuccess() {
               }}
             >
               <Link
-                to="/profile"
+                to="/profile?tab=orders"
                 style={{
                   backgroundColor: "transparent",
                   color: "var(--text-h)",

@@ -56,9 +56,13 @@ export default function ProductDetail() {
   const [qty, setQty] = useState(1);
   const [colorName, setColorName] = useState("");
   const [sticky, setSticky] = useState(false);
+  const [buyPinned, setBuyPinned] = useState(false);
+  const [buyPinBox, setBuyPinBox] = useState({ width: 0, left: 0, height: 0 });
   const [bundleOn, setBundleOn] = useState(true);
   const [tab, setTab] = useState<ShopTab>("similar");
   const ctaRef = useRef<HTMLDivElement>(null);
+  const buySlotRef = useRef<HTMLDivElement>(null);
+  const buyCardRef = useRef<HTMLAsideElement>(null);
 
   useEffect(() => {
     if (!slugId) {
@@ -77,6 +81,7 @@ export default function ProductDetail() {
     setQty(1);
     setColorName("");
     setSticky(false);
+    setBuyPinned(false);
     setBundleOn(true);
     setTab("similar");
     getProductById(slugId)
@@ -144,6 +149,42 @@ export default function ProductDetail() {
     return () => io.disconnect();
   }, [product?._id, product?.stock]);
 
+  /* html/#root use overflow-x:clip, which breaks CSS position:sticky.
+     Pin the buy card with fixed geometry on desktop so it stays like Zoommer. */
+  useEffect(() => {
+    const slot = buySlotRef.current;
+    if (!slot || !product) return;
+
+    const topGap = 88;
+    const sync = () => {
+      if (window.matchMedia("(max-width: 800px)").matches) {
+        setBuyPinned(false);
+        return;
+      }
+      const rect = slot.getBoundingClientRect();
+      const cardH = buyCardRef.current?.offsetHeight || rect.height;
+      const layoutBottom =
+        slot.parentElement?.getBoundingClientRect().bottom ??
+        Number.POSITIVE_INFINITY;
+      const maxTop = layoutBottom - cardH - 12;
+      const shouldPin = rect.top < topGap && maxTop > topGap;
+      setBuyPinBox({
+        width: Math.round(rect.width),
+        left: Math.round(rect.left),
+        height: Math.round(cardH),
+      });
+      setBuyPinned(shouldPin);
+    };
+
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [product?._id, product?.stock, colorName, qty]);
+
   const copy = useMemo(
     () => splitProductCopy(product?.description || ""),
     [product?.description],
@@ -172,7 +213,11 @@ export default function ProductDetail() {
   const groups = useMemo(() => specGroups(facts), [facts]);
 
   if (loading) {
-    return <div className="pd-status">{t("loading")}</div>;
+    return (
+      <div className="pd-page" aria-busy="true">
+        <div className="pd-status">იტვირთება...</div>
+      </div>
+    );
   }
 
   if (error || !product) {
@@ -211,7 +256,11 @@ export default function ProductDetail() {
       ? bundleTogether(sale.final, bundleSale.final)
       : { separate: sale.final, together: sale.final, extraPct: 0 };
   const bundleTotal = bundleDeal.together;
-  const bundleWas = bundleOn && bundleSale ? bundleDeal.separate : 0;
+  /* Honest strikethrough: item sale originals only — never a fake stack % */
+  const bundleWas =
+    bundleOn && bundleSale
+      ? sale.original + bundleSale.original
+      : sale.original;
   const path = productPath(product);
   const description = productSeoDescription(product, sale.final);
   const keywords = productKeywords(product);
@@ -282,122 +331,144 @@ export default function ProductDetail() {
           ) : null}
         </div>
 
-        <aside className="pd-buy">
-          <div className="pd-price">
-            <strong>{formatGel(sale.final)}</strong>
-            {sale.discount > 0 && (
+        <div
+          className="pd-buy-slot"
+          ref={buySlotRef}
+          style={
+            buyPinned
+              ? { minHeight: buyPinBox.height || undefined }
+              : undefined
+          }
+        >
+          <aside
+            className={`pd-buy${buyPinned ? " is-pinned" : ""}`}
+            ref={buyCardRef}
+            style={
+              buyPinned
+                ? {
+                    width: buyPinBox.width,
+                    left: buyPinBox.left,
+                    top: 88,
+                  }
+                : undefined
+            }
+          >
+            <div className="pd-price">
+              <strong>{formatGel(sale.final)}</strong>
+              {sale.discount > 0 && (
+                <>
+                  <s>{formatGel(sale.original)}</s>
+                  <em>-{sale.discount}%</em>
+                </>
+              )}
+            </div>
+            {anyLeft && stock > 0 ? (
+              <p className="pd-ok">შემოწმებული და მუშა</p>
+            ) : (
+              <p className="pd-out">ამოიწურა</p>
+            )}
+
+            <div className="pd-trust">
+              <span>{stock > 0 ? "მარაგშია" : "ამოიწურა"}</span>
+              <span>თბილისი</span>
+            </div>
+
+            {colors.length > 0 && (
+              <div className="pd-colors">
+                <p>
+                  ფერი: <strong>{selected?.name}</strong>
+                  {selected ? ` · ${colorStock(selected)} ცალი` : ""}
+                </p>
+                <div className="pd-dots" role="listbox" aria-label="ფერი">
+                  {colors.map((item) => {
+                    const left = colorStock(item);
+                    return (
+                      <button
+                        key={item.name}
+                        type="button"
+                        role="option"
+                        aria-selected={item.name === selected?.name}
+                        className={`pd-dot${item.name === selected?.name ? " is-on" : ""}${left <= 0 ? " is-sold" : ""}`}
+                        style={{ background: item.hex }}
+                        title={`${item.name} · ${left <= 0 ? "ამოიწურა" : `${left} ცალი`}`}
+                        onClick={() => {
+                          setColorName(item.name);
+                          setPhoto(0);
+                          setQty(1);
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {stock <= 0 ? (
               <>
-                <s>{formatGel(sale.original)}</s>
-                <em>-{sale.discount}%</em>
+                <button type="button" className="pd-sold" disabled>
+                  {anyLeft && selected
+                    ? `${selected.name} ამოიწურა — აირჩიე სხვა ფერი`
+                    : t("sold")}
+                </button>
+                <a className="pd-notify" href={notifyHref}>
+                  შემატყობინე
+                </a>
+              </>
+            ) : (
+              <>
+                <div className="pd-stepper">
+                  <button
+                    type="button"
+                    onClick={() => setQty((n) => Math.max(1, n - 1))}
+                  >
+                    −
+                  </button>
+                  <span>{qty}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQty((n) => Math.min(maxQty, n + 1))}
+                  >
+                    +
+                  </button>
+                </div>
+                <div className="pd-cta" ref={ctaRef}>
+                  <button
+                    type="button"
+                    className="pd-buy-now"
+                    onClick={() => add(true)}
+                  >
+                    ყიდვა
+                  </button>
+                  <button
+                    type="button"
+                    className="pd-add-cart"
+                    onClick={() => add(false)}
+                  >
+                    დამატება
+                  </button>
+                </div>
+                {inCart > 0 && (
+                  <p className="pd-incart">
+                    {t("inCart")}: {inCart} {t("pieces")}
+                    {selected ? ` · ${selected.name}` : ""}
+                  </p>
+                )}
+                {stock <= 3 && (
+                  <p className="pd-low">
+                    {t("left")} {stock}
+                    {selected ? ` · ${selected.name}` : ""}
+                  </p>
+                )}
               </>
             )}
-          </div>
-          {anyLeft && stock > 0 ? (
-            <p className="pd-ok">შემოწმებული და მუშა</p>
-          ) : (
-            <p className="pd-out">ამოიწურა</p>
-          )}
 
-          <div className="pd-trust">
-            <span>{stock > 0 ? "მარაგშია" : "ამოიწურა"}</span>
-            <span>თბილისი</span>
-          </div>
-
-          {colors.length > 0 && (
-            <div className="pd-colors">
-              <p>
-                ფერი: <strong>{selected?.name}</strong>
-                {selected ? ` · ${colorStock(selected)} ცალი` : ""}
-              </p>
-              <div className="pd-dots" role="listbox" aria-label="ფერი">
-                {colors.map((item) => {
-                  const left = colorStock(item);
-                  return (
-                    <button
-                      key={item.name}
-                      type="button"
-                      role="option"
-                      aria-selected={item.name === selected?.name}
-                      className={`pd-dot${item.name === selected?.name ? " is-on" : ""}${left <= 0 ? " is-sold" : ""}`}
-                      style={{ background: item.hex }}
-                      title={`${item.name} · ${left <= 0 ? "ამოიწურა" : `${left} ცალი`}`}
-                      onClick={() => {
-                        setColorName(item.name);
-                        setPhoto(0);
-                        setQty(1);
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {stock <= 0 ? (
-            <>
-              <button type="button" className="pd-sold" disabled>
-                {anyLeft && selected
-                  ? `${selected.name} ამოიწურა — აირჩიე სხვა ფერი`
-                  : t("sold")}
-              </button>
-              <a className="pd-notify" href={notifyHref}>
-                შემატყობინე
-              </a>
-            </>
-          ) : (
-            <>
-              <div className="pd-stepper">
-                <button
-                  type="button"
-                  onClick={() => setQty((n) => Math.max(1, n - 1))}
-                >
-                  −
-                </button>
-                <span>{qty}</span>
-                <button
-                  type="button"
-                  onClick={() => setQty((n) => Math.min(maxQty, n + 1))}
-                >
-                  +
-                </button>
-              </div>
-              <div className="pd-cta" ref={ctaRef}>
-                <button
-                  type="button"
-                  className="pd-buy-now"
-                  onClick={() => add(true)}
-                >
-                  ყიდვა
-                </button>
-                <button
-                  type="button"
-                  className="pd-add-cart"
-                  onClick={() => add(false)}
-                >
-                  დამატება
-                </button>
-              </div>
-              {inCart > 0 && (
-                <p className="pd-incart">
-                  {t("inCart")}: {inCart} {t("pieces")}
-                  {selected ? ` · ${selected.name}` : ""}
-                </p>
-              )}
-              {stock <= 3 && (
-                <p className="pd-low">
-                  {t("left")} {stock}
-                  {selected ? ` · ${selected.name}` : ""}
-                </p>
-              )}
-            </>
-          )}
-
-          <PaymentMarks />
-          <p className="cart-ship-note">
-            მიწოდება: თბილისი 10 ₾ (შემდეგი სამუშაო დღე, 15:00-მდე) · სხვა ზონები
-            15 ₾. გარანტია ამ ეტაპზე არ არის.
-          </p>
-        </aside>
+            <PaymentMarks />
+            <p className="cart-ship-note">
+              მიწოდება: თბილისი 10 ₾ (შემდეგი სამუშაო დღე, 15:00-მდე) · სხვა
+              ზონები 15 ₾. გარანტია ამ ეტაპზე არ არის.
+            </p>
+          </aside>
+        </div>
       </div>
 
       {bundleMate && bundleSale && (
@@ -415,13 +486,21 @@ export default function ProductDetail() {
           </div>
           <div className="pd-together-row">
             <article>
-              <img src={photos[0] || product.imageUrl} alt={productImageAlt(product)} />
+              <img
+                src={photos[0] || product.imageUrl}
+                alt={productImageAlt(product)}
+              />
               <div>
                 <h3>{product.title}</h3>
-                <strong>{formatGel(sale.final)}</strong>
+                <p className="pd-together-price">
+                  <strong>{formatGel(sale.final)}</strong>
+                  {sale.discount > 0 ? <s>{formatGel(sale.original)}</s> : null}
+                </p>
               </div>
             </article>
-            <span className="pd-plus">+</span>
+            <span className="pd-plus" aria-hidden="true">
+              +
+            </span>
             <article className={!bundleOn ? "is-off" : ""}>
               <img
                 src={bundleMate.imageUrl || ""}
@@ -429,16 +508,24 @@ export default function ProductDetail() {
               />
               <div>
                 <h3>{bundleMate.title}</h3>
-                <strong>{formatGel(bundleSale.final)}</strong>
-                {bundleSale.discount > 0 && <s>{formatGel(bundleSale.original)}</s>}
+                <p className="pd-together-price">
+                  <strong>{formatGel(bundleSale.final)}</strong>
+                  {bundleSale.discount > 0 ? (
+                    <s>{formatGel(bundleSale.original)}</s>
+                  ) : null}
+                </p>
               </div>
             </article>
             <div className="pd-together-sum">
               <span>ჯამი ({bundleOn ? 2 : 1})</span>
               <strong>{formatGel(bundleTotal)}</strong>
-              {bundleOn && bundleWas > bundleTotal && <s>{formatGel(bundleWas)}</s>}
+              {bundleOn && bundleWas > bundleTotal ? (
+                <s>{formatGel(bundleWas)}</s>
+              ) : null}
               {bundleOn && bundleDeal.extraPct > 0 && bundleWas > bundleTotal ? (
-                <em className="pd-together-off">ნაკრები −{bundleDeal.extraPct}%</em>
+                <em className="pd-together-off">
+                  ნაკრები −{bundleDeal.extraPct}%
+                </em>
               ) : null}
               {stock > 0 && (
                 <button

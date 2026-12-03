@@ -117,7 +117,7 @@ export default function BestSellersSlider({
             marginTop: "24px",
           }}
         >
-          {t("loading")}
+          იტვირთება...
         </div>
       ) : regularProducts.length === 0 ? (
         <div

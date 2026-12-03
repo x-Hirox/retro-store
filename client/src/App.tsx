@@ -108,7 +108,8 @@ export default function App() {
           margin: 0,
           padding: 0,
           boxSizing: "border-box",
-          overflowX: "hidden",
+          /* overflow-x:hidden here breaks position:sticky/fixed chrome ancestry;
+             clip horizontal bleed on #root/html instead */
           transition: "background-color 0.2s ease, color 0.2s ease",
         }}
       >

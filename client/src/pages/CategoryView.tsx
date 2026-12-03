@@ -595,8 +595,8 @@ export default function CategoryView() {
           </p>
 
           {loading ? (
-            <p style={{ textAlign: "center", padding: 24 }}>
-              იტვირთება რეტრო სამყარო... ✨
+            <p style={{ textAlign: "center", padding: 24, color: "var(--text)" }}>
+              იტვირთება...
             </p>
           ) : filteredProducts.length === 0 ? (
             <div

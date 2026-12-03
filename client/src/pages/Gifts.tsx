@@ -63,7 +63,7 @@ export default function Gifts() {
       </div>
       <p style={{ textAlign: "center", marginBottom: 28 }}>{t("giftsLead")}</p>
       {loading ? (
-        <p style={{ textAlign: "center" }}>{t("loading")}</p>
+        <p style={{ textAlign: "center" }}>იტვირთება...</p>
       ) : gifts.length === 0 ? (
         <p style={{ textAlign: "center" }}>{t("noProducts")}</p>
       ) : (
