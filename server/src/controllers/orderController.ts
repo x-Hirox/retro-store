@@ -28,6 +28,7 @@ import {
   availableStock,
   decrementOrderStock,
   restoreOrderStock,
+  shouldRestoreOrderStock,
 } from "../utils/orderStock.js";
 import { notifyNewOrderTelegram } from "../utils/telegramNotify.js";
 
@@ -601,7 +602,11 @@ export const updateOrderStatus = async (
       STOCK_HOLDING_STATUSES.includes(status as OrderStatus);
 
     if (becomingCancelled) {
-      await restoreOrderStock(order);
+      // Flag can be missing/false on legacy or after a confirm that held stock
+      // without persisting stockDecremented — still restore when history/pay says held.
+      if (shouldRestoreOrderStock(order, prev)) {
+        await restoreOrderStock(order, { force: true });
+      }
       order.cancelledAt = new Date();
     }
 
@@ -710,7 +715,9 @@ export const cancelMyOrder = async (
       return;
     }
 
-    await restoreOrderStock(order);
+    if (shouldRestoreOrderStock(order, order.status)) {
+      await restoreOrderStock(order, { force: true });
+    }
     order.status = "Cancelled";
     order.cancelledAt = new Date();
     order.statusHistory = [

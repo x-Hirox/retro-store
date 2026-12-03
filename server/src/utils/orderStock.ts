@@ -1,9 +1,15 @@
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
+import { STOCK_HOLDING_STATUSES } from "./orderStatus.js";
 
 type OrderLike = {
   stockDecremented?: boolean;
+  paymentStatus?: string;
+  statusHistory?: { status?: string; note?: string }[];
   orderItems: { product: unknown; quantity: number; color?: string }[];
+  /** Mongoose raw doc — used to detect legacy orders missing stockDecremented. */
+  _doc?: { stockDecremented?: boolean };
+  markModified?: (path: string) => void;
 };
 
 type ProductDoc = {
@@ -11,6 +17,58 @@ type ProductDoc = {
   colors?: { name?: string; stock?: number }[];
   save: () => Promise<unknown>;
 };
+
+/** Accept ObjectId, string, or populated `{ _id }`. */
+function asProductId(productId: unknown): unknown {
+  if (productId == null || productId === "") return null;
+  if (typeof productId === "object") {
+    const obj = productId as { _id?: unknown; id?: unknown };
+    if (obj._id != null && obj._id !== "") return obj._id;
+    if (obj.id != null && obj.id !== "") return obj.id;
+  }
+  return productId;
+}
+
+/**
+ * Whether cancel should put stock back.
+ * Prefer the stockDecremented flag; if missing/false after a real hold
+ * (COD confirm, paid, or legacy create-time decrement), still restore.
+ */
+export function shouldRestoreOrderStock(
+  order: OrderLike,
+  prevStatus: string,
+): boolean {
+  if (order.stockDecremented === true) return true;
+
+  const missingInDb =
+    order._doc != null
+      ? !Object.prototype.hasOwnProperty.call(order._doc, "stockDecremented")
+      : order.stockDecremented == null;
+
+  // Pre-flag orders decremented stock at create. PendingConfirmation never held stock.
+  if (missingInDb) {
+    return prevStatus !== "PendingConfirmation";
+  }
+
+  // Explicit false: unconfirmed COD reject — no hold yet.
+  if (prevStatus === "PendingConfirmation") return false;
+
+  const hist = order.statusHistory || [];
+  if (hist.some((h) => /მარაგი ჩამოიჭრა/.test(String(h.note || "")))) {
+    return true;
+  }
+  if (order.paymentStatus === "paid") return true;
+
+  const sawCodWait = hist.some((h) => h.status === "PendingConfirmation");
+  if (
+    sawCodWait &&
+    (STOCK_HOLDING_STATUSES as readonly string[]).includes(prevStatus)
+  ) {
+    return true;
+  }
+
+  return false;
+}
 
 /**
  * Clamp stock ≥ 0 and keep top-level stock in sync with color stocks.
@@ -55,7 +113,8 @@ export async function changeStock(
   color?: string,
   opts?: { force?: boolean },
 ) {
-  if (productId == null || productId === "") {
+  const id = asProductId(productId);
+  if (id == null || id === "") {
     return null;
   }
 
@@ -73,7 +132,7 @@ export async function changeStock(
           })
         : mongoose.trusted({ $elemMatch: { name: colorName } });
     const updated = await Product.findOneAndUpdate(
-      { _id: productId, colors: colorMatch },
+      { _id: id, colors: colorMatch },
       { $inc: { stock: qty, "colors.$.stock": qty } },
       { new: true },
     );
@@ -82,8 +141,8 @@ export async function changeStock(
 
   const filter =
     qty < 0 && !force
-      ? { _id: productId, stock: mongoose.trusted({ $gte: abs }) }
-      : { _id: productId };
+      ? { _id: id, stock: mongoose.trusted({ $gte: abs }) }
+      : { _id: id };
   const updated = await Product.findOneAndUpdate(
     filter,
     { $inc: { stock: qty } },
@@ -113,7 +172,7 @@ export async function decrementOrderStock(order: OrderLike, opts?: { force?: boo
   if (order.stockDecremented) return { ok: true as const, already: true };
   for (const item of order.orderItems) {
     const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
-    if (!qty || item.product == null) {
+    if (!qty || asProductId(item.product) == null) {
       return { ok: false as const, productId: String(item.product ?? "") };
     }
     const updated = await changeStock(
@@ -127,19 +186,28 @@ export async function decrementOrderStock(order: OrderLike, opts?: { force?: boo
     }
   }
   order.stockDecremented = true;
+  order.markModified?.("stockDecremented");
   return { ok: true as const, already: false };
 }
 
-/** Restore stock only when it was previously decremented. */
-export async function restoreOrderStock(order: OrderLike) {
-  if (!order.stockDecremented) return false;
+/**
+ * Restore stock when it was previously decremented.
+ * Pass `{ force: true }` when shouldRestoreOrderStock inferred a hold
+ * but stockDecremented is missing/false (legacy or flag loss).
+ */
+export async function restoreOrderStock(
+  order: OrderLike,
+  opts?: { force?: boolean },
+) {
+  if (!order.stockDecremented && !opts?.force) return false;
   for (const item of order.orderItems) {
     const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
-    if (!qty || item.product == null) continue;
+    if (!qty || asProductId(item.product) == null) continue;
     await changeStock(item.product, qty, item.color || "", {
       force: true,
     });
   }
   order.stockDecremented = false;
+  order.markModified?.("stockDecremented");
   return true;
 }
