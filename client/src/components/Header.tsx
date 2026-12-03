@@ -592,26 +592,9 @@ export default function Header({
                     to={href}
                     aria-expanded={cat.sub.length > 0 ? isOpen : undefined}
                     aria-haspopup={cat.sub.length > 0 ? "menu" : undefined}
-                    onClick={(event) => {
-                      if (!cat.sub.length) {
-                        closeBrandFlyout();
-                        return;
-                      }
-                      if (isCoarsePointer()) {
-                        if (!isOpen) {
-                          event.preventDefault();
-                          openBrandFlyout(cat.name);
-                          return;
-                        }
-                        closeBrandFlyout();
-                        return;
-                      }
-                      if (isOpen) {
-                        event.preventDefault();
-                        closeBrandFlyout();
-                        blurNavFocus();
-                        return;
-                      }
+                    onClick={() => {
+                      // Always navigate on parent brand click. Hover (desktop)
+                      // still opens the platform flyout; do not swallow the link.
                       closeBrandFlyout();
                       requestAnimationFrame(blurNavFocus);
                     }}

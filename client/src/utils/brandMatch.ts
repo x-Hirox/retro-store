@@ -66,11 +66,22 @@ export function brandKey(platform?: string) {
 }
 
 function brandFromPlatformName(name: string) {
-  const n = name.toLowerCase();
+  const n = name.toLowerCase().trim();
+  if (!n) return "";
+  // Prefer the longest matching alias so short keys like "nes" do not steal
+  // "Sega Genesis" / "genesis" from Sega via substring includes().
+  let bestBrand = "";
+  let bestLen = 0;
   for (const [brand, keys] of Object.entries(ALIASES)) {
-    if (keys.some((k) => n === k || n.includes(k))) return brand;
+    for (const k of keys) {
+      if (!(n === k || n.includes(k))) continue;
+      if (k.length > bestLen) {
+        bestLen = k.length;
+        bestBrand = brand;
+      }
+    }
   }
-  return "";
+  return bestBrand;
 }
 
 export function matchesBrand(
@@ -86,11 +97,11 @@ export function matchesBrand(
   const brand = brandKey(platform);
   if (!brand || brand === "all") return true;
   const cat = brandKey(product.category);
-  if (cat && cat === brand) return true;
+  if (cat && (cat === brand || brandFromPlatformName(cat) === brand)) return true;
   if (productPlatforms(product).some((name) => brandFromPlatformName(name) === brand)) {
     return true;
   }
   const keys = ALIASES[brand];
   if (!keys || !cat) return false;
-  return keys.some((k) => cat === k);
+  return keys.some((k) => cat === k || cat.includes(k));
 }
