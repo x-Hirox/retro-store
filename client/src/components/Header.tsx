@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useLang } from "../i18n/LanguageContext";
 import { useAuthModal } from "../context/AuthModalContext";
 import { getPlatformCards } from "../services/contentService";
 import { getProducts } from "../services/productService";
 import { groupPlatformNav } from "../utils/platformCatalog";
+import CartPopover from "./CartPopover";
 
 interface HeaderProps {
   categoriesData: Array<{
@@ -68,14 +69,36 @@ export default function Header({
   onLogout,
 }: HeaderProps) {
   const { t, lang, setLang } = useLang();
-  const { openCartDrawer } = useCart();
+  const { openCartDrawer, popoverPulse } = useCart();
   const authModal = useAuthModal();
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [openNav, setOpenNav] = useState<string | null>(null);
+  const [cartHover, setCartHover] = useState(false);
+  const [cartPinned, setCartPinned] = useState(false);
+  const cartCloseTimer = useRef<number | null>(null);
+  const [navScrolled, setNavScrolled] = useState(false);
   const [navCats, setNavCats] = useState(() =>
     groupPlatformNav([], categoriesData),
   );
+
+  const cartPopoverOpen = cartHover || cartPinned;
+
+  const clearCartCloseTimer = () => {
+    if (cartCloseTimer.current != null) {
+      window.clearTimeout(cartCloseTimer.current);
+      cartCloseTimer.current = null;
+    }
+  };
+
+  const scheduleCartClose = () => {
+    clearCartCloseTimer();
+    cartCloseTimer.current = window.setTimeout(() => {
+      setCartHover(false);
+      cartCloseTimer.current = null;
+    }, 140);
+  };
 
   useEffect(() => {
     getPlatformCards()
@@ -86,19 +109,44 @@ export default function Header({
 
   useEffect(() => {
     setOpenNav(null);
+    setCartHover(false);
+    setCartPinned(false);
     blurNavFocus();
   }, [location.pathname]);
 
   useEffect(() => {
+    if (!popoverPulse) return;
+    if (isCoarsePointer()) return;
+    clearCartCloseTimer();
+    setCartPinned(true);
+    setCartHover(true);
+  }, [popoverPulse]);
+
+  useEffect(() => {
+    const onScroll = () => setNavScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
-      if (!(target instanceof Element) || target.closest(".dropdown-parent")) return;
-      setOpenNav(null);
-      blurNavFocus();
+      if (!(target instanceof Element)) return;
+      if (!target.closest(".dropdown-parent")) {
+        setOpenNav(null);
+        blurNavFocus();
+      }
+      if (!target.closest(".cart-control")) {
+        setCartHover(false);
+        setCartPinned(false);
+      }
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpenNav(null);
+      setCartHover(false);
+      setCartPinned(false);
       blurNavFocus();
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -106,6 +154,7 @@ export default function Header({
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKey);
+      clearCartCloseTimer();
     };
   }, []);
   const [isDark, setIsDark] = useState(() => {
@@ -131,6 +180,21 @@ export default function Header({
     }
   };
 
+  const handleCartClick = () => {
+    if (isCoarsePointer()) {
+      openCartDrawer();
+      return;
+    }
+    if (cartPopoverOpen) {
+      setCartPinned(false);
+      setCartHover(false);
+      navigate("/cart");
+      return;
+    }
+    setCartPinned(true);
+    setCartHover(true);
+  };
+
   if (location.pathname.startsWith("/admin")) return null;
 
   return (
@@ -139,193 +203,228 @@ export default function Header({
         <span className="top-banner-text">{t("topBanner")}</span>
       </div>
 
-      <div className="nav-container">
-        <Link to="/" className="site-logo" aria-label="RetroBit">
-          <img src="/retrobit.png" alt="RetroBit" />
-        </Link>
-
-        <div className="search-box-wrapper">
-          <form onSubmit={handleSearchSubmit} className="search-form">
-            <input
-              id="site-search"
-              name="q"
-              type="search"
-              autoComplete="off"
-              placeholder={t("search")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <button type="submit" aria-label={t("search")}>
-              🔍
-            </button>
-          </form>
-        </div>
-
-        <div className="nav-links-wrapper">
-          <Link to="/play" className="neon-btn play-link">
-            <span aria-hidden>🎮</span>
-            <span className="btn-label">{t("games")}</span>
+      <div
+        className={`site-header-sticky${navScrolled ? " is-scrolled" : ""}`}
+      >
+        <div className="nav-container">
+          <Link to="/" className="site-logo" aria-label="RetroBit">
+            <img src="/retrobit.png" alt="RetroBit" />
           </Link>
 
-          <button
-            type="button"
-            onClick={() => setIsDark((prev) => !prev)}
-            className="neon-btn icon-btn"
-            title={isDark ? t("lightMode") : t("darkMode")}
-          >
-            {isDark ? "☀️" : "🌙"}
-            <span className="btn-label">
-              {isDark ? t("lightMode") : t("darkMode")}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="neon-btn icon-btn"
-            title={t("cart")}
-            onClick={openCartDrawer}
-          >
-            🛒
-            <span key={totalItems} className="cart-count">
-              {totalItems}
-            </span>
-          </button>
-
-          {token ? (
-            <>
-              <Link to="/profile" className="neon-btn icon-btn" title={t("profile")}>
-                👤
-                <span className="btn-label">{t("profile")}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={onLogout}
-                className="neon-btn icon-btn auth-logout"
-                title={t("logout")}
-              >
-                🚪
-                <span className="btn-label">{t("logout")}</span>
+          <div className="search-box-wrapper">
+            <form onSubmit={handleSearchSubmit} className="search-form">
+              <input
+                id="site-search"
+                name="q"
+                type="search"
+                autoComplete="off"
+                placeholder={t("search")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <button type="submit" aria-label={t("search")}>
+                🔍
               </button>
-            </>
-          ) : (
+            </form>
+          </div>
+
+          <div className="nav-links-wrapper">
+            <Link to="/play" className="neon-btn play-link">
+              <span aria-hidden>🎮</span>
+              <span className="btn-label">{t("games")}</span>
+            </Link>
+
             <button
               type="button"
-              className="neon-btn icon-btn auth-login"
-              title={t("login")}
-              onClick={() => authModal.show("login")}
+              onClick={() => setIsDark((prev) => !prev)}
+              className="neon-btn icon-btn"
+              title={isDark ? t("lightMode") : t("darkMode")}
             >
-              🔑
-              <span className="btn-label">{t("login")}</span>
+              {isDark ? "☀️" : "🌙"}
+              <span className="btn-label">
+                {isDark ? t("lightMode") : t("darkMode")}
+              </span>
             </button>
-          )}
 
-          <div className="lang-switch" role="group" aria-label="Language">
-            <span className="lang-flag" aria-hidden>
-              {lang === "ka" ? <GeorgiaFlag /> : <UsFlag />}
-            </span>
-            <div className="lang-codes">
+            <div
+              className={`cart-control${cartPopoverOpen ? " is-open" : ""}`}
+              onMouseEnter={() => {
+                if (isCoarsePointer()) return;
+                clearCartCloseTimer();
+                setCartHover(true);
+              }}
+              onMouseLeave={() => {
+                if (isCoarsePointer()) return;
+                if (cartPinned) return;
+                scheduleCartClose();
+              }}
+            >
               <button
                 type="button"
-                className={lang === "ka" ? "on" : ""}
-                onClick={() => setLang("ka")}
+                className="neon-btn icon-btn cart-trigger"
+                title={t("cart")}
+                aria-expanded={cartPopoverOpen}
+                aria-haspopup="dialog"
+                onClick={handleCartClick}
+                onFocus={() => {
+                  if (isCoarsePointer()) return;
+                  clearCartCloseTimer();
+                  setCartHover(true);
+                }}
               >
-                GEO
+                <span className="cart-trigger-icon" aria-hidden>
+                  🛒
+                </span>
+                <span className="btn-label cart-trigger-label">{t("cart")}</span>
+                <span key={totalItems} className="cart-count">
+                  {totalItems}
+                </span>
               </button>
+              <CartPopover
+                open={cartPopoverOpen && !isCoarsePointer()}
+                onClose={() => {
+                  setCartHover(false);
+                  setCartPinned(false);
+                }}
+              />
+            </div>
+
+            {token ? (
+              <>
+                <Link to="/profile" className="neon-btn icon-btn" title={t("profile")}>
+                  👤
+                  <span className="btn-label">{t("profile")}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="neon-btn icon-btn auth-logout"
+                  title={t("logout")}
+                >
+                  🚪
+                  <span className="btn-label">{t("logout")}</span>
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
-                className={lang === "en" ? "on" : ""}
-                onClick={() => setLang("en")}
+                className="neon-btn icon-btn auth-login"
+                title={t("login")}
+                onClick={() => authModal.show("login")}
               >
-                ENG
+                🔑
+                <span className="btn-label">{t("login")}</span>
               </button>
+            )}
+
+            <div className="lang-switch" role="group" aria-label="Language">
+              <span className="lang-flag" aria-hidden>
+                {lang === "ka" ? <GeorgiaFlag /> : <UsFlag />}
+              </span>
+              <div className="lang-codes">
+                <button
+                  type="button"
+                  className={lang === "ka" ? "on" : ""}
+                  onClick={() => setLang("ka")}
+                >
+                  GEO
+                </button>
+                <button
+                  type="button"
+                  className={lang === "en" ? "on" : ""}
+                  onClick={() => setLang("en")}
+                >
+                  ENG
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <nav className="main-nav-bar">
-        {navCats.map((cat, index) => {
-          const isOpen = openNav === cat.name;
-          return (
-          <div
-            key={index}
-            className={`dropdown-parent${isOpen ? " is-open" : ""}`}
-            onMouseLeave={() => {
-              if (isCoarsePointer()) return;
-              setOpenNav((current) => (current === cat.name ? null : current));
-              blurNavFocus();
-            }}
-          >
-            <Link
-              to={
-                cat.name === "All"
-                  ? "/"
-                  : `/category/${encodeURIComponent(cat.name)}`
-              }
-              aria-expanded={cat.sub.length > 0 ? isOpen : undefined}
-              aria-haspopup={cat.sub.length > 0 ? "menu" : undefined}
-              onClick={(event) => {
-                if (!cat.sub.length) {
-                  setOpenNav(null);
-                  return;
+        <nav className="main-nav-bar">
+          {navCats.map((cat, index) => {
+            const isOpen = openNav === cat.name;
+            return (
+            <div
+              key={index}
+              className={`dropdown-parent${isOpen ? " is-open" : ""}`}
+              onMouseLeave={() => {
+                if (isCoarsePointer()) return;
+                setOpenNav((current) => (current === cat.name ? null : current));
+                blurNavFocus();
+              }}
+            >
+              <Link
+                to={
+                  cat.name === "All"
+                    ? "/"
+                    : `/category/${encodeURIComponent(cat.name)}`
                 }
-                if (isCoarsePointer()) {
-                  if (!isOpen) {
+                aria-expanded={cat.sub.length > 0 ? isOpen : undefined}
+                aria-haspopup={cat.sub.length > 0 ? "menu" : undefined}
+                onClick={(event) => {
+                  if (!cat.sub.length) {
+                    setOpenNav(null);
+                    return;
+                  }
+                  if (isCoarsePointer()) {
+                    if (!isOpen) {
+                      event.preventDefault();
+                      setOpenNav(cat.name);
+                      return;
+                    }
+                    setOpenNav(null);
+                    return;
+                  }
+                  if (isOpen) {
                     event.preventDefault();
-                    setOpenNav(cat.name);
+                    setOpenNav(null);
+                    blurNavFocus();
                     return;
                   }
                   setOpenNav(null);
-                  return;
-                }
-                if (isOpen) {
-                  event.preventDefault();
-                  setOpenNav(null);
-                  blurNavFocus();
-                  return;
-                }
-                setOpenNav(null);
-                requestAnimationFrame(blurNavFocus);
-              }}
-              onFocus={(event) => {
-                if (
-                  cat.sub.length &&
-                  event.currentTarget.matches(":focus-visible")
-                ) {
-                  setOpenNav(cat.name);
-                }
-              }}
-            >
-              {cat.name} {cat.sub.length > 0 && "▾"}
-            </Link>
-            {cat.sub.length > 0 && (
-              <div className="dropdown-content">
-                {cat.sub.map((subItem) => (
-                  <Link
-                    key={subItem.slug}
-                    to={`/category/${encodeURIComponent(cat.name)}/${encodeURIComponent(subItem.slug)}`}
-                    onClick={() => {
-                      setOpenNav(null);
-                      requestAnimationFrame(blurNavFocus);
-                    }}
-                  >
-                    {subItem.name}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-          );
-        })}
-        <Link to="/category/games">{t("catGames")}</Link>
-        <Link to="/category/accessories">{t("catAcc")}</Link>
-        <Link to="/gifts" className="gifts-nav-link">
-          {t("gifts")}
-        </Link>
-        <Link to="/sell" className="sell-nav-link">
-          {t("sellNav")}
-        </Link>
-      </nav>
+                  requestAnimationFrame(blurNavFocus);
+                }}
+                onFocus={(event) => {
+                  if (
+                    cat.sub.length &&
+                    event.currentTarget.matches(":focus-visible")
+                  ) {
+                    setOpenNav(cat.name);
+                  }
+                }}
+              >
+                {cat.name} {cat.sub.length > 0 && "▾"}
+              </Link>
+              {cat.sub.length > 0 && (
+                <div className="dropdown-content">
+                  {cat.sub.map((subItem) => (
+                    <Link
+                      key={subItem.slug}
+                      to={`/category/${encodeURIComponent(cat.name)}/${encodeURIComponent(subItem.slug)}`}
+                      onClick={() => {
+                        setOpenNav(null);
+                        requestAnimationFrame(blurNavFocus);
+                      }}
+                    >
+                      {subItem.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            );
+          })}
+          <Link to="/category/games">{t("catGames")}</Link>
+          <Link to="/category/accessories">{t("catAcc")}</Link>
+          <Link to="/gifts" className="gifts-nav-link">
+            {t("gifts")}
+          </Link>
+          <Link to="/sell" className="sell-nav-link">
+            {t("sellNav")}
+          </Link>
+        </nav>
+      </div>
     </header>
   );
 }

@@ -4,12 +4,14 @@ import { cartTotals, formatGel, getSalePrice } from "../utils/pricing";
 import SeoHead from "../components/SeoHead";
 import { productImageAlt } from "../utils/imageAlt";
 import { cartLineKey } from "../utils/productColors";
+import { SHIPPING_NOTE_SHORT_KA } from "../utils/shipping";
 
 export default function Cart() {
   const { cart, removeFromCart, clearCart, updateQuantity } = useCart();
   const navigate = useNavigate();
 
   const money = cartTotals(cart);
+  const itemCount = cart.reduce((n, item) => n + item.quantity, 0);
 
   if (cart.length === 0) {
     return (
@@ -29,81 +31,126 @@ export default function Cart() {
   }
 
   return (
-    <div className="cart-page">
+    <div className="cart-page cart-page--zoom">
       <SeoHead
         title="კალათა"
         description="შენი RetroBit კალათა."
         path="/cart"
         noindex
       />
-      <h1>სავაჭრო კალათა</h1>
-      <ul className="cart-page-list">
-        {cart.map((item) => {
-          const sale = getSalePrice(item);
-          return (
-            <li key={cartLineKey(item)} className="cart-page-item">
-              <img src={item.imageUrl || ""} alt={productImageAlt(item)} />
-              <div>
-                <h3>{item.title}</h3>
-                {item.selectedColor && (
-                  <p className="cart-color">{item.selectedColor}</p>
-                )}
-                <p>
-                  {formatGel(sale.final)} × {item.quantity}
-                </p>
-                <div className="pd-stepper compact">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateQuantity(cartLineKey(item), item.quantity - 1)
-                    }
-                  >
-                    −
-                  </button>
-                  <span>{item.quantity}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateQuantity(cartLineKey(item), item.quantity + 1)
-                    }
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-              <strong>{formatGel(sale.final * item.quantity)}</strong>
-              <button
-                type="button"
-                className="cart-remove"
-                onClick={() => removeFromCart(cartLineKey(item))}
-              >
-                წაშლა
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="cart-page-foot">
-        <h2>
-          სულ: <span>{formatGel(money.total)}</span>
-        </h2>
-        {money.extraOff > 0 ? (
-          <p className="pd-together-off">
-            ნაკრები −{money.extraPct}% ({formatGel(money.subtotal)} → {formatGel(money.total)})
+
+      <div className="cart-page-layout">
+        <section className="cart-page-main" aria-label="კალათის პროდუქტები">
+          <div className="cart-page-heading">
+            <h1>
+              შენს კალათაში {itemCount} ნივთია
+            </h1>
+            <button
+              type="button"
+              className="cart-page-clear"
+              onClick={clearCart}
+            >
+              გასუფთავება
+            </button>
+          </div>
+
+          <ul className="cart-page-list">
+            {cart.map((item) => {
+              const sale = getSalePrice(item);
+              const key = cartLineKey(item);
+              return (
+                <li key={key} className="cart-page-item">
+                  <img src={item.imageUrl || ""} alt={productImageAlt(item)} />
+                  <div className="cart-page-item-meta">
+                    <h3>{item.title}</h3>
+                    {item.selectedColor ? (
+                      <p className="cart-color">{item.selectedColor}</p>
+                    ) : null}
+                    <div className="cart-page-item-prices">
+                      <strong>{formatGel(sale.final)}</strong>
+                      {sale.discount > 0 && sale.original > sale.final ? (
+                        <span className="cart-page-was">
+                          {formatGel(sale.original)}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="cart-page-item-controls">
+                    <div className="pd-stepper compact cart-page-stepper">
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(key, item.quantity - 1)}
+                      >
+                        −
+                      </button>
+                      <span>{item.quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(key, item.quantity + 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="cart-remove"
+                      onClick={() => removeFromCart(key)}
+                      aria-label="წაშლა"
+                    >
+                      წაშლა
+                    </button>
+                  </div>
+                  <strong className="cart-page-line-total">
+                    {formatGel(sale.final * item.quantity)}
+                  </strong>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <aside className="cart-page-summary" aria-label="შეკვეთის შეჯამება">
+          <h2>შეკვეთა</h2>
+          <ul className="cart-summary-lines">
+            {cart.map((item) => {
+              const sale = getSalePrice(item);
+              return (
+                <li key={cartLineKey(item)}>
+                  <span>
+                    {item.title}
+                    {item.selectedColor ? ` — ${item.selectedColor}` : ""}
+                    {item.quantity > 1 ? ` ×${item.quantity}` : ""}
+                  </span>
+                  <strong>{formatGel(sale.final * item.quantity)}</strong>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="cart-summary-row">
+            <span>თანხა</span>
+            <span>{formatGel(money.total)}</span>
+          </div>
+          {money.extraOff > 0 ? (
+            <p className="pd-together-off">
+              ნაკრები −{money.extraPct}% ({formatGel(money.subtotal)} →{" "}
+              {formatGel(money.total)})
+            </p>
+          ) : null}
+          <div className="cart-summary-row cart-summary-total">
+            <span>გადასახდელი თანხა</span>
+            <strong>{formatGel(money.total)}</strong>
+          </div>
+          <p className="cart-ship-note">
+            თბილისი 10 ₾ · სხვა ზონები 15 ₾. {SHIPPING_NOTE_SHORT_KA}
           </p>
-        ) : null}
-        <p className="cart-ship-note">
-          თბილისი 10 ₾ · შემოგარენი/რეგიონები/მაღალმთიანი 15 ₾ — ვადები
-          checkout-ზე.
-        </p>
-        <div className="pd-cta">
-          <button type="button" className="pd-ghost" onClick={clearCart}>
-            კალათის გასუფთავება
+          <button
+            type="button"
+            className="cart-next-btn"
+            onClick={() => navigate("/checkout", { state: { fromCart: true } })}
+          >
+            შემდეგი
           </button>
-          <button type="button" className="pd-buy-now" onClick={() => navigate("/checkout")}>
-            შეკვეთის გაფორმება
-          </button>
-        </div>
+        </aside>
       </div>
     </div>
   );

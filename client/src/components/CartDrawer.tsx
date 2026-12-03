@@ -112,15 +112,17 @@ export default function CartDrawer() {
           {addons.length > 0 && (
             <section className="cart-upsell">
               <h3>დაამატე აქსესუარი ან თამაში</h3>
-              <div className="cart-upsell-row">
+              <div className="cart-upsell-list">
                 {addons.map((item) => {
                   const sale = getSalePrice(item);
                   const inCart = cart.some((c) => c._id === item._id);
                   return (
                     <article key={item._id} className="cart-upsell-card">
                       <img src={item.imageUrl || ""} alt={item.title} />
-                      <p>{item.title}</p>
-                      <strong>{formatGel(sale.final)}</strong>
+                      <div className="cart-upsell-meta">
+                        <p>{item.title}</p>
+                        <strong>{formatGel(sale.final)}</strong>
+                      </div>
                       <button
                         type="button"
                         disabled={inCart}

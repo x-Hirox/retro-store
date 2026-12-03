@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import API from "../services/api";
 import { authService } from "../services/authService";
@@ -31,11 +31,16 @@ type FieldErrors = {
 export default function Checkout() {
   const { cart, clearCart } = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromCart = Boolean(
+    (location.state as { fromCart?: boolean } | null)?.fromCart,
+  );
 
   const [submitting, setSubmitting] = useState(false);
   const [acceptedReturns, setAcceptedReturns] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
+  const [slideIn, setSlideIn] = useState(!fromCart);
   const [formData, setFormData] = useState({
     fullName: "",
     address: "",
@@ -55,6 +60,17 @@ export default function Checkout() {
   const totalAmount = money.total + shippingFee;
   const cityOption = shippingOptionForValue(formData.city);
   const needsCustomCity = Boolean(cityOption?.needsCustomCity);
+
+  useEffect(() => {
+    if (!fromCart) {
+      setSlideIn(true);
+      return;
+    }
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setSlideIn(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [fromCart]);
 
   useEffect(() => {
     if (cart.length === 0) return;
@@ -233,396 +249,227 @@ export default function Checkout() {
 
   const fieldHint = (key: keyof FieldErrors) =>
     fieldErrors[key] ? (
-      <p
-        role="alert"
-        style={{
-          color: "#dc2626",
-          fontSize: "0.85rem",
-          margin: "4px 0 0",
-        }}
-      >
+      <p className="checkout-field-error" role="alert">
         {fieldErrors[key]}
       </p>
     ) : null;
 
-  const inputStyle: React.CSSProperties = {
-    width: "100%",
-    padding: "8px 10px",
-    borderRadius: "8px",
-    border: "1px solid var(--border)",
-    backgroundColor: "var(--code-bg)",
-    color: "var(--text-h)",
-    boxSizing: "border-box",
-    fontSize: "1rem",
-  };
-
-  const labelStyle: React.CSSProperties = {
-    display: "block",
-    color: "var(--text)",
-    marginBottom: "3px",
-    fontSize: "0.92rem",
-  };
-
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "var(--bg)",
-        color: "var(--text)",
-        padding: "16px 16px 28px",
-        transition: "background-color 0.3s ease, color 0.3s ease",
-      }}
-    >
+    <div className="checkout-page">
+      <SeoHead
+        title="შეკვეთა"
+        description="გააფორმე RetroBit შეკვეთა."
+        path="/checkout"
+        noindex
+      />
       <div
-        style={{
-          maxWidth: "1040px",
-          margin: "0 auto",
-          backgroundColor: "var(--bg)",
-          color: "var(--text)",
-          border: "1px solid var(--border)",
-          borderRadius: "12px",
-          padding: "14px 16px 14px",
-          boxShadow: "var(--shadow)",
-        }}
+        className={`checkout-slide${slideIn ? " is-in" : ""}${fromCart ? " from-cart" : ""}`}
       >
-        <SeoHead
-          title="შეკვეთა"
-          description="გააფორმე RetroBit შეკვეთა."
-          path="/checkout"
-          noindex
-        />
-        <h1
-          style={{
-            color: "var(--text-h)",
-            margin: "0 0 12px",
-            fontSize: "clamp(1.5rem, 2.5vw, 1.875rem)",
-            lineHeight: 1.25,
-          }}
-        >
-          შეკვეთის გაფორმება
-        </h1>
-
-        <div className="details-grid" style={{ alignItems: "flex-start", gap: 14 }}>
-          <form
-            onSubmit={handleOrderSubmit}
-            noValidate
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "10px",
-              flex: 1,
-              width: "100%",
-            }}
-          >
-            <div>
-              <label style={labelStyle}>სახელი და გვარი</label>
-              <input
-                type="text"
-                name="fullName"
-                value={formData.fullName}
-                onChange={handleChange}
-                required
-                aria-invalid={Boolean(fieldErrors.fullName)}
-                style={inputStyle}
-              />
-              {fieldHint("fullName")}
-            </div>
-
-            <div>
-              <label style={labelStyle}>ქალაქი / რეგიონი</label>
-              <select
-                name="city"
-                value={formData.city}
-                onChange={handleChange}
-                aria-invalid={Boolean(fieldErrors.city)}
-                style={{ ...inputStyle, cursor: "pointer", outline: "none" }}
-              >
-                {SHIPPING_OPTIONS.map((opt) => (
-                  <option
-                    key={opt.value}
-                    value={opt.value}
-                    style={{
-                      backgroundColor: "var(--bg)",
-                      color: "var(--text-h)",
-                    }}
-                  >
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              {fieldHint("city")}
-            </div>
-
-            {needsCustomCity && (
-              <div>
-                <label style={labelStyle}>მიუთითეთ რეგიონი / ქალაქი</label>
-                <input
-                  type="text"
-                  name="customCity"
-                  value={formData.customCity}
-                  onChange={handleChange}
-                  required
-                  placeholder="მაგ: გორი, ფოთი, თელავი..."
-                  aria-invalid={Boolean(fieldErrors.customCity)}
-                  style={inputStyle}
-                />
-                {fieldHint("customCity")}
-              </div>
-            )}
-
-            <div>
-              <label style={labelStyle}>ზუსტი მისამართი</label>
-              <input
-                type="text"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                required
-                placeholder="მაგ: რუსთაველის გამზირი 12"
-                aria-invalid={Boolean(fieldErrors.address)}
-                style={inputStyle}
-              />
-              {fieldHint("address")}
-            </div>
-
-            <div>
-              <label style={labelStyle}>ტელეფონის ნომერი</label>
-              <input
-                type="tel"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                required
-                placeholder="+995 599 XX XX XX"
-                aria-invalid={Boolean(fieldErrors.phone)}
-                style={inputStyle}
-              />
-              {fieldHint("phone")}
-            </div>
-
-            <fieldset className="pay-methods" style={{ padding: 10, gap: 6 }}>
-              <legend>გადახდა</legend>
-              {(
-                [
-                  ["card", "ონლაინ — ბარათი / Apple Pay / Google Pay"],
-                  ["cash", "კურიერთან გადახდა"],
-                ] as const
-              ).map(([value, label]) => (
-                <label
-                  key={value}
-                  className={formData.paymentMethod === value ? "on" : ""}
-                  style={{ padding: "6px 8px" }}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value={value}
-                    checked={formData.paymentMethod === value}
-                    onChange={handleChange}
-                  />
-                  {label}
-                </label>
-              ))}
-              <PaymentMarks />
-              <div
-                className="cart-ship-note"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 4,
-                  marginTop: 4,
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>მიტანის საფასური ({shippingInfo.label}):</span>
-                  <strong>{formatGel(shippingFee)}</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>სულ ჯამი:</span>
-                  <strong style={{ color: "var(--accent)" }}>
-                    {formatGel(totalAmount)}
-                  </strong>
-                </div>
-              </div>
-              <p className="cart-ship-note" style={{ margin: "4px 0 0" }}>
-                {formData.paymentMethod === "cash"
-                  ? "კურიერთან გადახდა — შეკვეთა „დასადასტურებელია“; მარაგი ჩამოიჭრება ადმინის დადასტურებისას."
-                  : "შეკვეთის შემდეგ გადახდის გვერდზე დააჭერ «ბანკით გადახდა» — მარაგი ჩამოიჭრება გადახდის დადასტურებისას."}
-              </p>
-            </fieldset>
-
-            <label
-              className="cart-ship-note"
-              style={{
-                display: "flex",
-                gap: 8,
-                alignItems: "flex-start",
-                opacity: 0.85,
-                fontSize: 13,
-                margin: 0,
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={acceptedReturns}
-                onChange={(e) => {
-                  clearFeedback();
-                  setAcceptedReturns(e.target.checked);
-                }}
-                required
-                style={{ marginTop: 2 }}
-              />
-              <span>
-                ვეთანხმები{" "}
-                <a href="/returns" target="_blank" rel="noreferrer">
-                  დაბრუნების წესებს
-                </a>
-                .
-              </span>
-            </label>
-            {fieldHint("returns")}
-
-            {formError ? (
-              <p
-                role="alert"
-                style={{
-                  margin: 0,
-                  padding: "8px 10px",
-                  borderRadius: 8,
-                  border: "1px solid #fecaca",
-                  background: "#fef2f2",
-                  color: "#b91c1c",
-                  fontSize: "0.92rem",
-                }}
-              >
-                {formError}
-              </p>
-            ) : null}
-
+        <div className="checkout-panel">
+          <div className="checkout-panel-head">
             <button
-              type="submit"
-              disabled={submitting}
-              className="pd-buy-now"
-              aria-busy={submitting}
-              style={{
-                width: "100%",
-                marginTop: 2,
-                opacity: submitting ? 0.75 : 1,
-                cursor: submitting ? "wait" : "pointer",
-              }}
+              type="button"
+              className="checkout-back"
+              onClick={() => navigate("/cart")}
             >
-              {submitting ? "იგზავნება..." : "შეკვეთის დადასტურება"}
+              ← კალათა
             </button>
-          </form>
+            <h1>მიმღები და მისამართი</h1>
+          </div>
 
-          <div
-            style={{
-              backgroundColor: "var(--code-bg)",
-              padding: "14px",
-              borderRadius: "12px",
-              border: "1px solid var(--border)",
-              flex: 1,
-              width: "100%",
-              boxSizing: "border-box",
-            }}
-          >
-            <h3
-              style={{
-                color: "var(--text-h)",
-                margin: "0 0 10px",
-                fontSize: "1.05rem",
-              }}
+          <div className="checkout-grid">
+            <form
+              onSubmit={handleOrderSubmit}
+              noValidate
+              className="checkout-form"
             >
-              თქვენი კალათა
-            </h3>
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "8px",
-                maxHeight: "200px",
-                overflowY: "auto",
-                marginBottom: "12px",
-              }}
-            >
-              {cart.map((item) => (
-                <div
-                  key={`${item._id}-${item.selectedColor || ""}`}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    gap: 8,
-                    fontSize: "0.95rem",
-                    color: "var(--text)",
-                  }}
-                >
-                  <span>
-                    {item.title}
-                    {item.selectedColor ? ` — ${item.selectedColor}` : ""}{" "}
-                    (x{item.quantity})
-                  </span>
-                  <span style={{ fontWeight: "bold", color: "var(--text-h)" }}>
-                    {formatGel(getSalePrice(item).final * item.quantity)}
-                  </span>
+              <div className="checkout-fields">
+                <div className="checkout-field">
+                  <label htmlFor="checkout-fullName">სახელი და გვარი</label>
+                  <input
+                    id="checkout-fullName"
+                    type="text"
+                    name="fullName"
+                    value={formData.fullName}
+                    onChange={handleChange}
+                    required
+                    aria-invalid={Boolean(fieldErrors.fullName)}
+                  />
+                  {fieldHint("fullName")}
                 </div>
-              ))}
-            </div>
-            <hr
-              style={{
-                border: "0",
-                borderTop: "1px solid var(--border)",
-                margin: "0 0 10px",
-              }}
-            />
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 6,
-                fontSize: "0.98rem",
-                color: "var(--text-h)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                }}
+
+                <div className="checkout-field">
+                  <label htmlFor="checkout-phone">ტელეფონის ნომერი</label>
+                  <input
+                    id="checkout-phone"
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    required
+                    placeholder="+995 599 XX XX XX"
+                    aria-invalid={Boolean(fieldErrors.phone)}
+                  />
+                  {fieldHint("phone")}
+                </div>
+
+                <div className="checkout-field">
+                  <label htmlFor="checkout-city">ქალაქი / რეგიონი</label>
+                  <select
+                    id="checkout-city"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(fieldErrors.city)}
+                  >
+                    {SHIPPING_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldHint("city")}
+                </div>
+
+                {needsCustomCity && (
+                  <div className="checkout-field">
+                    <label htmlFor="checkout-customCity">
+                      მიუთითეთ რეგიონი / ქალაქი
+                    </label>
+                    <input
+                      id="checkout-customCity"
+                      type="text"
+                      name="customCity"
+                      value={formData.customCity}
+                      onChange={handleChange}
+                      required
+                      placeholder="მაგ: გორი, ფოთი, თელავი..."
+                      aria-invalid={Boolean(fieldErrors.customCity)}
+                    />
+                    {fieldHint("customCity")}
+                  </div>
+                )}
+
+                <div className="checkout-field checkout-field--wide">
+                  <label htmlFor="checkout-address">ზუსტი მისამართი</label>
+                  <input
+                    id="checkout-address"
+                    type="text"
+                    name="address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    required
+                    placeholder="მაგ: რუსთაველის გამზირი 12"
+                    aria-invalid={Boolean(fieldErrors.address)}
+                  />
+                  {fieldHint("address")}
+                </div>
+              </div>
+
+              <fieldset className="pay-methods checkout-pay">
+                <legend>გადახდა</legend>
+                {(
+                  [
+                    ["card", "ონლაინ — ბარათი / Apple Pay / Google Pay"],
+                    ["cash", "კურიერთან გადახდა"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <label
+                    key={value}
+                    className={formData.paymentMethod === value ? "on" : ""}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value={value}
+                      checked={formData.paymentMethod === value}
+                      onChange={handleChange}
+                    />
+                    {label}
+                  </label>
+                ))}
+                <PaymentMarks />
+                <p className="cart-ship-note checkout-pay-note">
+                  {formData.paymentMethod === "cash"
+                    ? "კურიერთან გადახდა — შეკვეთა „დასადასტურებელია“; მარაგი ჩამოიჭრება ადმინის დადასტურებისას."
+                    : "შეკვეთის შემდეგ გადახდის გვერდზე დააჭერ «ბანკით გადახდა» — მარაგი ჩამოიჭრება გადახდის დადასტურებისას."}
+                </p>
+              </fieldset>
+
+              <label className="checkout-returns">
+                <input
+                  type="checkbox"
+                  checked={acceptedReturns}
+                  onChange={(e) => {
+                    clearFeedback();
+                    setAcceptedReturns(e.target.checked);
+                  }}
+                  required
+                />
+                <span>
+                  ვეთანხმები{" "}
+                  <a href="/returns" target="_blank" rel="noreferrer">
+                    დაბრუნების წესებს
+                  </a>
+                  .
+                </span>
+              </label>
+              {fieldHint("returns")}
+
+              {formError ? (
+                <p className="checkout-form-error" role="alert">
+                  {formError}
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="pd-buy-now checkout-submit"
+                aria-busy={submitting}
               >
-                <span>პროდუქტები:</span>
+                {submitting ? "იგზავნება..." : "შეკვეთის დადასტურება"}
+              </button>
+            </form>
+
+            <aside className="checkout-summary" aria-label="ჯამი">
+              <h2>შეკვეთა</h2>
+              <ul className="cart-summary-lines">
+                {cart.map((item) => (
+                  <li key={`${item._id}-${item.selectedColor || ""}`}>
+                    <span>
+                      {item.title}
+                      {item.selectedColor ? ` — ${item.selectedColor}` : ""}{" "}
+                      (x{item.quantity})
+                    </span>
+                    <strong>
+                      {formatGel(getSalePrice(item).final * item.quantity)}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+              <div className="cart-summary-row">
+                <span>პროდუქტები</span>
                 <span>{formatGel(money.total)}</span>
               </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                }}
-              >
-                <span>მიტანის საფასური:</span>
+              <div className="cart-summary-row">
+                <span>მიტანა ({shippingInfo.label})</span>
                 <span>{formatGel(shippingFee)}</span>
               </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  fontSize: "1.1rem",
-                  fontWeight: "bold",
-                }}
-              >
-                <span>სულ ჯამი:</span>
-                <span style={{ color: "var(--accent)" }}>
-                  {formatGel(totalAmount)}
-                </span>
+              <div className="cart-summary-row cart-summary-total">
+                <span>სულ ჯამი</span>
+                <strong>{formatGel(totalAmount)}</strong>
               </div>
-            </div>
-            {money.extraOff > 0 ? (
-              <p className="pd-together-off" style={{ marginTop: 8 }}>
-                ნაკრები −{money.extraPct}% · ცალ-ცალკე {formatGel(money.subtotal)}
+              {money.extraOff > 0 ? (
+                <p className="pd-together-off">
+                  ნაკრები −{money.extraPct}% · ცალ-ცალკე{" "}
+                  {formatGel(money.subtotal)}
+                </p>
+              ) : null}
+              <p className="cart-ship-note">
+                {shippingInfo.label}: {shippingInfo.eta}. {SHIPPING_NOTE_SHORT_KA}
               </p>
-            ) : null}
-            <p className="cart-ship-note" style={{ marginTop: 8 }}>
-              {shippingInfo.label}: {shippingInfo.eta}. {SHIPPING_NOTE_SHORT_KA}
-            </p>
+            </aside>
           </div>
         </div>
       </div>

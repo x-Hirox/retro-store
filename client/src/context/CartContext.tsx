@@ -24,6 +24,7 @@ interface CartContextType {
   drawerOpen: boolean;
   openCartDrawer: () => void;
   closeCartDrawer: () => void;
+  popoverPulse: number;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -32,8 +33,16 @@ function lineCap(product: IProduct) {
   return Math.max(0, product.stock ?? 0);
 }
 
+function prefersCartPopover() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches
+  );
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [popoverPulse, setPopoverPulse] = useState(0);
   const [cart, setCart] = useState<CartItem[]>(() => {
     const savedCart = localStorage.getItem("cart");
     return savedCart ? JSON.parse(savedCart) : [];
@@ -86,7 +95,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
         category: product.category,
       });
     }
-    if (opts?.drawer !== false) setDrawerOpen(true);
+    if (opts?.drawer === false) return;
+    if (prefersCartPopover()) {
+      setDrawerOpen(false);
+      setPopoverPulse((n) => n + 1);
+    } else {
+      setDrawerOpen(true);
+    }
   }, []);
 
   const updateQuantity = useCallback((lineKey: string, quantity: number) => {
@@ -128,6 +143,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       drawerOpen,
       openCartDrawer,
       closeCartDrawer,
+      popoverPulse,
     }),
     [
       cart,
@@ -138,6 +154,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       drawerOpen,
       openCartDrawer,
       closeCartDrawer,
+      popoverPulse,
     ],
   );
 
