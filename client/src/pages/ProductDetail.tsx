@@ -362,14 +362,12 @@ export default function ProductDetail() {
                 </>
               )}
             </div>
-            {anyLeft && stock > 0 ? (
-              <p className="pd-ok">შემოწმებული და მუშა</p>
-            ) : (
-              <p className="pd-out">ამოიწურა</p>
-            )}
+            {!(anyLeft && stock > 0) && <p className="pd-out">ამოიწურა</p>}
 
             <div className="pd-trust">
-              <span>{stock > 0 ? "მარაგშია" : "ამოიწურა"}</span>
+              <span className={stock > 0 ? "is-in" : "is-out"}>
+                {stock > 0 ? "მარაგშია" : "ამოიწურა"}
+              </span>
               <span>თბილისი</span>
             </div>
 

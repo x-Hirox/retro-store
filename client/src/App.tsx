@@ -26,6 +26,7 @@ import Sell from "./pages/Sell";
 import Gifts from "./pages/Gifts";
 import Returns from "./pages/Returns";
 import AnalyticsRouteTracker from "./components/AnalyticsRouteTracker";
+import ScrollToTop from "./components/ScrollToTop";
 import InstallPrompt from "./pwa/InstallPrompt";
 
 const categoriesData = [
@@ -98,6 +99,7 @@ export default function App() {
 
   return (
     <Router>
+      <ScrollToTop />
       <AnalyticsRouteTracker />
       <AuthModalProvider>
       <div
