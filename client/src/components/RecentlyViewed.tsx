@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { IProduct } from "../types";
-import { getRecentlyViewed } from "../utils/recentlyViewed";
+import { getRecentlyViewedProducts } from "../utils/recentlyViewed";
 import ProductCard from "./ProductCard";
 
 export default function RecentlyViewed() {
@@ -10,7 +10,17 @@ export default function RecentlyViewed() {
   const [items, setItems] = useState<IProduct[]>([]);
 
   useEffect(() => {
-    setItems(getRecentlyViewed());
+    let alive = true;
+    getRecentlyViewedProducts()
+      .then((list) => {
+        if (alive) setItems(list);
+      })
+      .catch(() => {
+        if (alive) setItems([]);
+      });
+    return () => {
+      alive = false;
+    };
   }, [location.pathname]);
 
   if (!items.length) return null;

@@ -353,9 +353,9 @@ export default function ProductDetail() {
                 : undefined
             }
           >
-            <div className="pd-price">
+            <div className={`pd-price${sale.onSale ? " is-sale" : ""}`}>
               <strong>{formatGel(sale.final)}</strong>
-              {sale.discount > 0 && (
+              {sale.onSale && (
                 <>
                   <s>{formatGel(sale.original)}</s>
                   <em>-{sale.discount}%</em>
@@ -500,9 +500,9 @@ export default function ProductDetail() {
               />
               <div>
                 <h3>{product.title}</h3>
-                <p className="pd-together-price">
+                <p className={`pd-together-price${sale.onSale ? " is-sale" : ""}`}>
                   <strong>{formatGel(sale.final)}</strong>
-                  {sale.discount > 0 ? <s>{formatGel(sale.original)}</s> : null}
+                  {sale.onSale ? <s>{formatGel(sale.original)}</s> : null}
                 </p>
               </div>
             </article>
@@ -516,11 +516,9 @@ export default function ProductDetail() {
               />
               <div>
                 <h3>{bundleMate.title}</h3>
-                <p className="pd-together-price">
+                <p className={`pd-together-price${bundleSale.onSale ? " is-sale" : ""}`}>
                   <strong>{formatGel(bundleSale.final)}</strong>
-                  {bundleSale.discount > 0 ? (
-                    <s>{formatGel(bundleSale.original)}</s>
-                  ) : null}
+                  {bundleSale.onSale ? <s>{formatGel(bundleSale.original)}</s> : null}
                 </p>
               </div>
             </article>

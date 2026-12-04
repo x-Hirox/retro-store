@@ -5,7 +5,7 @@ import { productPath } from "../seo/productUrl";
 import { formatGel, getSalePrice, saleRange } from "../utils/pricing";
 import HoloCard from "./HoloCard";
 import { productImageAlt } from "../utils/imageAlt";
-import { colorStock, totalStock } from "../utils/productColors";
+import { colorStock, productPhotos, totalStock } from "../utils/productColors";
 import { useCart } from "../context/CartContext";
 import { optimizedImage } from "../utils/optimizedImage";
 
@@ -47,18 +47,20 @@ function AddToCartBtn({ product, left }: { product: IProduct; left: number }) {
 
 /** Zoommer order: photo → badge → price → title → add */
 function ProductCard({ product }: { product: IProduct }) {
-  const { original, final, discount } = getSalePrice(product);
+  const { original, final, discount, onSale } = getSalePrice(product);
   const range = saleRange(product);
   const left = totalStock(product);
   const sold = left <= 0;
   const low = !sold && left <= 3;
   const fromPrice = range.min !== range.max;
-  const thumb = product.imageUrl ? optimizedImage(product.imageUrl, 480) : "";
+  // Same photo order as PDP: default color → imageUrl → gallery (never stale collage-only).
+  const primary = productPhotos(product)[0] || product.imageUrl || "";
+  const thumb = primary ? optimizedImage(primary, 480) : "";
 
   const body = (
     <>
       <div className="card-photo">
-        {sold && <span className="sold-badge">SOLD</span>}
+        {sold && <span className="sold-badge">Sold Out</span>}
         {low && <span className="left-badge">დარჩა {left}</span>}
         {thumb ? (
           <img
@@ -75,17 +77,17 @@ function ProductCard({ product }: { product: IProduct }) {
             🕹️
           </span>
         )}
-        {discount > 0 && !sold && (
+        {onSale && !sold && !fromPrice && (
           <span className="card-sale">-{discount}%</span>
         )}
       </div>
 
       <div className="card-meta">
-        <div className="card-price">
+        <div className={`card-price${onSale && !fromPrice ? " is-sale" : ""}`}>
           <span className="card-price-now">
             {fromPrice ? `${formatGel(range.min)}-დან` : formatGel(final)}
           </span>
-          {discount > 0 && !fromPrice && (
+          {onSale && !fromPrice && (
             <span className="card-price-was">{formatGel(original)}</span>
           )}
         </div>

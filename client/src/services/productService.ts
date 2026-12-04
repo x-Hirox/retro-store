@@ -2,8 +2,25 @@ import API from "./api";
 import type { IProduct } from "../types";
 import { matchProduct } from "../seo/productUrl";
 
-/** Bump when catalog shape/tags change outside admin (stale sessionStorage otherwise keeps old tags). */
-const PRODUCT_STORE = "rb-products-v4";
+/** Bump when catalog images/tags change outside admin (stale sessionStorage otherwise keeps old URLs). */
+const PRODUCT_STORE = "rb-products-v5";
+
+function clearLegacyProductStores() {
+  try {
+    const doomed: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith("rb-products-") && key !== PRODUCT_STORE) {
+        doomed.push(key);
+      }
+    }
+    for (const key of doomed) sessionStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+clearLegacyProductStores();
 
 function readProductStore(): IProduct[] | null {
   try {
@@ -39,6 +56,7 @@ export function invalidateProducts() {
   } catch {
     /* ignore */
   }
+  clearLegacyProductStores();
 }
 
 export const getProducts = async (): Promise<IProduct[]> => {

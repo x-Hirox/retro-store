@@ -94,7 +94,7 @@ export default function BestSellersSlider({
             color: "var(--text-h)",
             fontWeight: "900",
             letterSpacing: "0.8px",
-            fontFamily: "'Noto Serif Georgian', serif",
+            fontFamily: "var(--font)",
           }}
         >
           {searchQuery

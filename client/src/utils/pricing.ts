@@ -13,13 +13,16 @@ export function gelLari(n: number) {
 }
 
 export function getSalePrice(product: IProduct) {
-  const discount = Number(product.discount) || 0;
+  const rawDiscount = Math.max(0, Number(product.discount) || 0);
   const original = Number(product.price) || 0;
-  const final = discount > 0 ? original * (1 - discount / 100) : original;
+  const final =
+    rawDiscount > 0 ? gelLari(original * (1 - rawDiscount / 100)) : gelLari(original);
+  const onSale = rawDiscount > 0 && original > final;
   return {
-    original,
-    final: gelLari(final),
-    discount,
+    original: gelLari(original),
+    final,
+    discount: onSale ? rawDiscount : 0,
+    onSale,
   };
 }
 

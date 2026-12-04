@@ -1,39 +1,55 @@
-@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Press+Start+2P&family=Noto+Sans+Georgian:wght@400;600;700;900&family=Noto+Serif+Georgian:wght@400;700;900&display=swap");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/400.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/500.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/600.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/700.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/800.css");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Georgian:wght@400;500;600;700;800;900&family=Orbitron:wght@600;700;900&family=Press+Start+2P&display=swap");
 
 :root {
-  /* 🟢 Light Mode (ღია თემა - სუფთა, მკაფიო და წაკითხვადი) */
-  --text: #4a4552;
-  --text-h: #08060d;
-  /* Zoommer seamless white — page/card/photo share this */
+  /* Light primary theme */
+  --text: #4b5563;
+  --text-h: #111827;
+  --text-secondary: #4b5563;
+  --price: #111827;
+  --price-sale: #ea580c;
+  --price-old: #64748b;
   --bg: #ffffff;
-  --border: #e2e0e5;
-  --code-bg: #ecebf0;
-  --accent: #9328e6;
-  --accent-bg: rgba(147, 40, 230, 0.1);
-  --accent-border: rgba(147, 40, 230, 0.4);
-  --social-bg: rgba(230, 228, 235, 0.6);
+  --border: #e5e7eb;
+  --code-bg: #f3f4f6;
+  --accent: #6d28d9;
+  --accent-2: #7c3aed;
+  --accent-bg: rgba(109, 40, 217, 0.1);
+  --accent-border: rgba(109, 40, 217, 0.4);
+  --sale-bg: #ef4444;
+  --sale-fg: #ffffff;
+  --sold-bg: #6b7280;
+  --sold-fg: #ffffff;
+  --sold-bg-soft: #e5e7eb;
+  --sold-fg-soft: #374151;
+  --social-bg: rgba(229, 231, 235, 0.7);
   --shadow:
     rgba(0, 0, 0, 0.08) 0 10px 15px -3px, rgba(0, 0, 0, 0.04) 0 4px 6px -2px;
 
-  /* 🟢 Cyberpunk Anime Neon Color Palette */
+  /* Legacy neon tokens (arcade / FX only) */
   --neon-pink: #ff007f;
   --neon-cyan: #00f3ff;
   --neon-yellow: #ffe600;
-  --neon-purple: #8000d9;
-  /* Soft CRT phosphor (yellow-green) — neon lighting accents */
+  --neon-purple: #6d28d9;
   --neon-phosphor: #c8e65a;
   --neon-phosphor-hi: #eef9b8;
   --neon-phosphor-deep: #6f8f22;
   --neon-phosphor-glow: #b4dc48;
 
-  --sans: "Noto Sans Georgian", system-ui, sans-serif;
-  --heading: "Noto Serif Georgian", "Noto Sans Georgian", serif;
-  --display: "Noto Serif Georgian", "Noto Sans Georgian", serif;
-  --nav-font: "Orbitron", "Noto Sans Georgian", sans-serif;
-  --btn-font: "Noto Sans Georgian", system-ui, sans-serif;
-  --arcade: "Orbitron", "Noto Sans Georgian", sans-serif;
-  --pixel: "Press Start 2P", "Noto Sans Georgian", monospace;
-  --mono: ui-monospace, "Noto Sans Georgian", monospace;
+  /* One family sitewide — FiraGO → Noto Sans Georgian → Inter */
+  --font: "FiraGO", "Noto Sans Georgian", Inter, sans-serif;
+  --sans: var(--font);
+  --heading: var(--font);
+  --display: var(--font);
+  --nav-font: var(--font);
+  --btn-font: var(--font);
+  --arcade: "Orbitron", var(--font);
+  --pixel: "Press Start 2P", var(--font);
+  --mono: ui-monospace, var(--font);
 
   /* Typography + layout tokens (100% browser zoom) */
   --fs-body: 15px;
@@ -61,24 +77,35 @@
   }
 }
 
-/* 🟢 Dark Mode (მუქი თემა - ნეონური Cyberpunk აურა) */
+/* Dark theme (switchable) */
 body.dark {
-  --text: #a3a8b8;
-  --text-h: #ffffff;
+  --text: #cbd5e1;
+  --text-h: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --price: #ffffff;
+  --price-sale: #f97316;
+  --price-old: #94a3b8;
   --bg: #0a0a12;
   --border: #262833;
   --code-bg: #14161f;
-  --accent: #d066ff;
-  --accent-bg: rgba(208, 102, 255, 0.15);
-  --accent-border: rgba(208, 102, 255, 0.5);
+  --accent: #a855f7;
+  --accent-2: #c084fc;
+  --accent-bg: rgba(168, 85, 247, 0.15);
+  --accent-border: rgba(168, 85, 247, 0.5);
+  --sale-bg: #f97316;
+  --sale-fg: #ffffff;
+  --sold-bg: #4b5563;
+  --sold-fg: #f8fafc;
+  --sold-bg-soft: #1f2937;
+  --sold-fg-soft: #e5e7eb;
   --social-bg: rgba(38, 40, 51, 0.5);
   --shadow:
-    rgba(0, 0, 0, 0.6) 0 10px 20px -3px, rgba(0, 240, 255, 0.05) 0 0 15px;
+    rgba(0, 0, 0, 0.6) 0 10px 20px -3px, rgba(168, 85, 247, 0.08) 0 0 15px;
 
   --neon-pink: #ff007f;
   --neon-cyan: #00f3ff;
   --neon-yellow: #ffe600;
-  --neon-purple: #9d00ff;
+  --neon-purple: #a855f7;
   --neon-phosphor: #c8e65a;
   --neon-phosphor-hi: #eef9b8;
   --neon-phosphor-deep: #6f8f22;
@@ -108,9 +135,24 @@ body {
   overflow-y: auto;
   background-color: var(--bg);
   color: var(--text);
+  font-family: var(--font);
   transition:
     background-color 0.25s ease,
     color 0.25s ease;
+}
+
+/* Prices / qty / badges — stable digit width */
+.card-price,
+.card-price-now,
+.card-price-was,
+.card-sale,
+.pd-price,
+.pd-price strong,
+.pd-price s,
+.pd-price em,
+.pd-stepper span,
+.pd-together-price {
+  font-variant-numeric: tabular-nums;
 }
 
 img,
@@ -216,7 +258,7 @@ svg {
    🎮 ნავიგაციის მენიუს შრიფტი (Orbitron)
    ========================================== */
 .main-nav-bar a {
-  font-family: "Noto Sans Georgian", "Noto Serif Georgian", var(--nav-font), sans-serif !important;
+  font-family: var(--font) !important;
   font-size: 0.9rem !important;
   font-weight: 800 !important;
   letter-spacing: 0.04em !important;
@@ -2218,15 +2260,20 @@ body:not(.dark) .profile-menu-logout {
   top: 8px;
   right: 8px;
   z-index: 6;
-  border-radius: 4px;
-  padding: 3px 8px;
-  font-size: 0.68rem;
-  font-weight: 800;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: var(--font);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
 }
 
 .sold-badge {
-  background: #111;
-  color: #fff;
+  background: var(--sold-bg);
+  color: var(--sold-fg);
+  left: 8px;
+  right: auto;
 }
 
 .left-badge {
@@ -4327,7 +4374,14 @@ html.fx-cursor select {
 }
 .product-card.is-sold {
   cursor: default;
-  opacity: 0.72;
+  opacity: 1;
+}
+.product-card.is-sold .card-photo img {
+  opacity: 0.55;
+  filter: grayscale(0.35);
+}
+.product-card.is-sold .card-add {
+  display: none;
 }
 .product-card:hover {
   outline: none;
@@ -4470,16 +4524,16 @@ html.fx-cursor select {
 }
 .pd-buy h1 {
   margin: 0 0 6px;
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: clamp(1.25rem, 2vw, 1.5rem);
-  color: #111827;
+  color: var(--text-h);
 }
 .pd-kicker {
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 0.68rem;
-  color: #4b5563;
+  color: var(--text-secondary);
   margin: 0 0 4px;
 }
 .pd-price {
@@ -4490,36 +4544,49 @@ html.fx-cursor select {
   margin: 0 0 10px;
 }
 .pd-price strong {
-  font-family: var(--sans);
-  font-size: 21px;
+  font-family: var(--font);
+  font-size: 22px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: #111827;
+  color: var(--price);
+  line-height: 1.15;
+}
+.pd-price.is-sale strong {
+  color: var(--price-sale);
 }
 .pd-price s {
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 15px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: #64748b;
+  color: var(--price-old);
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
   opacity: 1;
 }
 .pd-price em {
-  background: #ef4444;
-  color: #fff;
+  background: var(--sale-bg);
+  color: var(--sale-fg);
   font-style: normal;
   border-radius: 7px;
   padding: 3px 8px;
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 0.75rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pd-price:not(.is-sale) s,
+.pd-price:not(.is-sale) em {
+  display: none;
+}
+.pd-together-price.is-sale strong {
+  color: var(--price-sale);
+  font-variant-numeric: tabular-nums;
 }
 .pd-desc {
-  font-family: var(--sans);
+  font-family: var(--font);
   line-height: 1.6;
-  color: #111827;
+  color: var(--text-h);
   opacity: 1;
 }
 .pd-facts > .pd-desc {
@@ -4579,17 +4646,23 @@ html.fx-cursor select {
 }
 /* Primary CTA */
 .pd-buy-now {
-  background: #7c3aed;
+  background: var(--accent-2);
   color: #ffffff;
   border: 0;
 }
 /* Secondary — quieter so it doesn't compete with ყიდვა */
 .pd-add-cart {
   background: transparent;
-  color: #7c3aed;
-  border: 1.5px solid #7c3aed;
+  color: var(--accent-2);
+  border: 1.5px solid var(--accent-2);
 }
-.pd-sold { background: #111; color: #fff; width: 100%; }
+.pd-sold {
+  background: var(--sold-bg-soft);
+  color: var(--sold-fg-soft);
+  width: 100%;
+  cursor: default;
+  font-weight: 700;
+}
 .pd-ghost {
   background: transparent;
   color: var(--text-h);
@@ -6444,25 +6517,32 @@ body.dark .city-picker {
   z-index: 4;
 }
 .card-price-now {
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 21px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: #111827;
+  color: var(--price);
   text-shadow: none;
   letter-spacing: 0;
   line-height: 1.15;
 }
+/* Discounted: current price pops orange */
+.card-price.is-sale .card-price-now {
+  color: var(--price-sale);
+}
 .card-price-was {
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 15px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: #64748b;
+  color: var(--price-old);
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
   opacity: 1;
   line-height: 1.2;
+}
+.card-price:not(.is-sale) .card-price-was {
+  display: none;
 }
 /* Discount badge — corner, high contrast, doesn't cover product center */
 .card-sale {
@@ -6471,11 +6551,12 @@ body.dark .city-picker {
   top: 8px;
   bottom: auto;
   right: auto;
-  background: #ef4444;
-  color: #ffffff;
-  font-family: var(--sans);
+  background: var(--sale-bg);
+  color: var(--sale-fg);
+  font-family: var(--font);
   font-size: 0.75rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   padding: 4px 8px;
   border-radius: 7px;
   z-index: 5;
@@ -6793,22 +6874,25 @@ body:not(.dark) .rab-b { opacity: 0.22; }
 */
 body:not(.dark) .product-card,
 body:not(.dark) .glass-card {
-  background: #ffffff;
+  background: var(--bg);
   border: none;
   box-shadow: none;
 }
 body:not(.dark) .card-photo {
-  background: #ffffff;
+  background: var(--bg);
 }
 body:not(.dark) .product-card h3 {
-  color: #111827;
+  color: var(--text-h);
 }
 body:not(.dark) .card-price-now {
-  color: #111827;
+  color: var(--price);
   text-shadow: none;
 }
+body:not(.dark) .card-price.is-sale .card-price-now {
+  color: var(--price-sale);
+}
 body:not(.dark) .card-price-was {
-  color: #64748b;
+  color: var(--price-old);
   opacity: 1;
 }
 
@@ -6825,16 +6909,19 @@ body.dark .product-card h3 {
   color: var(--text-h);
 }
 body.dark .card-price-now {
-  color: #ffffff;
+  color: var(--price);
   text-shadow: none;
 }
+body.dark .card-price.is-sale .card-price-now {
+  color: var(--price-sale);
+}
 body.dark .card-price-was {
-  color: #94a3b8;
+  color: var(--price-old);
   opacity: 1;
 }
 body.dark .card-sale {
-  background: #f97316;
-  color: #ffffff;
+  background: var(--sale-bg);
+  color: var(--sale-fg);
 }
 
 body:not(.dark) .card-colors i {
@@ -6884,10 +6971,10 @@ body:not(.dark) .collection-console span {
 }
 .pd-heading h1 {
   margin: 0;
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 1.15rem;
   line-height: 1.3;
-  color: #111827;
+  color: var(--text-h);
   font-weight: 800;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -6896,24 +6983,24 @@ body:not(.dark) .collection-console span {
 }
 .pd-sku {
   margin: 0;
-  font-family: var(--sans);
-  color: #4b5563;
+  font-family: var(--font);
+  color: var(--text-secondary);
   opacity: 1;
   font-size: 0.75rem;
   white-space: nowrap;
 }
 .pd-lead {
   margin: 0 0 12px;
-  font-family: var(--sans);
+  font-family: var(--font);
   line-height: 1.5;
   font-size: 0.95rem;
-  color: #111827;
+  color: var(--text-h);
 }
 .pd-facts h1 {
   margin: 0 0 4px;
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 1.15rem;
-  color: #111827;
+  color: var(--text-h);
 }
 .pd-buy-slot {
   min-width: 0;
@@ -6921,8 +7008,8 @@ body:not(.dark) .collection-console span {
 .pd-buy {
   position: sticky;
   top: 88px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
+  border: 1px solid var(--border);
+  background: var(--bg);
   border-radius: 14px;
   padding: 12px;
   z-index: 5;
@@ -6965,10 +7052,17 @@ body.dark .pd-buy {
   min-width: 1.5ch;
 }
 .pd-out {
-  color: #dc2626;
-  font-family: var(--sans);
-  font-weight: 800;
-  margin: 0 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--sold-bg-soft);
+  color: var(--sold-fg-soft);
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 0.82rem;
 }
 .pd-trust {
   display: grid;
@@ -6977,12 +7071,12 @@ body.dark .pd-buy {
   margin: 0 0 12px;
 }
 .pd-trust span {
-  border: 1px solid #e5e7eb;
-  background: #f3f4f6;
-  color: #111827;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  color: var(--text-h);
   border-radius: 8px;
   padding: 7px 8px;
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 0.75rem;
   font-weight: 700;
   display: flex;
@@ -6998,9 +7092,9 @@ body.dark .pd-buy {
   color: #065f46;
 }
 .pd-trust span.is-out {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
+  background: var(--sold-bg-soft);
+  border-color: var(--border);
+  color: var(--sold-fg-soft);
 }
 
 /* Dark PDP — high contrast prices/text; keep structure */
@@ -7009,26 +7103,29 @@ body.dark .pd-facts h1,
 body.dark .pd-buy h1,
 body.dark .pd-lead,
 body.dark .pd-desc {
-  color: #ffffff;
+  color: var(--text-h);
 }
 body.dark .pd-kicker,
 body.dark .pd-sku,
 body.dark .pd-color-label,
 body.dark .cart-ship-note {
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 body.dark .pd-color-label strong {
-  color: #ffffff;
+  color: var(--text-h);
 }
 body.dark .pd-price strong {
-  color: #ffffff;
+  color: var(--price);
+}
+body.dark .pd-price.is-sale strong {
+  color: var(--price-sale);
 }
 body.dark .pd-price s {
-  color: #94a3b8;
+  color: var(--price-old);
 }
 body.dark .pd-price em {
-  background: #f97316;
-  color: #ffffff;
+  background: var(--sale-bg);
+  color: var(--sale-fg);
 }
 body.dark .pd-trust span {
   background: color-mix(in srgb, var(--code-bg) 80%, #fff);
@@ -7041,22 +7138,27 @@ body.dark .pd-trust span.is-in {
   color: #a7f3d0;
 }
 body.dark .pd-trust span.is-out {
-  background: color-mix(in srgb, #991b1b 35%, var(--code-bg));
-  border-color: #f87171;
-  color: #fecaca;
+  background: var(--sold-bg-soft);
+  border-color: var(--border);
+  color: var(--sold-fg-soft);
 }
 body.dark .pd-buy-now {
-  background: #7c3aed;
+  background: var(--accent);
   color: #ffffff;
   border: 0;
 }
 body.dark .pd-add-cart {
   background: transparent;
-  color: #c4b5fd;
-  border: 1.5px solid #a78bfa;
+  color: var(--accent-2);
+  border: 1.5px solid var(--accent-2);
 }
 body.dark .pd-out {
-  color: #f87171;
+  background: var(--sold-bg-soft);
+  color: var(--sold-fg-soft);
+}
+body.dark .pd-sold {
+  background: var(--sold-bg-soft);
+  color: var(--sold-fg-soft);
 }
 .pd-dots {
   display: flex;
@@ -7083,7 +7185,7 @@ body.dark .pd-out {
     transform 0.15s ease;
 }
 .pd-dot:hover {
-  transform: scale(1.06);
+  transform: none;
 }
 .pd-dot:focus-visible {
   outline: 2px solid var(--accent);

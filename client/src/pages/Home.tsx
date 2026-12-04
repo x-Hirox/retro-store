@@ -62,7 +62,7 @@ export default function Home() {
         paddingBottom: "40px",
         overflowX: "hidden",
         overflowY: "hidden",
-        fontFamily: "'Noto Serif Georgian', sans-serif",
+        fontFamily: "var(--font)",
       }}
     >
       <SeoHead
@@ -99,7 +99,7 @@ export default function Home() {
               color: "var(--text-h)",
               fontWeight: 900,
               letterSpacing: "0.8px",
-              fontFamily: "'Noto Serif Georgian', serif",
+              fontFamily: "var(--font)",
               marginBottom: "14px",
             }}
           >
