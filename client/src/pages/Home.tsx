@@ -8,8 +8,6 @@ import HeroBanner from "../components/HeroBanner";
 import RetroStage from "../components/RetroStage";
 import BestSellersSlider from "../components/BestSellersSlider";
 import BrandsSection from "../components/BrandsSection";
-import ReviewsSection from "../components/ReviewsSection";
-import FaqSection from "../components/FaqSection";
 import RecentlyViewed from "../components/RecentlyViewed";
 import LazyMount from "../components/LazyMount";
 import ProductCard from "../components/ProductCard";
@@ -180,8 +178,6 @@ export default function Home() {
 
       {!searchQuery && (
         <LazyMount>
-          <ReviewsSection />
-          <FaqSection />
           <RecentlyViewed />
         </LazyMount>
       )}

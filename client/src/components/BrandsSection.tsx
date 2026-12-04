@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n/LanguageContext";
 import { getBrands } from "../services/contentService";
 import type { IBrand } from "../types";
-import HoloCard from "./HoloCard";
 
 const FALLBACK_BRANDS: IBrand[] = [
   { _id: "nintendo", name: "Nintendo", slug: "Nintendo", imageUrl: "/nintendo.svg", order: 0 },
@@ -39,67 +38,20 @@ export default function BrandsSection() {
   }, []);
 
   return (
-    <div
-      style={{
-        background:
-          "radial-gradient(circle at center, #15151c 0%, #070709 100%)",
-        padding: "28px 20px",
-        borderTop: "2px solid #222",
-        borderBottom: "2px solid #222",
-        marginTop: "28px",
-        marginBottom: "24px",
-        boxShadow: "inset 0 0 30px rgba(0,0,0,0.8)",
-        overflowX: "hidden",
-        width: "100%",
-        boxSizing: "border-box",
-      }}
-    >
-      <h2
-        className="section-title"
-        style={{
-          textAlign: "center",
-          marginBottom: "18px",
-          color: "#fff",
-          letterSpacing: "1.2px",
-          fontWeight: "900",
-          fontFamily: "'Noto Serif Georgian', serif",
-          textShadow: "0 2px 10px rgba(0, 0, 0, 0.7)",
-        }}
-      >
-        {t("shopByBrand")}
-      </h2>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "16px",
-          maxWidth: "var(--content-max)",
-          margin: "0 auto",
-          width: "100%",
-        }}
-      >
+    <section className="brands-strip section-gutter" aria-label={t("shopByBrand")}>
+      <h2 className="section-title brands-strip-title">{t("shopByBrand")}</h2>
+      <div className="brands-strip-row">
         {brands.map((brand) => (
-          <HoloCard
+          <button
             key={brand._id || brand.slug}
-            className="brand-crt"
+            type="button"
+            className="brands-strip-logo"
             onClick={() => navigate(brandPath(brand.slug || brand.name))}
           >
-            <img
-              src={brand.imageUrl}
-              alt={brand.name}
-              style={{
-                height: 40,
-                width: "auto",
-                maxWidth: 160,
-                objectFit: "contain",
-                display: "block",
-              }}
-            />
-          </HoloCard>
+            <img src={brand.imageUrl} alt={brand.name} />
+          </button>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
