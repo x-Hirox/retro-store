@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { getProducts } from "../services/productService";
+import {
+  getProducts,
+  invalidateProducts,
+} from "../services/productService";
 import type { IProduct } from "../types";
 import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
@@ -23,6 +26,8 @@ export default function Gifts() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Always refetch — sessionStorage can keep old tags (e.g. mistaken საჩუქარი).
+    invalidateProducts();
     getProducts()
       .then((data) => setProducts(data || []))
       .catch(() => setProducts([]))

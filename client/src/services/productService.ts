@@ -2,7 +2,8 @@ import API from "./api";
 import type { IProduct } from "../types";
 import { matchProduct } from "../seo/productUrl";
 
-const PRODUCT_STORE = "rb-products-v3";
+/** Bump when catalog shape/tags change outside admin (stale sessionStorage otherwise keeps old tags). */
+const PRODUCT_STORE = "rb-products-v4";
 
 function readProductStore(): IProduct[] | null {
   try {
