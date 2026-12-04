@@ -2158,12 +2158,12 @@ body:not(.dark) .profile-menu-logout {
 .sold-badge,
 .left-badge {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 3;
-  border-radius: 999px;
-  padding: 3px 9px;
-  font-size: 0.72rem;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 0.68rem;
   font-weight: 800;
 }
 
@@ -4213,39 +4213,44 @@ html.fx-cursor select {
 
 .glass-card,
 .product-card {
-  background: #0e0e16;
-  border-radius: 12px;
-  overflow: hidden;
+  /* Zoommer: flat card, no border chrome / nested photo mat */
+  background: #fff;
+  border-radius: 0;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   height: 100%;
-  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
   cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 8px;
+  border: 0;
+  padding: 0 0 10px;
   position: relative;
   content-visibility: auto;
   contain-intrinsic-size: 280px;
 }
 .shop-page .product-card {
-  border-color: color-mix(in srgb, var(--cat-neon) 30%, rgba(255, 255, 255, 0.08));
+  border: 0;
+}
+.shop-page .product-card:hover {
+  border: 0;
+  box-shadow: none;
 }
 .product-card h3 {
-  font-family: var(--heading);
-  font-weight: 800;
+  font-family: var(--sans);
+  font-weight: 500;
   line-height: 1.35;
   text-transform: none;
   letter-spacing: 0;
-  color: #f8fafc;
+  color: var(--text-h);
   position: relative;
   z-index: 4;
-  font-size: var(--fs-card-title);
+  font-size: 13px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 2.7em;
-  margin: 6px 0 4px;
+  min-height: 0;
+  margin: 6px 0 0;
 }
 .product-card.is-sold {
   cursor: default;
@@ -4253,8 +4258,8 @@ html.fx-cursor select {
 }
 .product-card:hover {
   outline: none;
-  border-color: color-mix(in srgb, var(--cat-neon) 62%, transparent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--cat-neon) 32%, transparent);
+  border: 0;
+  box-shadow: none;
 }
 .arcade-grid {
   display: grid;
@@ -4558,7 +4563,7 @@ html.fx-cursor select {
 .card-colors {
   display: flex;
   gap: 6px;
-  margin: 6px 0 2px;
+  margin: 8px 0 0;
   position: relative;
   z-index: 4;
 }
@@ -6153,13 +6158,20 @@ body.dark .city-picker {
     border-color 0.22s ease;
   transform: translateZ(0);
 }
+.holo-card.product-card {
+  overflow: visible;
+  border-radius: 0;
+}
 .holo-card:hover {
   transform: translate3d(0, -5px, 0);
 }
 .holo-card.product-card:hover {
   outline: none;
-  border-color: color-mix(in srgb, var(--cat-neon) 62%, transparent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--cat-neon) 32%, transparent);
+  border: 0;
+  box-shadow: none;
+}
+.holo-card.product-card .holo-shine {
+  display: none;
 }
 .holo-shine {
   position: absolute;
@@ -6203,20 +6215,30 @@ body.dark .city-picker {
 .product-card-link .holo-card {
   height: 100%;
 }
+.card-meta {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 10px 10px 0;
+  position: relative;
+  z-index: 4;
+  min-height: 0;
+}
 .card-add {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  width: 100%;
-  margin-top: 6px;
+  width: calc(100% - 20px);
+  margin: 12px 10px 0;
   border: 0;
-  border-radius: 8px;
-  padding: 7px 10px;
+  border-radius: 6px;
+  padding: 9px 10px;
   background: var(--accent);
   color: #fff;
-  font-weight: 800;
-  font-size: 0.8rem;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 0.82rem;
   cursor: pointer;
   position: relative;
   z-index: 5;
@@ -6229,84 +6251,151 @@ body.dark .city-picker {
   flex-shrink: 0;
 }
 .card-photo {
+  position: relative;
   aspect-ratio: 1;
   height: auto;
   flex-shrink: 0;
-  background: #08080e;
+  /* Same surface as card — no nested white mat / frame */
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.card-photo-fallback {
+  font-size: 3rem;
+  line-height: 1;
 }
 
-/* Gifts: pink-magenta accent + more compact card height */
+/* Gifts: more compact photo */
 .category-gifts .product-card {
-  padding: 6px;
+  padding: 0 0 8px;
 }
 .category-gifts .card-photo {
   aspect-ratio: 5 / 4;
 }
 .category-gifts .product-card h3 {
-  min-height: 2.2em;
-  margin: 4px 0 2px;
+  min-height: 0;
+  margin: 4px 0 0;
 }
 .category-gifts .card-add {
-  margin-top: 4px;
-  padding: 6px 8px;
+  margin-top: 8px;
+  padding: 7px 8px;
 }
 
-/* Accessories: clear ruby neon line on cards */
+/* Accessories: neon only on hover, not a permanent frame */
 .category-accessories .product-card {
-  border-color: color-mix(in srgb, var(--cat-neon) 48%, transparent);
-  border-bottom-width: 2px;
+  border: 0;
 }
 .card-photo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  object-position: center;
   opacity: 1;
   filter: none;
   pointer-events: none;
   user-select: none;
+  background: transparent;
+  border-radius: 0;
+  display: block;
 }
 .card-price {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  margin-top: auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
   position: relative;
   z-index: 4;
 }
 .card-price-now {
-  font-size: var(--fs-price);
+  font-family: var(--sans);
+  font-size: 1.2rem;
   font-weight: 800;
-  color: #f0f9ff;
-  text-shadow: 0 1px 0 #000;
-  letter-spacing: 0.02em;
+  color: var(--accent);
+  text-shadow: none;
+  letter-spacing: 0;
+  line-height: 1.15;
 }
 .card-price-was {
-  font-size: 0.8rem;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 500;
   color: var(--text);
   text-decoration: line-through;
-  opacity: 0.7;
+  opacity: 0.65;
 }
+/* Zoommer BEST PRICE position: bottom-left of image area */
 .card-sale {
   position: absolute;
-  top: 20px;
-  left: 20px;
-  background: #2563eb;
+  left: 8px;
+  bottom: 8px;
+  top: auto;
+  right: auto;
+  background: var(--accent);
   color: #fff;
-  font-size: 0.75rem;
+  font-family: var(--sans);
+  font-size: 0.68rem;
   font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 10px;
+  padding: 3px 7px;
+  border-radius: 4px;
   z-index: 5;
+  letter-spacing: 0.02em;
 }
 .slider-card {
-  min-width: 220px;
-  max-width: 250px;
+  min-width: 200px;
+  max-width: 230px;
+  width: 210px;
   flex-shrink: 0;
+}
+.bestsellers-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: visible;
+  scroll-behavior: smooth;
+  padding: 10px 0;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-x;
+}
+.bestsellers-track::-webkit-scrollbar {
+  display: none;
+}
+.bestsellers-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.bestsellers-nav button {
+  background: #222;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.bestsellers-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #555;
+}
+.bestsellers-dot.is-active {
+  width: 24px;
+  border-radius: 4px;
+  background: var(--accent);
 }
 
 .brand-crt {
@@ -6564,17 +6653,38 @@ body:not(.dark) .rab-b { opacity: 0.22; }
   position: relative;
   z-index: 4;
 }
+/*
+  Exact Zoommer: white card surface in BOTH themes so white product JPGs
+  blend into the card (no nested photo mat). Meta text stays dark-on-white
+  for readability; accent price/badge/button keep RetroBit purple.
+*/
 body:not(.dark) .product-card,
-body:not(.dark) .glass-card {
-  background: #0e0e16;
-  border-color: rgba(255, 255, 255, 0.1);
+body:not(.dark) .glass-card,
+body.dark .product-card,
+body.dark .glass-card {
+  background: #fff;
+  border: 0;
 }
-body:not(.dark) .product-card h3 {
-  color: #f8fafc;
+body:not(.dark) .product-card h3,
+body.dark .product-card h3 {
+  color: #1a1a1a;
 }
-body:not(.dark) .card-price-now {
-  color: #f0f9ff;
-  text-shadow: 0 1px 0 #000;
+body:not(.dark) .card-price-now,
+body.dark .card-price-now {
+  color: var(--accent);
+  text-shadow: none;
+}
+body:not(.dark) .card-price-was,
+body.dark .card-price-was {
+  color: #8b8794;
+}
+body:not(.dark) .card-photo,
+body.dark .card-photo {
+  background: transparent;
+}
+body:not(.dark) .card-colors i,
+body.dark .card-colors i {
+  border-color: rgba(0, 0, 0, 0.12);
 }
 body:not(.dark) .collection-console {
   background: #000;

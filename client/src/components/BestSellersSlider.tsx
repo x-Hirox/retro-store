@@ -1,14 +1,10 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import type { IProduct } from "../types";
-import { productPath } from "../seo/productUrl";
-import { formatGel, getSalePrice, isBannerProduct, saleRange } from "../utils/pricing";
-import HoloCard from "./HoloCard";
+import { isBannerProduct } from "../utils/pricing";
 import { useLang } from "../i18n/LanguageContext";
-import { colorStock, totalStock } from "../utils/productColors";
-import { optimizedImage } from "../utils/optimizedImage";
 import { productPlatforms } from "../utils/productPlatforms";
-import { productImageAlt } from "../utils/imageAlt";
+import ProductCard from "./ProductCard";
 
 const DRAG_THRESHOLD = 8;
 
@@ -77,6 +73,10 @@ export default function BestSellersSlider({
     return true;
   });
 
+  const slideProducts = regularProducts.some((p) => p.isBestSeller)
+    ? regularProducts.filter((p) => p.isBestSeller)
+    : regularProducts;
+
   return (
     <div className="section-gutter" style={{ overflow: "visible" }}>
       <div
@@ -135,9 +135,9 @@ export default function BestSellersSlider({
         </div>
       ) : (
         <div style={{ position: "relative", overflow: "visible" }}>
-          {/* 👈 აქ დავამატეთ paddingTop და overflow: visible, რომ ბარათს ზემოთ ასვლისას ჰქონდეს ადგილი */}
           <div
             ref={sliderRef}
+            className="bestsellers-track"
             onMouseEnter={() => {
               paused.current = true;
             }}
@@ -176,219 +176,32 @@ export default function BestSellersSlider({
               event.stopPropagation();
               drag.current.moved = false;
             }}
-            style={{
-              display: "flex",
-              gap: "16px",
-              overflowX: "auto",
-              overflowY: "visible",
-              scrollBehavior: "smooth",
-              paddingTop: "10px",
-              paddingBottom: "10px",
-              scrollbarWidth: "none",
-              cursor: "grab",
-              userSelect: "none",
-              touchAction: "pan-x",
-            }}
           >
-            {(regularProducts.some((p) => p.isBestSeller)
-              ? regularProducts.filter((p) => p.isBestSeller)
-              : regularProducts
-            ).map((product) => {
-              const sale = getSalePrice(product);
-              const range = saleRange(product);
-              return (
-              <Link
-                key={product._id}
-                to={productPath(product)}
-                className="product-card-link slider-card"
-                draggable={false}
-              >
-              <HoloCard className="product-card glass-card">
-                {totalStock(product) <= 0 && (
-                  <span className="sold-badge">SOLD</span>
-                )}
-                {totalStock(product) > 0 && totalStock(product) <= 3 && (
-                  <span className="left-badge">დარჩა {totalStock(product)}</span>
-                )}
-                {sale.discount > 0 && totalStock(product) > 0 && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "20px",
-                    left: "20px",
-                    backgroundColor: "#0066ff",
-                    color: "#fff",
-                    fontSize: "0.75rem",
-                    fontWeight: "bold",
-                    padding: "3px 8px",
-                    borderRadius: "10px",
-                    zIndex: 2,
-                  }}
-                >
-                  -{sale.discount}%
-                </span>
-                )}
-
-                <div className="card-photo">
-                  {product.imageUrl ? (
-                    <img
-                      src={optimizedImage(product.imageUrl, 400)}
-                      alt={productImageAlt(product)}
-                      width={400}
-                      height={400}
-                      loading="lazy"
-                      decoding="async"
-                      draggable={false}
-                    />
-                  ) : (
-                    <span style={{ fontSize: "3rem" }}>🕹️</span>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    padding: "8px 0 0 0",
-                    display: "flex",
-                    flexDirection: "column",
-                    flex: 1,
-                  }}
-                >
-                  <h3
-                    style={{
-                      margin: "0 0 6px 0",
-                      color: "var(--text-h)",
-                      fontSize: "var(--fs-card-title)",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {product.title}
-                  </h3>
-                  {!!product.colors?.length && (
-                    <div className="card-colors" aria-label="ფერები">
-                      {product.colors.slice(0, 5).map((item) => (
-                        <i
-                          key={item.name}
-                          style={{ background: item.hex }}
-                          title={`${item.name} — ${colorStock(item)} ცალი`}
-                        />
-                      ))}
-                    </div>
-                  )}
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "5px",
-                      marginBottom: "8px",
-                    }}
-                  >
-                    <span style={{ color: "#f59e0b", fontSize: "0.85rem" }}>
-                      ★
-                    </span>
-                    <span style={{ fontSize: "0.8rem", color: "var(--text)" }}>
-                      4.8 (399)
-                    </span>
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      marginTop: "auto",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "var(--fs-price)",
-                        fontWeight: "800",
-                        color: "var(--text-h)",
-                      }}
-                    >
-                      {range.min !== range.max
-                        ? `${formatGel(range.min)}-დან`
-                        : formatGel(sale.final)}
-                    </span>
-                    {sale.discount > 0 && (
-                    <span
-                      style={{
-                        fontSize: "0.8rem",
-                        color: "var(--text)",
-                        textDecoration: "line-through",
-                      }}
-                    >
-                      {formatGel(sale.original)}
-                    </span>
-                    )}
-                  </div>
-                </div>
-              </HoloCard>
-              </Link>
-            );
-            })}
+            {slideProducts.map((product) => (
+              <div key={product._id} className="slider-card">
+                <ProductCard product={product} />
+              </div>
+            ))}
           </div>
 
-          {/* ღილაკები */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              gap: "10px",
-              marginTop: "12px",
-            }}
-          >
+          <div className="bestsellers-nav">
             <button
+              type="button"
+              aria-label="Previous"
               onClick={() =>
                 sliderRef.current?.scrollBy({ left: -300, behavior: "smooth" })
               }
-              style={{
-                backgroundColor: "#222",
-                color: "#fff",
-                border: "none",
-                borderRadius: "50%",
-                width: "32px",
-                height: "32px",
-                cursor: "pointer",
-                fontWeight: "bold",
-              }}
             >
               &lt;
             </button>
-            <span
-              style={{
-                width: "24px",
-                height: "8px",
-                borderRadius: "4px",
-                backgroundColor: "#0066ff",
-              }}
-            ></span>
-            <span
-              style={{
-                width: "8px",
-                height: "8px",
-                borderRadius: "50%",
-                backgroundColor: "#555",
-              }}
-            ></span>
+            <span className="bestsellers-dot is-active" />
+            <span className="bestsellers-dot" />
             <button
+              type="button"
+              aria-label="Next"
               onClick={() =>
                 sliderRef.current?.scrollBy({ left: 300, behavior: "smooth" })
               }
-              style={{
-                backgroundColor: "#222",
-                color: "#fff",
-                border: "none",
-                borderRadius: "50%",
-                width: "32px",
-                height: "32px",
-                cursor: "pointer",
-                fontWeight: "bold",
-              }}
             >
               &gt;
             </button>

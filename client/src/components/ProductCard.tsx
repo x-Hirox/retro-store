@@ -45,6 +45,7 @@ function AddToCartBtn({ product, left }: { product: IProduct; left: number }) {
   );
 }
 
+/** Zoommer order: photo → badge → price → title → add */
 function ProductCard({ product }: { product: IProduct }) {
   const { original, final, discount } = getSalePrice(product);
   const range = saleRange(product);
@@ -56,13 +57,9 @@ function ProductCard({ product }: { product: IProduct }) {
 
   const body = (
     <>
-      {sold && <span className="sold-badge">SOLD</span>}
-      {low && <span className="left-badge">დარჩა {left}</span>}
-      {discount > 0 && !sold && (
-        <span className="card-sale">-{discount}%</span>
-      )}
-
       <div className="card-photo">
+        {sold && <span className="sold-badge">SOLD</span>}
+        {low && <span className="left-badge">დარჩა {left}</span>}
         {thumb ? (
           <img
             src={thumb}
@@ -74,29 +71,37 @@ function ProductCard({ product }: { product: IProduct }) {
             draggable={false}
           />
         ) : (
-          <span style={{ fontSize: "3rem" }}>🕹️</span>
+          <span className="card-photo-fallback" aria-hidden>
+            🕹️
+          </span>
+        )}
+        {discount > 0 && !sold && (
+          <span className="card-sale">-{discount}%</span>
         )}
       </div>
 
-      <h3>{product.title}</h3>
-      {!!product.colors?.length && (
-        <div className="card-colors" aria-label="ფერები">
-          {product.colors.slice(0, 5).map((item) => (
-            <i
-              key={item.name}
-              style={{ background: item.hex }}
-              title={`${item.name} — ${colorStock(item)} ცალი`}
-            />
-          ))}
+      <div className="card-meta">
+        <div className="card-price">
+          <span className="card-price-now">
+            {fromPrice ? `${formatGel(range.min)}-დან` : formatGel(final)}
+          </span>
+          {discount > 0 && !fromPrice && (
+            <span className="card-price-was">{formatGel(original)}</span>
+          )}
         </div>
-      )}
 
-      <div className="card-price">
-        <span className="card-price-now">
-          {fromPrice ? `${formatGel(range.min)}-დან` : formatGel(final)}
-        </span>
-        {discount > 0 && !fromPrice && (
-          <span className="card-price-was">{formatGel(original)}</span>
+        <h3>{product.title}</h3>
+
+        {!!product.colors?.length && (
+          <div className="card-colors" aria-label="ფერები">
+            {product.colors.slice(0, 5).map((item) => (
+              <i
+                key={item.name}
+                style={{ background: item.hex }}
+                title={`${item.name} — ${colorStock(item)} ცალი`}
+              />
+            ))}
+          </div>
         )}
       </div>
     </>
