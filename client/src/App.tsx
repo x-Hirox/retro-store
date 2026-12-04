@@ -79,14 +79,6 @@ export default function App() {
   useEffect(() => {
     const storedToken = localStorage.getItem("token");
     setToken(storedToken);
-
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme === "dark") {
-      document.body.classList.add("dark");
-    } else {
-      document.body.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
   }, []);
 
   const handleLogout = () => {

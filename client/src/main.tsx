@@ -12,6 +12,12 @@ window.alert = (message?: string) => {
 
 registerServiceWorker();
 
+// Theme bootstrap: first visit is always light; ignore system color scheme.
+const savedTheme = localStorage.getItem("theme");
+const bootTheme = savedTheme === "dark" ? "dark" : "light";
+if (!savedTheme) localStorage.setItem("theme", "light");
+document.body.classList.toggle("dark", bootTheme === "dark");
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <LanguageProvider>
     <CartProvider>

@@ -142,31 +142,18 @@ const fallbackCards: Record<
   ],
 };
 
-/** Dark category banners — separate from neon accents */
-const bannerColors: Record<string, string> = {
-  nintendo: "#6b1220",
-  playstation: "#0a1f4d",
-  xbox: "#0a2e14",
-  sega: "#0f1f3d",
-  bundles: "#7c3a0a",
-  "atari & more": "#2e1065",
-  "chinese consoles": "#0f172a",
-  accessories: "#3f0a14",
-  games: "#78350f",
-};
 
-/** One neon accent per category (orbs, console border, title glow) */
-const categoryNeon: Record<string, { neon: string; neonAlt: string }> = {
-  playstation: { neon: "#38bdf8", neonAlt: "#60a5fa" },
-  nintendo: { neon: "#ff3b5c", neonAlt: "#ff6b85" },
-  xbox: { neon: "#22c55e", neonAlt: "#4ade80" },
-  sega: { neon: "#3b82f6", neonAlt: "#60a5fa" },
-  "chinese consoles": { neon: "#22d3ee", neonAlt: "#a855f7" },
-  games: { neon: "#f59e0b", neonAlt: "#fbbf24" },
-  accessories: { neon: "#f43f5e", neonAlt: "#fb7185" },
-  gifts: { neon: "#ec4899", neonAlt: "#f472b6" },
-  bundles: { neon: "#f59e0b", neonAlt: "#fbbf24" },
-  "atari & more": { neon: "#a855f7", neonAlt: "#c084fc" },
+const bannerColors: Record<string, { start: string; end: string; accent?: string }> = {
+  playstation: { start: "#1E3A8A", end: "#1D4ED8", accent: "#1D4ED8" },
+  xbox: { start: "#14532D", end: "#15803D", accent: "#15803D" },
+  nintendo: { start: "#991B1B", end: "#B91C1C", accent: "#991B1B" },
+  sega: { start: "#1E40AF", end: "#1D4ED8", accent: "#1E40AF" },
+  "chinese consoles": { start: "#4C1D95", end: "#6D28D9", accent: "#6D28D9" },
+  games: { start: "#1F2937", end: "#3B0764", accent: "#6D28D9" },
+  accessories: { start: "#1F2937", end: "#3B0764", accent: "#6D28D9" },
+  gifts: { start: "#1F2937", end: "#3B0764", accent: "#6D28D9" },
+  bundles: { start: "#1F2937", end: "#3B0764", accent: "#6D28D9" },
+  "atari & more": { start: "#1F2937", end: "#3B0764", accent: "#6D28D9" },
 };
 
 function categoryThemeClass(brand: string) {
@@ -441,8 +428,13 @@ export default function CategoryView() {
   });
 
   const visible = filteredProducts.slice(0, visibleCount);
-  const bannerColor =
-    bannerColors[brand] || collection?.bannerColor || "#7c3aed";
+  const bannerTone =
+    bannerColors[brand] ||
+    ({
+      start: collection?.bannerColor || "#1F2937",
+      end: "#3B0764",
+      accent: "#6D28D9",
+    } as const);
   const categoryTitle = kindRoute
     ? kindRoute === "accessory"
       ? "აქსესუარები"
@@ -510,8 +502,7 @@ export default function CategoryView() {
     setVisibleCount(PAGE_SIZE);
   };
 
-  const neon =
-    categoryNeon[brand] || { neon: "#60a5fa", neonAlt: "#38bdf8" };
+  const titleColor = "#111827";
 
   return (
     <div
@@ -520,9 +511,9 @@ export default function CategoryView() {
         minHeight: "100vh",
         color: "var(--text)",
         paddingBottom: "28px",
-        ["--banner" as string]: bannerColor,
-        ["--cat-neon" as string]: neon.neon,
-        ["--cat-neon-alt" as string]: neon.neonAlt,
+        ["--banner-start" as string]: bannerTone.start,
+        ["--banner-end" as string]: bannerTone.end,
+        ["--banner-accent" as string]: bannerTone.accent || "#6D28D9",
       }}
     >
       <SeoHead
@@ -531,10 +522,7 @@ export default function CategoryView() {
         path={seoPath}
         jsonLd={jsonLdGraph([breadcrumbGraph(seoCrumbs)])}
       />
-      <div
-        className="collection-banner"
-        style={{ ["--banner" as string]: bannerColor }}
-      >
+      <div className="collection-banner">
         {currentCards.length > 0 && (
           <PlatformCarousel
             cards={currentCards}
@@ -545,11 +533,9 @@ export default function CategoryView() {
       </div>
 
       <div className="shop-title-row">
-        <span className="ny-orb" aria-hidden />
-        <h1 className="collection-title" style={{ color: neon.neon }}>
+        <h1 className="collection-title" style={{ color: titleColor }}>
           {seoTitle}
         </h1>
-        <span className="ny-orb ny-orb-alt" aria-hidden />
       </div>
       {collection?.subtitle && (
         <p style={{ textAlign: "center", marginBottom: 10 }}>
@@ -589,7 +575,7 @@ export default function CategoryView() {
           canClear={canClear}
         />
 
-        <div style={{ flex: 1, padding: "0 8px", minWidth: 0 }}>
+        <div style={{ flex: 1, padding: "0 8px", minWidth: 0, background: "#fff" }}>
           <p style={{ marginBottom: 12, color: "var(--text)", fontSize: "0.95rem" }}>
             ნაპოვნია {filteredProducts.length} პროდუქტი
           </p>
@@ -599,16 +585,8 @@ export default function CategoryView() {
               იტვირთება...
             </p>
           ) : filteredProducts.length === 0 ? (
-            <div
-              style={{
-                textAlign: "center",
-                padding: "28px 16px",
-                backgroundColor: "rgba(168, 85, 247, 0.04)",
-                borderRadius: "14px",
-                border: "1px dashed rgba(168, 85, 247, 0.3)",
-              }}
-            >
-              <p>ამ კატეგორიაში პროდუქტები ჯერ არ მოიძებნა.</p>
+            <div className="shop-empty-state" style={{ padding: "24px 16px" }}>
+              <p style={{ margin: 0 }}>ამ კატეგორიაში პროდუქტები ჯერ არ მოიძებნა.</p>
             </div>
           ) : (
             <>

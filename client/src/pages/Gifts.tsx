@@ -43,10 +43,11 @@ export default function Gifts() {
     <div
       className="shop-page category-gifts"
       style={{
-        padding: "28px 16px 48px",
-        ["--banner" as string]: "#3b0a24",
-        ["--cat-neon" as string]: "#ec4899",
-        ["--cat-neon-alt" as string]: "#f472b6",
+        padding: "18px 16px 48px",
+        ["--banner-start" as string]: "#1F2937",
+        ["--banner-end" as string]: "#3B0764",
+        ["--banner-accent" as string]: "#6D28D9",
+        background: "#fff",
       }}
     >
       <SeoHead
@@ -61,17 +62,17 @@ export default function Gifts() {
         ])}
       />
       <div className="shop-title-row">
-        <span className="ny-orb" aria-hidden />
-        <h1 className="collection-title" style={{ color: "#ec4899" }}>
+        <h1 className="collection-title" style={{ color: "#111827" }}>
           {title}
         </h1>
-        <span className="ny-orb ny-orb-alt" aria-hidden />
       </div>
       <p style={{ textAlign: "center", marginBottom: 28 }}>{t("giftsLead")}</p>
       {loading ? (
         <p style={{ textAlign: "center" }}>იტვირთება...</p>
       ) : gifts.length === 0 ? (
-        <p style={{ textAlign: "center" }}>{t("noProducts")}</p>
+        <div className="shop-empty-state">
+          <p style={{ margin: 0 }}>{t("noProducts")}</p>
+        </div>
       ) : (
         <div className="arcade-grid">
           {gifts.map((product) => (
