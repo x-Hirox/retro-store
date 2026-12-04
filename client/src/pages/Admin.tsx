@@ -577,6 +577,9 @@ export default function Admin() {
                     onChange={(e) => setTags(e.target.value)}
                     style={inputStyle}
                   />
+                  <p className="admin-muted" style={{ margin: 0 }}>
+                    საჩუქრებში (/gifts) გამოსაჩენად დაამატე თეგი: საჩუქარი
+                  </p>
                   <select
                     value={condition}
                     onChange={(e) =>

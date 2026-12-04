@@ -4520,8 +4520,8 @@ html.fx-cursor select {
 .pd-buy .pay-marks { margin-top: 10px; gap: 6px; }
 .pd-buy .pay-logo { height: 26px; min-width: 40px; padding: 2px 6px; }
 .pd-buy .pay-logo svg { height: 14px; }
-.pd-buy .pd-colors { margin: 0 0 10px; }
-.pd-buy .pd-colors p { margin: 0 0 6px; font-size: 0.78rem; }
+.pd-buy .pd-colors { margin: 0 0 12px; }
+.pd-buy .pd-color-label { margin: 0 0 8px; font-size: 0.82rem; }
 .pd-buy .cart-ship-note { font-size: 0.75rem; margin-top: 8px; }
 .pay-logo {
   height: 32px;
@@ -4540,45 +4540,16 @@ html.fx-cursor select {
   display: block;
 }
 .pd-colors { margin: 4px 0 16px; }
-.pd-colors p { margin: 0 0 8px; font-size: 0.92rem; }
-.pd-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-.pd-swatch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  min-width: 160px;
-  border: 1px solid var(--border);
-  background: var(--code-bg);
+.pd-color-label {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  color: var(--text);
+  line-height: 1.35;
+}
+.pd-color-label strong {
   color: var(--text-h);
-  border-radius: 12px;
-  padding: 8px 10px;
-  cursor: pointer;
+  font-weight: 800;
 }
-.pd-swatch i {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid #fff4;
-  flex: 0 0 auto;
-}
-.pd-swatch span {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.pd-swatch strong { font-size: 0.88rem; }
-.pd-swatch small {
-  font-size: 0.75rem;
-  opacity: 0.8;
-  font-weight: 700;
-}
-.pd-swatch.is-on {
-  border-color: #7c3aed;
-  box-shadow: 0 0 0 1px #7c3aed;
-}
-.pd-swatch.is-sold { opacity: 0.45; }
 .color-admin-nums {
   display: flex;
   flex-wrap: wrap;
@@ -6722,18 +6693,58 @@ body.dark .pd-buy {
   line-height: 1.2;
   word-break: keep-all;
 }
-.pd-dots { display: flex; gap: 10px; flex-wrap: wrap; }
+.pd-dots {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
 .pd-dot {
-  width: 28px;
-  height: 28px;
+  --pd-dot-size: 28px;
+  position: relative;
+  width: var(--pd-dot-size);
+  height: var(--pd-dot-size);
   border-radius: 50%;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px #0003;
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
   cursor: pointer;
   padding: 0;
+  flex: 0 0 auto;
+  appearance: none;
+  -webkit-appearance: none;
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
-.pd-dot.is-on { box-shadow: 0 0 0 3px var(--accent); }
-.pd-dot.is-sold { opacity: 0.35; }
+.pd-dot:hover {
+  transform: scale(1.06);
+}
+.pd-dot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.pd-dot.is-on {
+  /* Zoommer-style halo: accent ring + clear page-colored gap */
+  border-color: var(--bg, #fff);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+}
+.pd-dot.is-sold {
+  opacity: 0.38;
+  position: relative;
+}
+.pd-dot.is-sold::after {
+  content: "";
+  position: absolute;
+  inset: 45% -2px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.75);
+  transform: rotate(-35deg);
+  pointer-events: none;
+}
 .pd-notify {
   display: block;
   margin-top: 10px;

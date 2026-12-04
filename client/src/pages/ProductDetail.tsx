@@ -375,22 +375,32 @@ export default function ProductDetail() {
 
             {colors.length > 0 && (
               <div className="pd-colors">
-                <p>
-                  ფერი: <strong>{selected?.name}</strong>
-                  {selected ? ` · ${colorStock(selected)} ცალი` : ""}
+                <p className="pd-color-label">
+                  {t("colorLabel")}:{" "}
+                  <strong>{selected?.name || "—"}</strong>
                 </p>
-                <div className="pd-dots" role="listbox" aria-label="ფერი">
+                <div
+                  className="pd-dots"
+                  role="listbox"
+                  aria-label={t("colorPicker")}
+                >
                   {colors.map((item) => {
                     const left = colorStock(item);
+                    const on = item.name === selected?.name;
                     return (
                       <button
                         key={item.name}
                         type="button"
                         role="option"
-                        aria-selected={item.name === selected?.name}
-                        className={`pd-dot${item.name === selected?.name ? " is-on" : ""}${left <= 0 ? " is-sold" : ""}`}
+                        aria-selected={on}
+                        aria-label={item.name}
+                        className={`pd-dot${on ? " is-on" : ""}${left <= 0 ? " is-sold" : ""}`}
                         style={{ background: item.hex }}
-                        title={`${item.name} · ${left <= 0 ? "ამოიწურა" : `${left} ცალი`}`}
+                        title={
+                          left <= 0
+                            ? `${item.name} · ${t("sold")}`
+                            : item.name
+                        }
                         onClick={() => {
                           setColorName(item.name);
                           setPhoto(0);

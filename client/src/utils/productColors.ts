@@ -16,12 +16,16 @@ export function pickColor(
 export function productPhotos(product: IProduct, colorName?: string): string[] {
   const colors = productColors(product);
   const selected = pickColor(product, colorName);
+  // Prefer the selected variant's image, then shared gallery.
+  // Other color images stay out so switching swatches swaps the hero cleanly.
   const urls = [
     selected?.imageUrl,
     product.imageUrl,
     ...(product.images || []),
-    ...colors.map((item) => item.imageUrl),
   ];
+  if (!selected) {
+    for (const item of colors) urls.push(item.imageUrl);
+  }
   const unique: string[] = [];
   for (const url of urls) {
     const clean = String(url || "").trim();

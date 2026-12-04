@@ -7,13 +7,14 @@ import { isBannerProduct } from "../utils/pricing";
 import { breadcrumbGraph, jsonLdGraph } from "../seo/site";
 import { useLang } from "../i18n/LanguageContext";
 
+/** Admin tags field only — exact `საჩუქარი` / `gift`. No category/genre/bundle heuristics. */
+const GIFT_TAGS = new Set(["საჩუქარი", "gift"]);
+
 function isGiftProduct(product: IProduct) {
   if (isBannerProduct(product)) return false;
-  const cat = String(product.category || "").toLowerCase();
-  const genre = String(product.genre || "").toLowerCase();
-  const tags = (product.tags || []).join(" ").toLowerCase();
-  const hay = `${cat} ${genre} ${tags}`;
-  return /gift|საჩუქარ|bundle|ბუნდლ|ნაკრებ/.test(hay);
+  return (product.tags || []).some((tag) =>
+    GIFT_TAGS.has(String(tag || "").trim().toLowerCase()),
+  );
 }
 
 export default function Gifts() {

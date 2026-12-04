@@ -39,8 +39,9 @@ const ALIASES: Record<string, string[]> = {
   xbox: ["xbox"],
   sega: ["sega", "genesis", "mega drive", "dreamcast", "saturn", "master system"],
   bundles: ["bundle", "ბუნდლ", "კომპლექტ", "ნაკრებ"],
-  accessories: ["accessor", "აქსესუარ", "controller", "ჯოისტიკ", "charger"],
+  accessories: ["accessories", "accessor", "აქსესუარ", "controller", "ჯოისტიკ", "charger"],
   "chinese consoles": [
+    "chinese consoles",
     "anbernic",
     "miyoo",
     "powkiddy",
@@ -65,16 +66,31 @@ export function brandKey(platform?: string) {
     .trim();
 }
 
+/** True when `alias` appears as its own token in `haystack` (not a mid-word substring). */
+function aliasHits(haystack: string, alias: string) {
+  const a = alias.toLowerCase().trim();
+  if (!a) return false;
+  if (haystack === a) return true;
+  // Prefix aliases like "accessor" → "accessories" / Georgian stems.
+  if (a.length >= 5 && haystack.startsWith(a)) return true;
+  const escaped = a
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace(/\s+/g, "\\s+");
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}(?=[^a-z0-9]|$)`, "i").test(
+    haystack,
+  );
+}
+
 function brandFromPlatformName(name: string) {
   const n = name.toLowerCase().trim();
   if (!n) return "";
   // Prefer the longest matching alias so short keys like "nes" do not steal
-  // "Sega Genesis" / "genesis" from Sega via substring includes().
+  // "Sega Genesis" / "genesis" from Sega, and never match inside "chinese".
   let bestBrand = "";
   let bestLen = 0;
   for (const [brand, keys] of Object.entries(ALIASES)) {
     for (const k of keys) {
-      if (!(n === k || n.includes(k))) continue;
+      if (!aliasHits(n, k)) continue;
       if (k.length > bestLen) {
         bestLen = k.length;
         bestBrand = brand;
@@ -97,11 +113,14 @@ export function matchesBrand(
   const brand = brandKey(platform);
   if (!brand || brand === "all") return true;
   const cat = brandKey(product.category);
-  if (cat && (cat === brand || brandFromPlatformName(cat) === brand)) return true;
-  if (productPlatforms(product).some((name) => brandFromPlatformName(name) === brand)) {
-    return true;
+  if (cat) {
+    if (cat === brand) return true;
+    const catBrand = brandFromPlatformName(cat);
+    // Admin brand/category is authoritative once it maps to a known family.
+    // Do not fall through to loose alias checks (e.g. "nes" inside "chinese").
+    if (catBrand) return catBrand === brand;
   }
-  const keys = ALIASES[brand];
-  if (!keys || !cat) return false;
-  return keys.some((k) => cat === k || cat.includes(k));
+  return productPlatforms(product).some(
+    (name) => brandFromPlatformName(name) === brand,
+  );
 }
