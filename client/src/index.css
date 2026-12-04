@@ -5787,6 +5787,18 @@ body.dark .city-picker {
   margin: 4px 0 0;
   color: #94a3b8;
 }
+.admin-order-facts {
+  margin: 6px 0 0;
+  color: #cbd5e1;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.admin-cod-cue {
+  margin: 4px 0 0;
+  font-weight: 600;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
 .admin-order-money {
   display: flex;
   flex-direction: column;

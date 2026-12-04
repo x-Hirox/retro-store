@@ -63,6 +63,12 @@ export const messages = {
     giftsLead: "კონსოლი, თამაშები ან ნაკრები — საჩუქრად მეორადი რეტრო ტექნიკა.",
     installApp: "აპლიკაციის დაყენება",
     installAppHint: "დააინსტალირე RetroBit მთავარ ეკრანზე — სწრაფი წვდომა მაღაზიასთან.",
+    checkoutPayCard:
+      "შეკვეთის შემდეგ გადახდის გვერდზე დააჭერ «ბანკით გადახდა» — მარაგი ჩამოიჭრება გადახდის დადასტურებისას.",
+    checkoutCodTbilisi:
+      "კურიერთან გადახდა: შეკვეთა იგზავნება ტელეფონით დადასტურების შემდეგ. თანხას კურიერს ჩაბარებისას გადაუხდით.",
+    checkoutCodRegion:
+      "კურიერთან გადახდა: რეგიონული შეკვეთა იგზავნება ტელეფონით დადასტურების შემდეგ. მიტანის საფასური (15 ₾) შეიძლება წინასწარ გადახდას საჭიროებდეს; დანარჩენი თანხა — კურიერს ჩაბარებისას.",
   },
   en: {
     catAll: "All",
@@ -126,6 +132,12 @@ export const messages = {
     giftsLead: "A console, games or a bundle — used retro gear as a gift.",
     installApp: "Install app",
     installAppHint: "Install RetroBit on your home screen for quick access to the shop.",
+    checkoutPayCard:
+      "After ordering, tap «Pay with bank» on the payment page — stock is held once payment is confirmed.",
+    checkoutCodTbilisi:
+      "Cash on delivery: we ship after phone confirmation. You pay the courier on delivery.",
+    checkoutCodRegion:
+      "Cash on delivery: regional orders ship after phone confirmation. The shipping fee (15 ₾) may need to be prepaid; the rest is paid to the courier on delivery.",
   },
 } as const;
 

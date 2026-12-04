@@ -11,12 +11,14 @@ import SeoHead from "../components/SeoHead";
 import {
   SHIPPING_NOTE_SHORT_KA,
   SHIPPING_OPTIONS,
+  isRegionalShippingZone,
   shippingFeeForZone,
   shippingMeta,
   shippingOptionForValue,
   zoneFromCity,
 } from "../utils/shipping";
 import { trackInitiateCheckout } from "../lib/analytics";
+import { useLang } from "../i18n/LanguageContext";
 
 type FieldErrors = {
   fullName?: string;
@@ -72,6 +74,7 @@ function FloatField({
 
 export default function Checkout() {
   const { cart, clearCart } = useCart();
+  const { t } = useLang();
   const navigate = useNavigate();
   const location = useLocation();
   const fromCart = Boolean(
@@ -411,8 +414,10 @@ export default function Checkout() {
                 <PaymentMarks />
                 <p className="cart-ship-note checkout-pay-note">
                   {formData.paymentMethod === "cash"
-                    ? "კურიერთან გადახდა — შეკვეთა „დასადასტურებელია“; მარაგი ჩამოიჭრება ადმინის დადასტურებისას."
-                    : "შეკვეთის შემდეგ გადახდის გვერდზე დააჭერ «ბანკით გადახდა» — მარაგი ჩამოიჭრება გადახდის დადასტურებისას."}
+                    ? isRegionalShippingZone(shippingZone)
+                      ? t("checkoutCodRegion")
+                      : t("checkoutCodTbilisi")
+                    : t("checkoutPayCard")}
                 </p>
               </fieldset>
 

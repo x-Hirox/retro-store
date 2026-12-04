@@ -85,6 +85,11 @@ export function shippingFeeForZone(zone: ShippingZone) {
   return SHIPPING_BY_ZONE[zone].fee;
 }
 
+/** Non-Tbilisi zones use the 15 ₾ tariff (periphery / regions / highland). */
+export function isRegionalShippingZone(zone: ShippingZone) {
+  return zone !== "tbilisi";
+}
+
 export function shippingMeta(zone: ShippingZone) {
   return SHIPPING_BY_ZONE[zone];
 }

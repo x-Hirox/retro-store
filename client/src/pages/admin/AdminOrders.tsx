@@ -14,7 +14,10 @@ import {
   printInvoice,
   printShippingLabel,
 } from "../../utils/invoice";
-import { resolvedShippingFee } from "../../utils/shipping";
+import {
+  isRegionalShippingZone,
+  resolvedShippingFee,
+} from "../../utils/shipping";
 import AdminSaveBanner from "../../components/AdminSaveBanner";
 import { saveErrorMessage, type AdminSaveStatus } from "../../utils/adminSave";
 
@@ -75,12 +78,22 @@ function priorLabel(prior?: BuyerPrior) {
 }
 
 function shippingLine(order: AdminOrder) {
-  const { fee, meta } = resolvedShippingFee({
+  const { fee, meta, zone } = resolvedShippingFee({
     shippingFee: order.shippingFee,
     shippingZone: order.shippingZone,
     city: order.shippingAddress?.city,
   });
-  return { fee, meta };
+  return { fee, meta, zone };
+}
+
+/** One-line COD vs zone cue for the order card header. */
+function codZoneCue(order: AdminOrder) {
+  if (order.paymentMethod !== "cash") return null;
+  const { zone, fee } = shippingLine(order);
+  if (isRegionalShippingZone(zone)) {
+    return `რეგიონი COD · მიტანა ${fee.toFixed(0)} ₾ (შეიძლება წინასწარ)`;
+  }
+  return `თბილისი COD · მიტანა ${fee.toFixed(0)} ₾ · გადახდა კურიერზე`;
 }
 
 const FILTERS = [
@@ -247,6 +260,8 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
         <div className="admin-orders">
           {orders.map((order) => {
             const open = openId === order._id;
+            const ship = shippingLine(order);
+            const codCue = codZoneCue(order);
             const name =
               order.shippingAddress?.fullName ||
               `${order.user?.firstName || ""} ${order.user?.lastName || ""}`.trim() ||
@@ -268,10 +283,41 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                             fontWeight: 600,
                           }}
                         >
-                          · დასადასტურებელი
+                          · დასადასტურებელი (ტელეფონი)
                         </span>
                       ) : null}
                     </p>
+                    <p className="admin-order-facts">
+                      <span>
+                        <b>გადახდა:</b> {payLabel(order.paymentMethod)} ·{" "}
+                        {payStatusLabel(order.paymentStatus)}
+                      </span>
+                      <span aria-hidden> · </span>
+                      <span>
+                        <b>ზონა:</b> {ship.meta.label} · მიტანა{" "}
+                        {ship.fee.toFixed(0)} ₾
+                      </span>
+                      <span aria-hidden> · </span>
+                      <span>
+                        <b>დადასტურება:</b>{" "}
+                        {order.status === "PendingConfirmation"
+                          ? "ელოდება ტელეფონით დადასტურებას"
+                          : statusLabel(order.status)}
+                      </span>
+                    </p>
+                    {codCue ? (
+                      <p
+                        className="admin-cod-cue"
+                        style={{
+                          color:
+                            order.status === "PendingConfirmation"
+                              ? STATUS_COLOR.PendingConfirmation
+                              : "#94a3b8",
+                        }}
+                      >
+                        {codCue}
+                      </p>
+                    ) : null}
                     <p className="admin-muted" style={{ margin: "4px 0 0" }}>
                       ტელ:{" "}
                       {order.shippingAddress?.phone || order.user?.phone || "—"}
@@ -280,10 +326,6 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                       {order.shippingAddress?.city
                         ? `, ${order.shippingAddress.city}`
                         : ""}
-                      {(() => {
-                        const { fee, meta } = shippingLine(order);
-                        return ` · ზონა: ${meta.label} (${fee.toFixed(0)} ₾)`;
-                      })()}
                     </p>
                     <p
                       className="admin-muted admin-buyer-prior"
@@ -295,9 +337,7 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                     <small>
                       {order.createdAt
                         ? new Date(order.createdAt).toLocaleString("ka-GE")
-                        : ""}{" "}
-                      · გადახდა: <b>{payLabel(order.paymentMethod)}</b> ·{" "}
-                      {payStatusLabel(order.paymentStatus)}
+                        : ""}
                     </small>
                   </div>
                   <div className="admin-order-money">
@@ -355,8 +395,28 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                       }}
                     >
                       <div>
-                        <b>გადახდის ტიპი:</b> {payLabel(order.paymentMethod)} ·{" "}
+                        <b>გადახდის მეთოდი:</b> {payLabel(order.paymentMethod)} ·{" "}
                         {payStatusLabel(order.paymentStatus)}
+                      </div>
+                      <div>
+                        <b>დადასტურების სტატუსი:</b>{" "}
+                        {order.status === "PendingConfirmation"
+                          ? "დასადასტურებელი — ელოდება ტელეფონით/შეტყობინებით"
+                          : statusLabel(order.status)}
+                      </div>
+                      <div>
+                        <b>მიწოდების ზონა / მიტანა:</b>{" "}
+                        {(() => {
+                          const { fee, meta, zone } = shippingLine(order);
+                          const regional = isRegionalShippingZone(zone);
+                          return `${meta.label} · ${fee.toFixed(0)} ₾ · ${meta.eta}${
+                            order.paymentMethod === "cash"
+                              ? regional
+                                ? " · COD რეგიონი (მიტანა შეიძლება წინასწარ)"
+                                : " · COD თბილისი (გადახდა კურიერზე)"
+                              : ""
+                          }`;
+                        })()}
                       </div>
                       <div>
                         <b>ტელეფონი:</b>{" "}
@@ -370,13 +430,6 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                         {order.shippingAddress?.city
                           ? `, ${order.shippingAddress.city}`
                           : ""}
-                      </div>
-                      <div>
-                        <b>მიწოდების ზონა:</b>{" "}
-                        {(() => {
-                          const { fee, meta } = shippingLine(order);
-                          return `${meta.label} · მიტანა ${fee.toFixed(0)} ₾ · ${meta.eta}`;
-                        })()}
                       </div>
                       <div title="იგივე ტელეფონი ან მისამართი — მყიდველის რისკი">
                         <b>წინა შეკვეთები:</b> სულ{" "}
