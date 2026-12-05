@@ -1,8 +1,9 @@
-@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/400.css");
-@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/500.css");
-@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/600.css");
-@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/700.css");
-@import url("https://cdn.jsdelivr.net/npm/@fontsource/firago@5.3.0/800.css");
+/* Self-hosted FiraGO — bundled by Vite ('self'); no jsDelivr 400.css…800.css CDN hits */
+@import "@fontsource/firago/400.css";
+@import "@fontsource/firago/500.css";
+@import "@fontsource/firago/600.css";
+@import "@fontsource/firago/700.css";
+@import "@fontsource/firago/800.css";
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Georgian:wght@400;500;600;700;800;900&family=Orbitron:wght@600;700;900&family=Press+Start+2P&display=swap");
 
 :root {
