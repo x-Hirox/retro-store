@@ -61,9 +61,28 @@ function isoDay(date?: Date | string) {
   return value.toISOString().slice(0, 10);
 }
 
+/**
+ * Prefer no-transform so CDN proxies (Cloudflare → Vercel Edge) do not
+ * recompress and leave a stale Content-Length (GSC "Server invalid response").
+ */
+function sendCrawlerHtml(
+  res: Response,
+  html: string,
+  status = 200,
+  maxAge = 600,
+) {
+  res.status(status);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader(
+    "Cache-Control",
+    `public, max-age=${maxAge}, no-transform`,
+  );
+  res.send(html);
+}
+
 function sendSitemap(res: Response, body: string) {
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=1800");
+  res.setHeader("Cache-Control", "public, max-age=1800, no-transform");
   res.send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${body}</urlset>`,
   );
@@ -157,7 +176,7 @@ export async function sitemapXml(_req: Request, res: Response) {
 
 export function robotsTxt(_req: Request, res: Response) {
   res.setHeader("Content-Type", "text/plain; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.setHeader("Cache-Control", "public, max-age=86400, no-transform");
   res.send(
     `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /checkout\nDisallow: /cart\nDisallow: /profile\nDisallow: /login\nDisallow: /register\nDisallow: /forgot-password\nDisallow: /reset-password\nDisallow: /verify-email\nDisallow: /order-success\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,
   );
@@ -195,14 +214,15 @@ ${extra}<g:price>${range.min.toFixed(2)} GEL</g:price>
     })
     .join("");
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=900");
+  res.setHeader("Cache-Control", "public, max-age=900, no-transform");
   res.send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>RetroBit</title><link>${escapeXml(SITE_URL)}/</link><description>RetroBit product feed</description>${items}</channel></rss>`,
   );
 }
 
 function productNotFoundHtml(path: string, res: Response) {
-  res.status(404).type("html").send(
+  sendCrawlerHtml(
+    res,
     crawlerDocument({
       title: "პროდუქტი ვერ მოიძებნა",
       description: DEFAULT_DESCRIPTION,
@@ -212,6 +232,7 @@ function productNotFoundHtml(path: string, res: Response) {
       bodyHtml: "<p>ეს პროდუქტი აღარ არის RetroBit-ზე.</p>",
       noindex: true,
     }),
+    404,
   );
 }
 
@@ -232,12 +253,13 @@ export async function productCrawlerHtml(
   }
   const payload = productCrawlerPayload(product, await loadSameAs());
   if (incomingPath !== payload.path) {
-    res.setHeader("Cache-Control", "public, max-age=600");
+    res.setHeader("Cache-Control", "public, max-age=600, no-transform");
     res.redirect(301, payload.url);
     return;
   }
   const gallery = payload.photos[0] || product.imageUrl;
-  res.type("html").send(
+  sendCrawlerHtml(
+    res,
     crawlerDocument({
       title: payload.title,
       description: payload.description,
@@ -269,7 +291,8 @@ export async function categoryCrawlerHtml(
     { name: brand, path: `/category/${encodeURIComponent(brand)}` },
   ];
   if (subName) crumbs.push({ name: subName, path });
-  res.type("html").send(
+  sendCrawlerHtml(
+    res,
     crawlerDocument({
       title: h1,
       description,
@@ -286,7 +309,8 @@ export async function giftsCrawlerHtml(res: Response) {
   const h1 = "საჩუქრები";
   const description =
     "რეტრო საჩუქრები თბილისიდან: კონსოლის ბუნდლები, Nintendo, PlayStation და კომპლექტები RetroBit-ზე.";
-  res.type("html").send(
+  sendCrawlerHtml(
+    res,
     crawlerDocument({
       title: h1,
       description,
@@ -307,7 +331,8 @@ export async function giftsCrawlerHtml(res: Response) {
 }
 
 export async function homeCrawlerHtml(res: Response) {
-  res.type("html").send(
+  sendCrawlerHtml(
+    res,
     crawlerDocument({
       title: DEFAULT_TITLE,
       description: DEFAULT_DESCRIPTION,
