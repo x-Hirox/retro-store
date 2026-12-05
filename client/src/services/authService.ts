@@ -25,6 +25,8 @@ export const authService = {
     firstName?: string;
     lastName?: string;
     phone?: string;
+    /** Cloudflare Turnstile token when VITE_TURNSTILE_SITE_KEY is set. */
+    turnstileToken?: string;
   }) => {
     const response = await API.post("/auth/register", userData, {
       timeout: 15000,
@@ -51,7 +53,12 @@ export const authService = {
   },
 
   // 3. შესვლა (Login)
-  login: async (userData: { email: string; password: string }) => {
+  login: async (userData: {
+    email: string;
+    password: string;
+    /** Cloudflare Turnstile token when VITE_TURNSTILE_SITE_KEY is set. */
+    turnstileToken?: string;
+  }) => {
     const response = await API.post("/auth/login", userData);
     return response.data;
   },

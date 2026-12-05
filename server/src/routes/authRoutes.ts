@@ -21,13 +21,13 @@ import {
 
 const router = express.Router();
 
-/** softTurnstile: login integration point — no-op without keys/token (see lib/security/turnstile). */
-const loginTurnstile = softTurnstile();
+/** softTurnstile: login/register — no-op without keys/token (see lib/security/turnstile). */
+const authTurnstile = softTurnstile();
 
-router.post("/register", authRateLimit, registerUser);
+router.post("/register", authRateLimit, authTurnstile, registerUser);
 router.post("/verify-email", authRateLimit, verifyEmail);
 router.post("/resend-verification", authRateLimit, resendVerification);
-router.post("/login", authRateLimit, loginTurnstile, loginUser);
+router.post("/login", authRateLimit, authTurnstile, loginUser);
 router.post("/google", authRateLimit, googleAuth);
 router.post("/forgot-password", authRateLimit, forgotPassword);
 router.post("/reset-password", authRateLimit, resetPassword);

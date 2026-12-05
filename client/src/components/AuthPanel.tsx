@@ -14,9 +14,12 @@ import {
   passwordError,
 } from "../utils/validate";
 import type { AuthTab } from "../context/AuthModalContext";
-// Turnstile (optional): import { TurnstileField, isTurnstileEnabled } from "../lib/turnstile";
-// When VITE_TURNSTILE_SITE_KEY is set, render <TurnstileField onSuccess={setToken} />
-// on the login tab and send turnstileToken with authService.login. Server soft-verifies.
+import {
+  TurnstileField,
+  isTurnstileEnabled,
+  useTurnstileTheme,
+  type TurnstileInstance,
+} from "../lib/turnstile";
 
 declare global {
   interface Window {
@@ -60,13 +63,23 @@ export default function AuthPanel({
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [needActivation, setNeedActivation] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileInstance | null>(null);
+  const turnstileOn = isTurnstileEnabled();
+  const turnstileTheme = useTurnstileTheme();
   const googleBtnRef = useRef<HTMLDivElement>(null);
   const googleCbRef = useRef<(response: { credential: string }) => void>(() => {});
+
+  const clearTurnstile = () => {
+    setTurnstileToken("");
+    turnstileRef.current?.reset();
+  };
 
   useEffect(() => {
     setError("");
     setMessage("");
     setNeedActivation(false);
+    setTurnstileToken("");
   }, [tab]);
 
   googleCbRef.current = async (response: { credential: string }) => {
@@ -142,15 +155,24 @@ export default function AuthPanel({
       setError("ელ-ფოსტა უნდა შეიცავდეს @-ს (მაგ: name@gmail.com).");
       return;
     }
+    if (turnstileOn && !turnstileToken) {
+      setError("გთხოვთ დაასრულოთ უსაფრთხოების შემოწმება.");
+      return;
+    }
     setLoading(true);
     try {
-      const data = await authService.login({ email, password });
+      const data = await authService.login({
+        email,
+        password,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
       saveAuthSession(data);
       window.location.href = afterLoginPath(data.user);
     } catch (err: any) {
       const msg = err.response?.data?.message || "შეცდომა ავტორიზაციისას";
       setError(msg);
       setNeedActivation(msg.includes("გააქტიურ"));
+      clearTurnstile();
       setLoading(false);
     }
   };
@@ -180,6 +202,10 @@ export default function AuthPanel({
       setError(passErr);
       return;
     }
+    if (turnstileOn && !turnstileToken) {
+      setError("გთხოვთ დაასრულოთ უსაფრთხოების შემოწმება.");
+      return;
+    }
     setLoading(true);
     try {
       const response = await authService.register({
@@ -189,6 +215,7 @@ export default function AuthPanel({
         name: `${name} ${lastName}`.trim(),
         email,
         password,
+        ...(turnstileToken ? { turnstileToken } : {}),
       });
       if (response.token && response.user) {
         saveAuthSession(response);
@@ -196,8 +223,10 @@ export default function AuthPanel({
         return;
       }
       setMessage(response.message || "რეგისტრაცია წარმატებულია.");
+      clearTurnstile();
     } catch (err: any) {
       setError(err.response?.data?.message || "რეგისტრაციის შეცდომა.");
+      clearTurnstile();
     } finally {
       setLoading(false);
     }
@@ -280,6 +309,18 @@ export default function AuthPanel({
           >
             დაგავიწყდა პაროლი?
           </Link>
+          {turnstileOn && tab === "login" ? (
+            <div className="auth-turnstile">
+              <TurnstileField
+                key={`login-${turnstileTheme}`}
+                ref={turnstileRef}
+                options={{ theme: turnstileTheme, size: "flexible" }}
+                onSuccess={(token) => setTurnstileToken(token)}
+                onExpire={() => setTurnstileToken("")}
+                onError={() => setTurnstileToken("")}
+              />
+            </div>
+          ) : null}
           <button
             type="submit"
             className="auth-button"
@@ -392,6 +433,18 @@ export default function AuthPanel({
               </span>
             </label>
           </div>
+          {turnstileOn && tab === "register" ? (
+            <div className="auth-turnstile">
+              <TurnstileField
+                key={`register-${turnstileTheme}`}
+                ref={turnstileRef}
+                options={{ theme: turnstileTheme, size: "flexible" }}
+                onSuccess={(token) => setTurnstileToken(token)}
+                onExpire={() => setTurnstileToken("")}
+                onError={() => setTurnstileToken("")}
+              />
+            </div>
+          ) : null}
           <button
             type="submit"
             className="auth-button"

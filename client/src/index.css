@@ -515,6 +515,16 @@ body.dark div[style*="background-color: var(--code-bg)"]:hover {
   font-weight: 700;
   text-decoration: none;
 }
+/* Turnstile — spacing only; no frame/card around the widget. */
+.auth-turnstile {
+  margin: 4px 0 2px;
+  min-height: 0;
+  display: flex;
+  justify-content: stretch;
+}
+.auth-turnstile > div {
+  width: 100% !important;
+}
 .auth-hint {
   font-size: 0.72rem;
   font-weight: 600;
