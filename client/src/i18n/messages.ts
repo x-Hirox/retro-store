@@ -4,7 +4,7 @@ export const messages = {
   ka: {
     catAll: "ყველა",
     catChineseConsoles: "ჩინური კონსოლები",
-    search: "მოძებნე თამაშები და კონსოლები...",
+    search: "ძიება",
     games: "თამაშები",
     lightMode: "ღია",
     darkMode: "მუქი",
@@ -75,7 +75,7 @@ export const messages = {
   en: {
     catAll: "All",
     catChineseConsoles: "Chinese Consoles",
-    search: "Search games and consoles...",
+    search: "Search",
     games: "Games",
     lightMode: "Light",
     darkMode: "Dark",

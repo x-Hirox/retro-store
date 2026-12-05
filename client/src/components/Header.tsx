@@ -372,6 +372,9 @@ export default function Header({
 
             <div className="search-box-wrapper">
               <form onSubmit={handleSearchSubmit} className="search-form">
+                <button type="submit" className="search-submit" aria-label={t("search")}>
+                  🔍
+                </button>
                 <input
                   id="site-search"
                   name="q"
@@ -381,9 +384,6 @@ export default function Header({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
-                <button type="submit" aria-label={t("search")}>
-                  🔍
-                </button>
               </form>
             </div>
 
