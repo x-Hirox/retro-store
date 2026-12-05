@@ -4779,12 +4779,20 @@ html.fx-cursor select {
   position: relative;
   z-index: 4;
 }
+.card-colors .card-color,
 .card-colors i {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   border: 1px solid #fff6;
   display: block;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.card-colors .card-color.is-on {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .pd-page.has-sticky { padding-bottom: 96px; }
 @media (min-width: 801px) {
@@ -7057,9 +7065,11 @@ body.dark .card-sale {
   color: var(--sale-fg);
 }
 
+body:not(.dark) .card-colors .card-color,
 body:not(.dark) .card-colors i {
   border-color: rgba(0, 0, 0, 0.12);
 }
+body.dark .card-colors .card-color,
 body.dark .card-colors i {
   border-color: rgba(255, 255, 255, 0.2);
 }

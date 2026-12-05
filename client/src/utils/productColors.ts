@@ -15,17 +15,17 @@ export function pickColor(
 
 export function productPhotos(product: IProduct, colorName?: string): string[] {
   const colors = productColors(product);
-  const selected = pickColor(product, colorName);
-  // Prefer the selected variant's image, then shared gallery.
-  // Other color images stay out so switching swatches swaps the hero cleanly.
-  const urls = [
-    selected?.imageUrl,
-    product.imageUrl,
-    ...(product.images || []),
-  ];
-  if (!selected) {
-    for (const item of colors) urls.push(item.imageUrl);
-  }
+  // Only an explicit color name overrides the admin მთავარი ფოტო.
+  // pickColor() defaults to colors[0] — that must NOT drive listing thumbs.
+  const explicit = String(colorName || "").trim();
+  const selected = explicit
+    ? colors.find((item) => item.name === explicit)
+    : undefined;
+  // Explicit color: that color's photo (if set) → main → gallery.
+  // No selection (catalog / initial PDP): main product image first.
+  const urls = selected
+    ? [selected.imageUrl, product.imageUrl, ...(product.images || [])]
+    : [product.imageUrl, ...(product.images || [])];
   const unique: string[] = [];
   for (const url of urls) {
     const clean = String(url || "").trim();

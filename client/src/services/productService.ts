@@ -3,7 +3,7 @@ import type { IProduct } from "../types";
 import { matchProduct } from "../seo/productUrl";
 
 /** Bump when catalog images/tags change outside admin (stale sessionStorage otherwise keeps old URLs). */
-const PRODUCT_STORE = "rb-products-v5";
+const PRODUCT_STORE = "rb-products-v6";
 
 function clearLegacyProductStores() {
   try {

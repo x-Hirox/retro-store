@@ -55,6 +55,8 @@ export default function ProductDetail() {
   const [photo, setPhoto] = useState(0);
   const [qty, setQty] = useState(1);
   const [colorName, setColorName] = useState("");
+  /** Gallery follows a color only after the shopper clicks a swatch (initial hero = main). */
+  const [colorPicked, setColorPicked] = useState(false);
   const [sticky, setSticky] = useState(false);
   const [buyPinned, setBuyPinned] = useState(false);
   const [buyPinBox, setBuyPinBox] = useState({ width: 0, left: 0, height: 0 });
@@ -80,6 +82,7 @@ export default function ProductDetail() {
     setPhoto(0);
     setQty(1);
     setColorName("");
+    setColorPicked(false);
     setSticky(false);
     setBuyPinned(false);
     setBundleOn(true);
@@ -246,7 +249,7 @@ export default function ProductDetail() {
   const inCart =
     cart.find((item) => cartLineKey(item) === cartLineKey(line))?.quantity ?? 0;
   const maxQty = Math.max(1, stock);
-  const photos = productPhotos(product, colorName);
+  const photos = productPhotos(product, colorPicked ? colorName : undefined);
   const categoryPath = `/category/${encodeURIComponent(product.category || "Nintendo")}`;
   const bundleMate =
     similar.find((item) => totalStock(item) > 0) || addons[0] || null;
@@ -401,6 +404,7 @@ export default function ProductDetail() {
                         }
                         onClick={() => {
                           setColorName(item.name);
+                          setColorPicked(true);
                           setPhoto(0);
                           setQty(1);
                         }}

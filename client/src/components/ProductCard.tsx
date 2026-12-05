@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { IProduct } from "../types";
 import { productPath } from "../seo/productUrl";
@@ -53,8 +53,10 @@ function ProductCard({ product }: { product: IProduct }) {
   const sold = left <= 0;
   const low = !sold && left <= 3;
   const fromPrice = range.min !== range.max;
-  // Same photo order as PDP: default color → imageUrl → gallery (never stale collage-only).
-  const primary = productPhotos(product)[0] || product.imageUrl || "";
+  // At rest: admin მთავარი ფოტო. After swatch click: that color's photo (or main).
+  const [previewColor, setPreviewColor] = useState<string | undefined>();
+  const primary =
+    productPhotos(product, previewColor)[0] || product.imageUrl || "";
   const thumb = primary ? optimizedImage(primary, 480) : "";
 
   const body = (
@@ -96,13 +98,27 @@ function ProductCard({ product }: { product: IProduct }) {
 
         {!!product.colors?.length && (
           <div className="card-colors" aria-label="ფერები">
-            {product.colors.slice(0, 5).map((item) => (
-              <i
-                key={item.name}
-                style={{ background: item.hex }}
-                title={`${item.name} — ${colorStock(item)} ცალი`}
-              />
-            ))}
+            {product.colors.slice(0, 5).map((item) => {
+              const on = previewColor === item.name;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  className={`card-color${on ? " is-on" : ""}`}
+                  style={{ background: item.hex }}
+                  title={`${item.name} — ${colorStock(item)} ცალი`}
+                  aria-label={item.name}
+                  aria-pressed={on}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setPreviewColor((prev) =>
+                      prev === item.name ? undefined : item.name,
+                    );
+                  }}
+                />
+              );
+            })}
           </div>
         )}
       </div>

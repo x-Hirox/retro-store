@@ -1,6 +1,10 @@
 import { Router } from "express";
-import { protect, adminOnly } from "../middleware/authMiddleware.js";
-import { rateLimit } from "../utils/security.js";
+import {
+  publicFormRateLimit,
+  rateLimit,
+  requireAdmin,
+  requireAuth,
+} from "../lib/security/index.js";
 import {
   reviews,
   faqs,
@@ -37,45 +41,45 @@ router.get("/collections", collections.list);
 router.get("/collections/brand/:brand", getCollectionByBrand);
 router.get("/settings", getSettings);
 
-router.post("/newsletter", rateLimit(15 * 60 * 1000, 8), subscribeNewsletter);
+router.post("/newsletter", publicFormRateLimit, subscribeNewsletter);
 router.post("/chat/ask", rateLimit(5 * 60 * 1000, 20), askChat);
-router.post("/sell-quote", rateLimit(15 * 60 * 1000, 8), submitSellQuote);
+router.post("/sell-quote", publicFormRateLimit, submitSellQuote);
 
-router.post("/reviews", protect, adminOnly, reviews.create);
-router.put("/reviews/:id", protect, adminOnly, reviews.update);
-router.delete("/reviews/:id", protect, adminOnly, reviews.remove);
+router.post("/reviews", requireAuth, requireAdmin, reviews.create);
+router.put("/reviews/:id", requireAuth, requireAdmin, reviews.update);
+router.delete("/reviews/:id", requireAuth, requireAdmin, reviews.remove);
 
-router.post("/faqs", protect, adminOnly, faqs.create);
-router.put("/faqs/:id", protect, adminOnly, faqs.update);
-router.delete("/faqs/:id", protect, adminOnly, faqs.remove);
+router.post("/faqs", requireAuth, requireAdmin, faqs.create);
+router.put("/faqs/:id", requireAuth, requireAdmin, faqs.update);
+router.delete("/faqs/:id", requireAuth, requireAdmin, faqs.remove);
 
-router.post("/chat-replies", protect, adminOnly, chatReplies.create);
-router.put("/chat-replies/:id", protect, adminOnly, chatReplies.update);
-router.delete("/chat-replies/:id", protect, adminOnly, chatReplies.remove);
+router.post("/chat-replies", requireAuth, requireAdmin, chatReplies.create);
+router.put("/chat-replies/:id", requireAuth, requireAdmin, chatReplies.update);
+router.delete("/chat-replies/:id", requireAuth, requireAdmin, chatReplies.remove);
 
-router.get("/chat-messages", protect, adminOnly, chatMessages.list);
-router.delete("/chat-messages/:id", protect, adminOnly, chatMessages.remove);
+router.get("/chat-messages", requireAuth, requireAdmin, chatMessages.list);
+router.delete("/chat-messages/:id", requireAuth, requireAdmin, chatMessages.remove);
 
-router.post("/platform-cards", protect, adminOnly, platformCards.create);
-router.put("/platform-cards/:id", protect, adminOnly, platformCards.update);
-router.delete("/platform-cards/:id", protect, adminOnly, platformCards.remove);
+router.post("/platform-cards", requireAuth, requireAdmin, platformCards.create);
+router.put("/platform-cards/:id", requireAuth, requireAdmin, platformCards.update);
+router.delete("/platform-cards/:id", requireAuth, requireAdmin, platformCards.remove);
 
-router.put("/page-media/:id", protect, adminOnly, updatePageMedia);
+router.put("/page-media/:id", requireAuth, requireAdmin, updatePageMedia);
 
-router.post("/brands", protect, adminOnly, brands.create);
-router.put("/brands/:id", protect, adminOnly, brands.update);
-router.delete("/brands/:id", protect, adminOnly, brands.remove);
+router.post("/brands", requireAuth, requireAdmin, brands.create);
+router.put("/brands/:id", requireAuth, requireAdmin, brands.update);
+router.delete("/brands/:id", requireAuth, requireAdmin, brands.remove);
 
-router.post("/arcade-games", protect, adminOnly, arcadeGames.create);
-router.put("/arcade-games/:id", protect, adminOnly, arcadeGames.update);
-router.delete("/arcade-games/:id", protect, adminOnly, arcadeGames.remove);
+router.post("/arcade-games", requireAuth, requireAdmin, arcadeGames.create);
+router.put("/arcade-games/:id", requireAuth, requireAdmin, arcadeGames.update);
+router.delete("/arcade-games/:id", requireAuth, requireAdmin, arcadeGames.remove);
 
-router.post("/collections", protect, adminOnly, collections.create);
-router.put("/collections/:id", protect, adminOnly, collections.update);
-router.delete("/collections/:id", protect, adminOnly, collections.remove);
+router.post("/collections", requireAuth, requireAdmin, collections.create);
+router.put("/collections/:id", requireAuth, requireAdmin, collections.update);
+router.delete("/collections/:id", requireAuth, requireAdmin, collections.remove);
 
-router.put("/settings", protect, adminOnly, updateSettings);
-router.get("/newsletter", protect, adminOnly, listSubscribers);
-router.get("/sell-quotes", protect, adminOnly, listSellQuotes);
+router.put("/settings", requireAuth, requireAdmin, updateSettings);
+router.get("/newsletter", requireAuth, requireAdmin, listSubscribers);
+router.get("/sell-quotes", requireAuth, requireAdmin, listSellQuotes);
 
 export default router;

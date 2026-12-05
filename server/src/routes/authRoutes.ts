@@ -12,22 +12,28 @@ import {
   listUsers,
   testMail,
 } from "../controllers/authController.js";
-import { protect, adminOnly } from "../middleware/authMiddleware.js";
-import { rateLimit } from "../utils/security.js";
+import {
+  authRateLimit,
+  requireAdmin,
+  requireAuth,
+  softTurnstile,
+} from "../lib/security/index.js";
 
 const router = express.Router();
-const authLimit = rateLimit(15 * 60 * 1000, 12);
 
-router.post("/register", authLimit, registerUser);
-router.post("/verify-email", authLimit, verifyEmail);
-router.post("/resend-verification", authLimit, resendVerification);
-router.post("/login", authLimit, loginUser);
-router.post("/google", authLimit, googleAuth);
-router.post("/forgot-password", authLimit, forgotPassword);
-router.post("/reset-password", authLimit, resetPassword);
-router.get("/me", protect, getMe);
-router.put("/me", protect, updateProfile);
-router.get("/users", protect, adminOnly, listUsers);
-router.post("/test-mail", protect, adminOnly, testMail);
+/** softTurnstile: login integration point — no-op without keys/token (see lib/security/turnstile). */
+const loginTurnstile = softTurnstile();
+
+router.post("/register", authRateLimit, registerUser);
+router.post("/verify-email", authRateLimit, verifyEmail);
+router.post("/resend-verification", authRateLimit, resendVerification);
+router.post("/login", authRateLimit, loginTurnstile, loginUser);
+router.post("/google", authRateLimit, googleAuth);
+router.post("/forgot-password", authRateLimit, forgotPassword);
+router.post("/reset-password", authRateLimit, resetPassword);
+router.get("/me", requireAuth, getMe);
+router.put("/me", requireAuth, updateProfile);
+router.get("/users", requireAuth, requireAdmin, listUsers);
+router.post("/test-mail", requireAuth, requireAdmin, testMail);
 
 export default router;

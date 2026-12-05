@@ -14,6 +14,9 @@ import {
   passwordError,
 } from "../utils/validate";
 import type { AuthTab } from "../context/AuthModalContext";
+// Turnstile (optional): import { TurnstileField, isTurnstileEnabled } from "../lib/turnstile";
+// When VITE_TURNSTILE_SITE_KEY is set, render <TurnstileField onSuccess={setToken} />
+// on the login tab and send turnstileToken with authService.login. Server soft-verifies.
 
 declare global {
   interface Window {
