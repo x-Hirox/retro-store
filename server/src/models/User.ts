@@ -1,5 +1,7 @@
 import mongoose, { Document, Schema } from "mongoose";
 
+export type AuthProvider = "local" | "google";
+
 export interface IUser extends Document {
   name?: string;
   firstName?: string;
@@ -10,6 +12,7 @@ export interface IUser extends Document {
   email: string;
   password: string;
   role: "customer" | "admin";
+  authProvider: AuthProvider;
   isVerified: boolean;
   verificationToken?: string | null;
   verificationCode?: string | null;
@@ -47,6 +50,11 @@ const userSchema = new Schema<IUser>(
       type: String,
       enum: ["customer", "admin"],
       default: "customer",
+    },
+    authProvider: {
+      type: String,
+      enum: ["local", "google"],
+      default: "local",
     },
     isVerified: {
       type: Boolean,

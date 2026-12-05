@@ -16,7 +16,9 @@ export function saveAuthSession(data: {
     firstName?: string;
     lastName?: string;
     phone?: string;
+    authProvider?: "local" | "google";
     isVerified?: boolean;
+    emailVerified?: boolean;
   };
 }): void {
   localStorage.setItem("token", data.token);
@@ -25,12 +27,24 @@ export function saveAuthSession(data: {
   }
 }
 
+/** Matches setup banner / after-login redirect: first + last + phone. */
+export function isProfileComplete(user?: {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+} | null): boolean {
+  return Boolean(
+    String(user?.firstName || "").trim() &&
+      String(user?.lastName || "").trim() &&
+      String(user?.phone || "").trim(),
+  );
+}
+
 export function afterLoginPath(user?: {
   role?: string;
   firstName?: string;
   lastName?: string;
   phone?: string;
 }): string {
-  const incomplete = !user?.firstName || !user?.lastName || !user?.phone;
-  return incomplete ? "/profile?setup=1" : "/";
+  return isProfileComplete(user) ? "/" : "/profile?setup=1";
 }

@@ -16,6 +16,7 @@ import OrderTracker from "../components/OrderTracker";
 import { canCustomerCancel, statusLabel } from "../utils/orderStatus";
 import { isValidPersonName, normalizeGePhone } from "../utils/validate";
 import SeoHead from "../components/SeoHead";
+import { isProfileComplete } from "../lib/authSession";
 
 type Order = {
   _id: string;
@@ -53,8 +54,22 @@ type StoredUser = {
   phone?: string;
   address?: string;
   city?: string;
+  authProvider?: "local" | "google";
   isVerified?: boolean;
+  emailVerified?: boolean;
 };
+
+function isEmailVerified(user: StoredUser | null | undefined): boolean {
+  if (!user) return false;
+  if (user.authProvider === "google") return true;
+  if (user.emailVerified === true) return true;
+  if (user.isVerified === true) return true;
+  return false;
+}
+
+function needsSetupNag(user: StoredUser | null | undefined): boolean {
+  return !isProfileComplete(user);
+}
 
 function readCachedUser(): StoredUser | null {
   try {
@@ -162,15 +177,21 @@ export default function Profile() {
   const { t } = useLang();
   const navigate = useNavigate();
   const [params, setSearchParams] = useSearchParams();
-  const setup = params.get("setup") === "1";
+  const setupParam = params.get("setup") === "1";
+  const [cachedUser, setCachedUser] = useState<StoredUser | null>(() =>
+    readCachedUser(),
+  );
+  const profileIncomplete = needsSetupNag(cachedUser);
+  // Ignore stale ?setup=1 when required fields are already filled
+  const setup = setupParam && profileIncomplete;
   const section: ProfileSection =
     params.get("tab") === "orders" && !setup ? "orders" : "edit";
 
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [verified, setVerified] = useState(
-    () => readCachedUser()?.isVerified !== false,
+  const [verified, setVerified] = useState(() =>
+    isEmailVerified(readCachedUser()),
   );
   const [orders, setOrders] = useState<Order[]>([]);
   const [form, setForm] = useState(() => formFromUser(readCachedUser()));
@@ -179,6 +200,8 @@ export default function Profile() {
     const nextParams = new URLSearchParams(params);
     if (next === "orders") nextParams.set("tab", "orders");
     else nextParams.delete("tab");
+    // Drop setup flag once profile is complete
+    if (!needsSetupNag(cachedUser)) nextParams.delete("setup");
     setSearchParams(nextParams, { replace: true });
   };
 
@@ -198,8 +221,14 @@ export default function Profile() {
       } catch {
         /* keep cached user for instant shell */
       }
-      setVerified(user?.isVerified !== false);
+      setCachedUser(user);
+      setVerified(isEmailVerified(user));
       setForm(formFromUser(user));
+      if (params.get("setup") === "1" && !needsSetupNag(user)) {
+        const nextParams = new URLSearchParams(params);
+        nextParams.delete("setup");
+        setSearchParams(nextParams, { replace: true });
+      }
       const { data } = await API.get("/orders/myorders");
       setOrders(data || []);
     } catch {
@@ -210,7 +239,14 @@ export default function Profile() {
   };
 
   useEffect(() => {
+    // Clear stale ?setup=1 from cache before /auth/me returns
+    if (setupParam && !profileIncomplete) {
+      const nextParams = new URLSearchParams(params);
+      nextParams.delete("setup");
+      setSearchParams(nextParams, { replace: true });
+    }
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only refresh
   }, []);
 
   const save = async (e: React.FormEvent) => {
@@ -237,8 +273,10 @@ export default function Profile() {
         city: form.city,
       });
       localStorage.setItem("user", JSON.stringify(data.user));
+      setCachedUser(data.user);
+      setVerified(isEmailVerified(data.user));
       setMessage("პროფილი შენახულია");
-      if (setup) {
+      if (setupParam) {
         window.setTimeout(() => navigate("/"), 700);
       }
     } catch (err: any) {

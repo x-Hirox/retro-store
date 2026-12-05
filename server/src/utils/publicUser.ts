@@ -46,6 +46,9 @@ export function publicUser(user: IUser) {
     ? String(user.lastName || "").trim()
     : fromName.lastName;
   const joined = `${firstName} ${lastName}`.trim();
+  const emailVerified = Boolean(user.isVerified);
+  const authProvider =
+    user.authProvider === "google" ? "google" : "local";
   return {
     id: user._id,
     email: user.email,
@@ -57,6 +60,9 @@ export function publicUser(user: IUser) {
     address: user.address || "",
     city: user.city || "",
     role,
-    isVerified: Boolean(user.isVerified),
+    authProvider,
+    // Keep isVerified for older clients; emailVerified is the canonical name
+    isVerified: emailVerified,
+    emailVerified,
   };
 }

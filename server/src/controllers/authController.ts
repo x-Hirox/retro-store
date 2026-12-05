@@ -200,6 +200,7 @@ export const registerUser = async (
       phone,
       email,
       password: hashedPassword,
+      authProvider: "local",
       isVerified: false,
       verificationToken: token,
       verificationCode: code,
@@ -432,6 +433,7 @@ export const googleAuth = async (
         firstName,
         lastName,
         password: randomPassword,
+        authProvider: "google",
         isVerified: true,
         role,
       });
@@ -439,6 +441,10 @@ export const googleAuth = async (
       let dirty = false;
       if (!user.isVerified) {
         user.isVerified = true;
+        dirty = true;
+      }
+      if (user.authProvider !== "google") {
+        user.authProvider = "google";
         dirty = true;
       }
       if (user.role !== role) {
@@ -496,7 +502,7 @@ export const getMe = async (
   try {
     const userId = req.user?.id;
     const user = await User.findById(userId).select(
-      "name firstName lastName phone address city email role",
+      "name firstName lastName phone address city email role isVerified authProvider",
     );
     if (!user) {
       res.status(401).json({ message: "მომხმარებელი ვერ მოიძებნა" });

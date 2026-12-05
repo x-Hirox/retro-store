@@ -12,7 +12,9 @@ export interface IAuthResponse {
     address?: string;
     city?: string;
     role?: string;
+    authProvider?: "local" | "google";
     isVerified?: boolean;
+    emailVerified?: boolean;
   };
 }
 
