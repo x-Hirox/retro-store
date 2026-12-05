@@ -44,9 +44,9 @@ type Tab =
 const inputStyle: CSSProperties = {
   padding: "10px",
   borderRadius: "6px",
-  border: "1px solid #475569",
-  background: "#0f172a",
-  color: "#fff",
+  border: "1px solid #d1d5db",
+  background: "#ffffff",
+  color: "#111827",
   width: "100%",
   boxSizing: "border-box",
 };
@@ -56,11 +56,11 @@ export default function AdminContent() {
 
   return (
     <div>
-      <p style={{ margin: "0 0 14px", fontSize: 13, color: "#94a3b8" }}>
+      <p style={{ margin: "0 0 14px", fontSize: 13, color: "#4b5563" }}>
         კონსოლების ბარათები = კატეგორიის სურათები. ბრენდები = მთავარი გვერდის ლოგოები.
         სოციალური = ფუტერის ლინკები. პროდუქტები, ფასდაკლება და ბანერები ზედა ტაბებშია.
       </p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
+      <div className="admin-subtabs">
         {(
           [
             ["platforms", "კონსოლების ბარათები"],
@@ -76,15 +76,9 @@ export default function AdminContent() {
         ).map(([id, label]) => (
           <button
             key={id}
+            type="button"
             onClick={() => setTab(id)}
-            style={{
-              padding: "8px 12px",
-              background: tab === id ? "#38bdf8" : "#1e293b",
-              color: "#fff",
-              border: "none",
-              borderRadius: 8,
-              cursor: "pointer",
-            }}
+            className={tab === id ? "on" : undefined}
           >
             {label}
           </button>
@@ -290,10 +284,10 @@ function InboxAdmin() {
       <h3>ჩატის შემოსული შეტყობინებები</h3>
       {items.length === 0 && <p>ჯერ შეტყობინება არ არის.</p>}
       {items.map((item) => (
-        <div key={item._id} style={{ background: "#1e293b", padding: 12, borderRadius: 8, marginBottom: 8 }}>
+        <div key={item._id} className="admin-inbox-item">
           <strong>{item.visitorName || "სტუმარი"}</strong>
           <p>{item.message}</p>
-          {item.reply && <p style={{ color: "#86efac" }}>პასუხი: {item.reply}</p>}
+          {item.reply && <p style={{ color: "#059669" }}>პასუხი: {item.reply}</p>}
         </div>
       ))}
     </div>
@@ -334,7 +328,7 @@ function BrandsAdmin() {
         load();
       }}
     >
-      <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
+      <p style={{ margin: 0, fontSize: 13, color: "#4b5563" }}>
         მთავარი გვერდის „მოძებნე ბრენდის მიხედვით“ ზოლი. PNG, JPG, WebP, SVG ან
         GIF — ატვირთე Cloudinary-ზე ან ჩასვი ლინკი. ბმული: /category/Nintendo.
       </p>
@@ -541,10 +535,10 @@ function SocialsAdmin() {
         e.preventDefault();
         void saveSocials();
       }}
-      style={{ display: "grid", gap: 10, background: "#1e293b", padding: 20, borderRadius: 12 }}
+      className="admin-panel-card"
     >
       <h3>სოციალური ქსელები</h3>
-      <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
+      <p style={{ margin: 0, fontSize: 13, color: "#4b5563" }}>
         ცარიელი ველი ფუტერში არ გამოჩნდება. თუ https:// გამოტოვე, შენახვისას დაემატება.
       </p>
       <AdminSaveBanner status={status} scroll={false} />
@@ -557,7 +551,7 @@ function SocialsAdmin() {
           ["socialX", "X / Twitter", "https://x.com/..."],
         ] as const
       ).map(([key, label, placeholder]) => (
-        <label key={key} style={{ display: "grid", gap: 4, fontSize: 13, color: "#cbd5e1" }}>
+        <label key={key} style={{ display: "grid", gap: 4, fontSize: 13, color: "#374151" }}>
           {label}
           <input
             style={inputStyle}
@@ -573,7 +567,7 @@ function SocialsAdmin() {
           />
         </label>
       ))}
-      <p style={{ margin: "8px 0 0", fontSize: 13, color: "#94a3b8" }}>სხვა არხები</p>
+      <p style={{ margin: "8px 0 0", fontSize: 13, color: "#4b5563" }}>სხვა არხები</p>
       {(form.extraSocials || []).map((row, index) => (
         <div key={index} style={{ display: "grid", gridTemplateColumns: "1fr 2fr auto", gap: 8 }}>
           <input
@@ -612,7 +606,7 @@ function SocialsAdmin() {
       ))}
       <button
         type="button"
-        style={{ ...smallBtn("#334155"), padding: "10px", justifySelf: "start" }}
+        style={{ ...smallBtn("#6b7280"), padding: "10px", justifySelf: "start" }}
         onClick={() =>
           setForm({
             ...form,
@@ -688,7 +682,7 @@ function SettingsAdmin() {
           setSaving(false);
         }
       }}
-      style={{ display: "grid", gap: 10, background: "#1e293b", padding: 20, borderRadius: 12 }}
+      className="admin-panel-card"
     >
       <h3>საიტის ტექსტები (ჩატი, ფუტერი)</h3>
       <AdminSaveBanner status={status} scroll={false} />
@@ -711,7 +705,7 @@ function SettingsAdmin() {
         />
       ))}
       <h3>დაბრუნების წესები</h3>
-      <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
+      <p style={{ margin: 0, fontSize: 13, color: "#4b5563" }}>
         ჩანს /returns გვერდზე და checkout-ის ჩექბოქსზე. ფუტერში მხოლოდ პატარა იურიდიული ბმულია — ნავიგაციაში არა.
         ცარიელი რომ დატოვო, საიტი ნაგულისხმევ ტექსტს აჩვენებს.
       </p>
@@ -723,7 +717,7 @@ function SettingsAdmin() {
       />
       <button
         type="button"
-        style={{ ...smallBtn("#334155"), padding: "10px" }}
+        style={{ ...smallBtn("#6b7280"), padding: "10px" }}
         onClick={() => setForm({ ...form, returnsPolicy: DEFAULT_RETURNS_POLICY })}
       >
         ნაგულისხმევი ტექსტის ჩასმა

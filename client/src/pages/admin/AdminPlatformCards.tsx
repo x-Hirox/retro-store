@@ -19,9 +19,9 @@ import {
 const inputStyle: CSSProperties = {
   padding: "10px",
   borderRadius: "6px",
-  border: "1px solid #475569",
-  background: "#0f172a",
-  color: "#fff",
+  border: "1px solid #d1d5db",
+  background: "#ffffff",
+  color: "#111827",
   width: "100%",
   boxSizing: "border-box",
 };

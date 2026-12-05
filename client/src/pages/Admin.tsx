@@ -396,7 +396,7 @@ export default function Admin() {
           <div
             className="admin-form"
             style={{
-              borderColor: editingId ? "#f59e0b" : "#334155",
+              borderColor: editingId ? "#f59e0b" : "#e5e7eb",
             }}
           >
             <div className="admin-form-head">
@@ -723,9 +723,9 @@ export default function Admin() {
 const inputStyle: CSSProperties = {
   padding: "10px",
   borderRadius: "6px",
-  border: "1px solid #475569",
-  background: "#0f172a",
-  color: "#fff",
+  border: "1px solid #d1d5db",
+  background: "#ffffff",
+  color: "#111827",
   width: "100%",
   boxSizing: "border-box",
 };

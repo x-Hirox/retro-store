@@ -312,7 +312,7 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                           color:
                             order.status === "PendingConfirmation"
                               ? STATUS_COLOR.PendingConfirmation
-                              : "#94a3b8",
+                              : "#6b7280",
                         }}
                       >
                         {codCue}

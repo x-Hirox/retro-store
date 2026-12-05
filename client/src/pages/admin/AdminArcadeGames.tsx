@@ -15,9 +15,9 @@ import { ARCADE_PLATFORMS, slugFromTitle } from "../../data/arcadeGames";
 const inputStyle: CSSProperties = {
   padding: "10px",
   borderRadius: "6px",
-  border: "1px solid #475569",
-  background: "#0f172a",
-  color: "#fff",
+  border: "1px solid #d1d5db",
+  background: "#ffffff",
+  color: "#111827",
   width: "100%",
   boxSizing: "border-box",
 };
@@ -228,7 +228,7 @@ export default function AdminArcadeGames() {
             display: "flex",
             alignItems: "center",
             gap: 8,
-            color: "#cbd5e1",
+            color: "#4b5563",
             fontSize: 14,
           }}
         >
@@ -280,7 +280,7 @@ export default function AdminArcadeGames() {
                         style={{
                           fontSize: 12,
                           fontWeight: 600,
-                          color: item.enabled ? "#34d399" : "#94a3b8",
+                          color: item.enabled ? "#059669" : "#6b7280",
                         }}
                       >
                         {item.enabled ? "ON" : "OFF"}

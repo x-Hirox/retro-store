@@ -12,7 +12,6 @@ import type { ICollectionPage, IPlatformCard, IProduct } from "../types";
 import { getSalePrice, isBannerProduct } from "../utils/pricing";
 import ProductCard from "../components/ProductCard";
 import ShopFilters from "../components/ShopFilters";
-import ReviewsSection from "../components/ReviewsSection";
 import FaqSection from "../components/FaqSection";
 import RecentlyViewed from "../components/RecentlyViewed";
 import BestSellersSlider from "../components/BestSellersSlider";
@@ -630,7 +629,6 @@ export default function CategoryView() {
       </div>
 
       <LazyMount>
-        <ReviewsSection />
         <BestSellersSlider
           products={catalogProducts}
           loading={loading}
