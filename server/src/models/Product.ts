@@ -1,4 +1,4 @@
-import { Schema, model, Document } from "mongoose";
+import { Schema, model, Document, Types } from "mongoose";
 
 export interface IProductColor {
   name: string;
@@ -15,6 +15,8 @@ export interface IProduct extends Document {
   price: number;
   discount?: number; // 🟢 ფასდაკლების პროცენტი
   category: string;
+  /** Dynamic nav/catalog categories (multi). Legacy `category` / kind / tags still work. */
+  categoryIds?: Types.ObjectId[];
   imageUrl: string;
   images?: string[];
   colors?: IProductColor[];
@@ -37,6 +39,10 @@ const ProductSchema = new Schema<IProduct>({
   price: { type: Number, required: true },
   discount: { type: Number, default: 0 },
   category: { type: String, required: true },
+  categoryIds: {
+    type: [{ type: Schema.Types.ObjectId, ref: "Category" }],
+    default: [],
+  },
   imageUrl: { type: String, required: true },
   images: { type: [String], default: [] },
   colors: {

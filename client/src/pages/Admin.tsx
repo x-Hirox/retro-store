@@ -6,7 +6,12 @@ import {
   deleteProduct,
   updateProduct,
 } from "../services/productService";
-import type { IPlatformCard, IProduct, IProductColor } from "../types";
+import type {
+  ICategory,
+  IPlatformCard,
+  IProduct,
+  IProductColor,
+} from "../types";
 import AdminContent from "./AdminContent";
 import ImageUrlField, {
   GalleryImagesField,
@@ -16,6 +21,7 @@ import AdminDashboard from "./admin/AdminDashboard";
 import AdminOrders from "./admin/AdminOrders";
 import AdminCustomers from "./admin/AdminCustomers";
 import { getPlatformCards } from "../services/contentService";
+import { getCategories } from "../services/categoryService";
 import {
   comparePlatformNames,
   PLATFORM_BRANDS,
@@ -26,7 +32,17 @@ import { productPlatforms } from "../utils/productPlatforms";
 import SeoHead from "../components/SeoHead";
 import AdminSaveBanner from "../components/AdminSaveBanner";
 import { saveErrorMessage, type AdminSaveStatus } from "../utils/adminSave";
-import { parseTags, productSearchText } from "../utils/tags";
+import {
+  hasGiftTag,
+  parseTags,
+  productSearchText,
+  stripGiftTags,
+  syncGiftTags,
+} from "../utils/tags";
+import {
+  inferCategoryIds,
+  isGiftCategory,
+} from "../utils/categoryMatch";
 import {
   CONDITION_OPTIONS,
   conditionLabel,
@@ -109,10 +125,13 @@ export default function Admin() {
   const [images, setImages] = useState<string[]>([]);
   const [category, setCategory] = useState("PlayStation");
   const [platformCards, setPlatformCards] = useState<IPlatformCard[]>([]);
+  const [catalogCategories, setCatalogCategories] = useState<ICategory[]>([]);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const isBannerEditor = activeTab === "banners";
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [genre, setGenre] = useState("");
   const [tags, setTags] = useState("");
+  const [showInGifts, setShowInGifts] = useState(false);
   const [isBestSeller, setIsBestSeller] = useState(false);
   const [condition, setCondition] = useState<ProductCondition | "">("");
   const [kind, setKind] = useState<ProductKind | "">("");
@@ -136,7 +155,67 @@ export default function Admin() {
     getPlatformCards()
       .then(setPlatformCards)
       .catch(() => setPlatformCards([]));
+    getCategories()
+      .then((list) =>
+        setCatalogCategories(
+          [...list].sort(
+            (a, b) =>
+              (a.order ?? 0) - (b.order ?? 0) ||
+              String(a.name).localeCompare(String(b.name)),
+          ),
+        ),
+      )
+      .catch(() => setCatalogCategories([]));
   }, []);
+
+  const giftCategory = useMemo(
+    () => catalogCategories.find((cat) => isGiftCategory(cat)) || null,
+    [catalogCategories],
+  );
+
+  // If categories load after "edit" was clicked, fill multi-select from legacy fields.
+  useEffect(() => {
+    if (!editingId || !catalogCategories.length) return;
+    if (selectedCategoryIds.length) return;
+    const product = products.find((p) => String(p._id) === String(editingId));
+    if (!product || isBannerProduct(product)) return;
+    const inferred = inferCategoryIds(product, catalogCategories);
+    if (!inferred.length) return;
+    setSelectedCategoryIds(inferred);
+    if (giftCategory && inferred.includes(String(giftCategory._id))) {
+      setShowInGifts(true);
+    }
+  }, [
+    catalogCategories,
+    editingId,
+    products,
+    selectedCategoryIds.length,
+    giftCategory,
+  ]);
+
+  const toggleCategoryId = (id: string, checked: boolean) => {
+    setSelectedCategoryIds((prev) => {
+      const next = checked
+        ? prev.includes(id)
+          ? prev
+          : [...prev, id]
+        : prev.filter((item) => item !== id);
+      if (giftCategory) {
+        setShowInGifts(next.includes(String(giftCategory._id)));
+      }
+      return next;
+    });
+  };
+
+  const setGiftsChecked = (checked: boolean) => {
+    setShowInGifts(checked);
+    if (!giftCategory) return;
+    const id = String(giftCategory._id);
+    setSelectedCategoryIds((prev) => {
+      if (checked) return prev.includes(id) ? prev : [...prev, id];
+      return prev.filter((item) => item !== id);
+    });
+  };
 
   const platformGroups = useMemo(() => {
     const byBrand = new Map<string, string[]>();
@@ -227,6 +306,7 @@ export default function Admin() {
         images: isBannerEditor ? [] : images,
         colors: namedColors,
         category: isBannerEditor ? bannerCategory : category,
+        categoryIds: isBannerEditor ? [] : selectedCategoryIds,
         isHeroBanner: isBannerEditor
           ? bannerCategory !== "banner-middle" &&
             bannerCategory !== "banner-bottom"
@@ -234,7 +314,9 @@ export default function Admin() {
         platform: isBannerEditor ? "" : platforms[0] || "",
         platforms: isBannerEditor ? [] : platforms,
         genre: isBannerEditor ? "" : genre,
-        tags: isBannerEditor ? [] : parseTags(tags),
+        tags: isBannerEditor
+          ? []
+          : syncGiftTags(parseTags(tags), showInGifts),
         condition: isBannerEditor ? "" : parseCondition(condition),
         kind: isBannerEditor ? "" : parseKind(kind),
         isBestSeller: isBannerEditor ? false : isBestSeller,
@@ -275,7 +357,18 @@ export default function Admin() {
     setCategory(p.category || "PlayStation");
     setPlatforms(productPlatforms(p));
     setGenre(p.genre || "");
-    setTags((p.tags || []).join(", "));
+    {
+      const productTags = p.tags || [];
+      const inferred = inferCategoryIds(p, catalogCategories);
+      setSelectedCategoryIds(inferred);
+      const giftOn =
+        hasGiftTag(productTags) ||
+        (giftCategory
+          ? inferred.includes(String(giftCategory._id))
+          : false);
+      setShowInGifts(giftOn);
+      setTags(stripGiftTags(productTags).join(", "));
+    }
     setIsBestSeller(!!p.isBestSeller);
     setCondition(isBannerProduct(p) ? "" : productCondition(p));
     setKind(isBannerProduct(p) ? "" : productKind(p));
@@ -294,9 +387,11 @@ export default function Admin() {
     setImageUrl("");
     setImages([]);
     setCategory("PlayStation");
+    setSelectedCategoryIds([]);
     setPlatforms([]);
     setGenre("");
     setTags("");
+    setShowInGifts(false);
     setIsBestSeller(false);
     setCondition("");
     setKind("");
@@ -557,6 +652,51 @@ export default function Admin() {
                       </option>
                     ))}
                   </select>
+                  <p className="admin-muted" style={{ margin: 0 }}>
+                    ძირითადი ბრენდი პლატფორმებისთვის. ქვემოთ კატეგორიები —
+                    სადაც პროდუქტი გამოჩნდება (მრავალი).
+                  </p>
+                  <div
+                    className="admin-category-multiselect"
+                    style={{
+                      display: "grid",
+                      gap: 8,
+                      padding: "10px 12px",
+                      border: "1px solid #d1d5db",
+                      borderRadius: 6,
+                      background: "#fff",
+                    }}
+                  >
+                    <strong style={{ fontSize: 13, color: "#111827" }}>
+                      კატეგორიები (მრავალი)
+                    </strong>
+                    {catalogCategories.length === 0 ? (
+                      <p className="admin-muted" style={{ margin: 0 }}>
+                        კატეგორიები იტვირთება… ან დაამატე კონტენტი → კატეგორიები.
+                      </p>
+                    ) : (
+                      catalogCategories.map((cat) => {
+                        const id = String(cat._id);
+                        const checked = selectedCategoryIds.includes(id);
+                        return (
+                          <label key={id} className="admin-check">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) =>
+                                toggleCategoryId(id, e.target.checked)
+                              }
+                            />
+                            {cat.name}
+                            {cat.nameEn && cat.nameEn !== cat.name
+                              ? ` / ${cat.nameEn}`
+                              : ""}
+                            {isGiftCategory(cat) ? " (/gifts)" : ""}
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
                   <PlatformMultiSelect
                     groups={platformGroups}
                     activeBrand={category}
@@ -570,15 +710,28 @@ export default function Admin() {
                     onChange={(e) => setGenre(e.target.value)}
                     style={inputStyle}
                   />
+                  <label className="admin-check">
+                    <input
+                      type="checkbox"
+                      checked={showInGifts}
+                      onChange={(e) => setGiftsChecked(e.target.checked)}
+                    />
+                    საჩუქრებში გამოჩენა (/gifts)
+                  </label>
+                  <p className="admin-muted" style={{ margin: 0 }}>
+                    ჩეკბოქსი სინქშია „საჩუქრები“ კატეგორიასთან და თეგთან
+                    საჩუქარი.
+                  </p>
                   <input
                     type="text"
-                    placeholder="თეგები: M15 Pro, Game Stick, საჩუქარი, ახალი"
+                    placeholder="თეგები SEO/ძებნა: M15 Pro, Game Stick, ახალი"
                     value={tags}
                     onChange={(e) => setTags(e.target.value)}
                     style={inputStyle}
                   />
                   <p className="admin-muted" style={{ margin: 0 }}>
-                    საჩუქრებში (/gifts) გამოსაჩენად დაამატე თეგი: საჩუქარი
+                    თეგები მხოლოდ SEO და ძებნისთვის. საჩუქრების გვერდისთვის
+                    კატეგორია ან ზემოთ ჩეკბოქსი — საჩუქარი ხელით აღარ ჩაწერო.
                   </p>
                   <select
                     value={condition}

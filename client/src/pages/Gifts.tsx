@@ -3,38 +3,60 @@ import {
   getProducts,
   invalidateProducts,
 } from "../services/productService";
-import type { IProduct } from "../types";
+import { getCategories } from "../services/categoryService";
+import type { ICategory, IProduct } from "../types";
 import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
 import { isBannerProduct } from "../utils/pricing";
 import { breadcrumbGraph, jsonLdGraph } from "../seo/site";
 import { useLang } from "../i18n/LanguageContext";
+import { hasGiftTag } from "../utils/tags";
+import { isGiftCategory } from "../utils/categoryMatch";
 
-/** Admin tags field only — exact `საჩუქარი` / `gift`. No category/genre/bundle heuristics. */
-const GIFT_TAGS = new Set(["საჩუქარი", "gift"]);
-
-function isGiftProduct(product: IProduct) {
+/** Gift tag and/or gifts categoryId — same membership as admin multi-select. */
+function isGiftProduct(product: IProduct, giftCategoryIds: Set<string>) {
   if (isBannerProduct(product)) return false;
-  return (product.tags || []).some((tag) =>
-    GIFT_TAGS.has(String(tag || "").trim().toLowerCase()),
-  );
+  if (hasGiftTag(product.tags)) return true;
+  const ids = Array.isArray(product.categoryIds) ? product.categoryIds : [];
+  return ids.some((id) => giftCategoryIds.has(String(id)));
 }
 
 export default function Gifts() {
   const { t } = useLang();
   const [products, setProducts] = useState<IProduct[]>([]);
+  const [categories, setCategories] = useState<ICategory[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     // Always refetch — sessionStorage can keep old tags (e.g. mistaken საჩუქარი).
     invalidateProducts();
-    getProducts()
-      .then((data) => setProducts(data || []))
-      .catch(() => setProducts([]))
+    Promise.all([
+      getProducts(),
+      getCategories().catch(() => [] as ICategory[]),
+    ])
+      .then(([data, cats]) => {
+        setProducts(data || []);
+        setCategories(cats || []);
+      })
+      .catch(() => {
+        setProducts([]);
+        setCategories([]);
+      })
       .finally(() => setLoading(false));
   }, []);
 
-  const gifts = useMemo(() => products.filter(isGiftProduct), [products]);
+  const giftCategoryIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const cat of categories) {
+      if (isGiftCategory(cat)) ids.add(String(cat._id));
+    }
+    return ids;
+  }, [categories]);
+
+  const gifts = useMemo(
+    () => products.filter((p) => isGiftProduct(p, giftCategoryIds)),
+    [products, giftCategoryIds],
+  );
 
   const title = t("gifts");
   const description = t("giftsDesc");

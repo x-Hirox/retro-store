@@ -1,6 +1,8 @@
 import { Router } from "express";
 import type { Request, Response } from "express";
+import mongoose from "mongoose";
 import Product from "../models/Product.js";
+import Category from "../models/Category.js";
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { escapeRegex } from "../utils/security.js";
 import { parseTags } from "../utils/tags.js";
@@ -8,8 +10,45 @@ import { parseCondition } from "../seo/productCondition.js";
 import { parseKind } from "../seo/productKind.js";
 import { matchProduct } from "../seo/productUrl.js";
 import { cleanPlatforms } from "../utils/productPlatforms.js";
+import { isGiftCategory } from "../utils/categorySeed.js";
 
 const router = Router();
+
+const GIFT_TAGS = new Set(["საჩუქარი", "gift"]);
+const CANONICAL_GIFT_TAG = "საჩუქარი";
+
+function isGiftTag(tag: unknown) {
+  return GIFT_TAGS.has(String(tag || "").trim().toLowerCase());
+}
+
+function syncGiftTags(tags: string[], showInGifts: boolean): string[] {
+  const without = tags.filter((tag) => !isGiftTag(tag));
+  if (!showInGifts) return without;
+  return parseTags([...without, CANONICAL_GIFT_TAG]);
+}
+
+function cleanCategoryIds(value: unknown): mongoose.Types.ObjectId[] {
+  if (!Array.isArray(value)) return [];
+  const out: mongoose.Types.ObjectId[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    const raw = String(item || "").trim();
+    if (!mongoose.Types.ObjectId.isValid(raw)) continue;
+    if (seen.has(raw)) continue;
+    seen.add(raw);
+    out.push(new mongoose.Types.ObjectId(raw));
+    if (out.length >= 24) break;
+  }
+  return out;
+}
+
+async function resolveGiftMembership(categoryIds: mongoose.Types.ObjectId[]) {
+  if (!categoryIds.length) return false;
+  const cats = await Category.find({ _id: { $in: categoryIds } })
+    .select("slug name isGift")
+    .lean();
+  return cats.some((cat) => isGiftCategory(cat));
+}
 
 function cleanImages(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -168,6 +207,7 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       description,
       price,
       category,
+      categoryIds,
       imageUrl,
       images,
       stock,
@@ -190,12 +230,20 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
     const nextPlatforms = isHeroBanner
       ? []
       : cleanPlatforms(platforms, platform);
+    const nextCategoryIds = isHeroBanner ? [] : cleanCategoryIds(categoryIds);
+    const giftFromCats = isHeroBanner
+      ? false
+      : await resolveGiftMembership(nextCategoryIds);
+    const nextTags = isHeroBanner
+      ? []
+      : syncGiftTags(parseTags(tags), giftFromCats);
 
     const newProduct = new Product({
       title,
       description,
       price,
       category,
+      categoryIds: nextCategoryIds,
       imageUrl,
       images: cleanImages(images),
       colors: nextColors,
@@ -205,7 +253,7 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       platform: nextPlatforms[0] || "",
       platforms: nextPlatforms,
       genre: genre || "",
-      tags: parseTags(tags),
+      tags: nextTags,
       condition: isHeroBanner ? "" : parseCondition(condition),
       kind: isHeroBanner ? "" : parseKind(kind),
       isBestSeller: !!isBestSeller,
@@ -228,6 +276,7 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
       description,
       price,
       category,
+      categoryIds,
       imageUrl,
       images,
       stock,
@@ -249,27 +298,45 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
     const nextPlatforms = isHeroBanner
       ? []
       : cleanPlatforms(platforms, platform);
+    const categoryIdsProvided = Object.prototype.hasOwnProperty.call(
+      req.body || {},
+      "categoryIds",
+    );
+    const nextCategoryIds = isHeroBanner
+      ? []
+      : categoryIdsProvided
+        ? cleanCategoryIds(categoryIds)
+        : undefined;
+    let nextTags = isHeroBanner ? [] : parseTags(tags);
+    if (!isHeroBanner && nextCategoryIds) {
+      const giftFromCats = await resolveGiftMembership(nextCategoryIds);
+      nextTags = syncGiftTags(nextTags, giftFromCats);
+    }
+    const patch: Record<string, unknown> = {
+      title,
+      description,
+      price,
+      category,
+      imageUrl,
+      images: cleanImages(images),
+      colors: nextColors,
+      stock: nextStock,
+      discount: discount || 0,
+      isHeroBanner: !!isHeroBanner,
+      platform: nextPlatforms[0] || "",
+      platforms: nextPlatforms,
+      genre: genre || "",
+      tags: nextTags,
+      condition: isHeroBanner ? "" : parseCondition(condition),
+      kind: isHeroBanner ? "" : parseKind(kind),
+      isBestSeller: !!isBestSeller,
+    };
+    if (isHeroBanner || nextCategoryIds) {
+      patch.categoryIds = nextCategoryIds || [];
+    }
     const updatedProduct = await Product.findByIdAndUpdate(
       req.params.id,
-      {
-        title,
-        description,
-        price,
-        category,
-        imageUrl,
-        images: cleanImages(images),
-        colors: nextColors,
-        stock: nextStock,
-        discount: discount || 0,
-        isHeroBanner: !!isHeroBanner,
-        platform: nextPlatforms[0] || "",
-        platforms: nextPlatforms,
-        genre: genre || "",
-        tags: parseTags(tags),
-        condition: isHeroBanner ? "" : parseCondition(condition),
-        kind: isHeroBanner ? "" : parseKind(kind),
-        isBestSeller: !!isBestSeller,
-      },
+      patch,
       { new: true, runValidators: true },
     );
     if (!updatedProduct) {

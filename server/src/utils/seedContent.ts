@@ -7,10 +7,14 @@ import SiteSettings from "../models/SiteSettings.js";
 import PageMedia from "../models/PageMedia.js";
 import Brand from "../models/Brand.js";
 import ArcadeGame from "../models/ArcadeGame.js";
+import Category from "../models/Category.js";
+import Product from "../models/Product.js";
 import { PLATFORM_SEED, isGenericBrandLogo } from "./platformSeed.js";
 import { HOME_PAGE_MEDIA_KEYS, PAGE_MEDIA_SEED } from "./pageMediaSeed.js";
 import { BRAND_SEED } from "./brandSeed.js";
 import { ARCADE_GAME_SEED } from "./arcadeGameSeed.js";
+import { CATEGORY_SEED, isGiftCategory } from "./categorySeed.js";
+import { parseKind } from "../seo/productKind.js";
 
 export async function seedContentIfEmpty() {
   if ((await SiteSettings.countDocuments()) === 0) {
@@ -204,9 +208,21 @@ export async function seedContentIfEmpty() {
   );
 
   await ensurePlatformCatalog();
-  await ensurePageMedia();
+  // Categories before page-media: older PageMedia $in queries can throw under
+  // sanitizeFilter; header/admin still need Category docs on boot.
+  await ensureCategories();
   await ensureBrandLogos();
   await ensureArcadeGames();
+  try {
+    await ensurePageMedia();
+  } catch (err) {
+    console.error("ensurePageMedia:", err);
+  }
+  try {
+    await backfillProductCategoryIds();
+  } catch (err) {
+    console.error("backfillProductCategoryIds:", err);
+  }
 
   if ((await CollectionPage.countDocuments()) === 0) {
     await CollectionPage.insertMany([
@@ -375,4 +391,100 @@ export async function ensureArcadeGames() {
   }
 
   arcadeGamesReady = true;
+}
+
+let categoriesReady = false;
+
+export async function ensureCategories() {
+  if (categoriesReady) return;
+
+  for (const item of CATEGORY_SEED) {
+    const existing = await Category.findOne({ slug: item.slug });
+    if (!existing) {
+      await Category.create(item);
+      continue;
+    }
+    const $set: Record<string, unknown> = {
+      name: item.name,
+      nameEn: item.nameEn,
+      order: item.order,
+      showInHeader: item.showInHeader,
+    };
+    if (item.isGift != null) $set.isGift = item.isGift;
+    await Category.updateOne({ _id: existing._id }, { $set });
+  }
+
+  categoriesReady = true;
+}
+
+function hasGiftTag(tags: unknown) {
+  if (!Array.isArray(tags)) return false;
+  return tags.some((tag) => {
+    const t = String(tag || "")
+      .trim()
+      .toLowerCase();
+    return t === "საჩუქარი" || t === "gift";
+  });
+}
+
+function categoryKey(value?: string) {
+  return String(value || "")
+    .trim()
+    .toLowerCase();
+}
+
+/** Map legacy product.category / kind / gift tags → categoryIds (once). */
+export async function backfillProductCategoryIds() {
+  await ensureCategories();
+  const categories = await Category.find().lean();
+  if (!categories.length) return;
+
+  const bySlug = new Map(
+    categories.map((c) => [categoryKey(c.slug), c] as const),
+  );
+  const byName = new Map(
+    categories.map((c) => [categoryKey(c.name), c] as const),
+  );
+  const byNameEn = new Map(
+    categories.map((c) => [categoryKey(c.nameEn), c] as const),
+  );
+
+  const resolve = (raw: string) => {
+    const key = categoryKey(raw);
+    return bySlug.get(key) || byName.get(key) || byNameEn.get(key) || null;
+  };
+
+  const games = bySlug.get("games");
+  const accessories = bySlug.get("accessories");
+  const gifts =
+    categories.find((c) => isGiftCategory(c)) || bySlug.get("gifts") || null;
+
+  // Avoid $size/$in under mongoose sanitizeFilter — scan lean and filter in JS.
+  const products = await Product.find()
+    .select("_id category kind tags categoryIds isHeroBanner")
+    .lean();
+
+  for (const product of products) {
+    if (product.isHeroBanner) continue;
+    if (String(product.category || "").startsWith("banner")) continue;
+    const existing = Array.isArray(product.categoryIds)
+      ? product.categoryIds
+      : [];
+    if (existing.length) continue;
+
+    const ids = new Set<string>();
+    const brandCat = resolve(String(product.category || ""));
+    if (brandCat) ids.add(String(brandCat._id));
+
+    const kind = parseKind(product.kind);
+    if (kind === "game" && games) ids.add(String(games._id));
+    if (kind === "accessory" && accessories) ids.add(String(accessories._id));
+    if (hasGiftTag(product.tags) && gifts) ids.add(String(gifts._id));
+
+    if (!ids.size) continue;
+    await Product.updateOne(
+      { _id: product._id },
+      { $set: { categoryIds: [...ids] } },
+    );
+  }
 }

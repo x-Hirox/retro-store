@@ -28,45 +28,7 @@ import Returns from "./pages/Returns";
 import AnalyticsRouteTracker from "./components/AnalyticsRouteTracker";
 import ScrollToTop from "./components/ScrollToTop";
 import InstallPrompt from "./pwa/InstallPrompt";
-
-const categoriesData = [
-  { name: "All", sub: [] },
-  {
-    name: "Nintendo",
-    sub: [
-      "Nintendo DS Lite",
-      "Nintendo DSi",
-      "Nintendo 3DS",
-      "Nintendo DS",
-      "Game Boy Advance",
-      "Nintendo Switch",
-      "Nintendo NES - 1985",
-      "Super Nintendo - 1991",
-      "Nintendo 64 - 1996",
-    ],
-  },
-  {
-    name: "PlayStation",
-    sub: [
-      "PlayStation 1",
-      "PlayStation 2",
-      "PlayStation 3",
-      "PlayStation 4",
-      "PlayStation 5",
-      "PlayStation Portable",
-      "PlayStation Vita",
-    ],
-  },
-  { name: "Xbox", sub: ["Original Xbox", "Xbox 360", "Xbox One"] },
-  {
-    name: "Sega",
-    sub: ["Master System", "Sega Genesis", "Sega Saturn", "Sega Dreamcast"],
-  },
-  {
-    name: "Chinese Consoles",
-    sub: ["R36S", "M15 Pro", "SUP", "Anbernic", "Miyoo Mini", "PowKiddy", "Retroid Pocket"],
-  },
-];
+import { FALLBACK_BRAND_NAV } from "./data/fallbackCategories";
 
 export default function App() {
   const { cart } = useCart();
@@ -127,7 +89,7 @@ export default function App() {
         </style>
 
         <Header
-          categoriesData={categoriesData}
+          categoriesData={FALLBACK_BRAND_NAV}
           totalItems={totalItems}
           token={token}
           onLogout={handleLogout}

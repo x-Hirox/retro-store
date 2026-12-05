@@ -4,18 +4,103 @@ import { useCart } from "../context/CartContext";
 import { useLang } from "../i18n/LanguageContext";
 import { useAuthModal } from "../context/AuthModalContext";
 import { getPlatformCards } from "../services/contentService";
+import { getCategories } from "../services/categoryService";
 import { getProducts } from "../services/productService";
-import { groupPlatformNav } from "../utils/platformCatalog";
+import {
+  comparePlatformNames,
+  groupPlatformNav,
+} from "../utils/platformCatalog";
+import {
+  categoryHref,
+  categoryLabel,
+  isGiftCategory,
+} from "../utils/categoryMatch";
+import {
+  FALLBACK_BRAND_NAV,
+  FALLBACK_HEADER_CATEGORIES,
+} from "../data/fallbackCategories";
+import type { ICategory, IPlatformCard } from "../types";
 import CartPopover from "./CartPopover";
 
 interface HeaderProps {
-  categoriesData: Array<{
+  /** @deprecated Prefer API categories; kept as flyout brand fallback seed. */
+  categoriesData?: Array<{
     name: string;
     sub: string[];
   }>;
   totalItems: number;
   token: string | null;
   onLogout: () => void;
+}
+
+type NavCat = {
+  key: string;
+  label: string;
+  href: string;
+  sub: Array<{ name: string; slug: string }>;
+};
+
+function buildHeaderNav(
+  categories: ICategory[],
+  cards: IPlatformCard[],
+  brandFallback: Array<{ name: string; sub: string[] }>,
+  lang: "ka" | "en",
+  t: (key: "catAll" | "catChineseConsoles" | "catGames" | "catAcc" | "gifts") => string,
+): NavCat[] {
+  const headerCats = (categories.length
+    ? categories.filter((c) => c.showInHeader !== false)
+    : FALLBACK_HEADER_CATEGORIES
+  )
+    .slice()
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+  const brandNav = groupPlatformNav(
+    cards,
+    brandFallback.length ? brandFallback : FALLBACK_BRAND_NAV,
+  );
+  const brandSubs = new Map(
+    brandNav.map((item) => [item.name.toLowerCase(), item.sub] as const),
+  );
+
+  const all: NavCat = {
+    key: "All",
+    label: t("catAll"),
+    href: "/",
+    sub: [],
+  };
+
+  const rest: NavCat[] = headerCats.map((cat) => {
+    const slugKey = String(cat.slug || cat.name).trim();
+    const brandKey = slugKey.toLowerCase();
+    const fromCards = brandSubs.get(brandKey) || [];
+    // Prefer platform-card flyout for brand families; kind/gift routes stay flat.
+    const sub =
+      isGiftCategory(cat) ||
+      brandKey === "games" ||
+      brandKey === "accessories"
+        ? []
+        : fromCards;
+    let label = categoryLabel(cat, lang);
+    if (brandKey === "chinese consoles" && lang === "ka") {
+      label = t("catChineseConsoles");
+    } else if (brandKey === "games") {
+      label = lang === "ka" ? cat.name || t("catGames") : cat.nameEn || t("catGames");
+    } else if (brandKey === "accessories") {
+      label = lang === "ka" ? cat.name || t("catAcc") : cat.nameEn || t("catAcc");
+    } else if (isGiftCategory(cat)) {
+      label = t("gifts");
+    }
+    return {
+      key: slugKey,
+      label,
+      href: categoryHref(cat),
+      sub: sub
+        .slice()
+        .sort((a, b) => comparePlatformNames(a.name, b.name)),
+    };
+  });
+
+  return [all, ...rest];
 }
 
 type FlyoutPos = { top: number; left: number };
@@ -75,6 +160,9 @@ export default function Header({
   const authModal = useAuthModal();
   const location = useLocation();
   const navigate = useNavigate();
+  const brandFallback = categoriesData?.length
+    ? categoriesData
+    : FALLBACK_BRAND_NAV;
   const [searchQuery, setSearchQuery] = useState("");
   const [openNav, setOpenNav] = useState<string | null>(null);
   const [flyoutPos, setFlyoutPos] = useState<FlyoutPos | null>(null);
@@ -90,18 +178,12 @@ export default function Header({
   const flyoutRef = useRef<HTMLDivElement | null>(null);
   const [navScrolled, setNavScrolled] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(0);
-  const [navCats, setNavCats] = useState(() =>
-    groupPlatformNav([], categoriesData),
+  const [navCats, setNavCats] = useState<NavCat[]>(() =>
+    buildHeaderNav([], [], brandFallback, lang, t),
   );
 
   const cartPopoverOpen = cartHover || cartPinned;
   const profileMenuOpen = profileHover || profilePinned;
-
-  const navCatLabel = (name: string) => {
-    if (name === "All") return t("catAll");
-    if (name === "Chinese Consoles") return t("catChineseConsoles");
-    return name;
-  };
 
   const clearCartCloseTimer = () => {
     if (cartCloseTimer.current != null) {
@@ -160,11 +242,24 @@ export default function Header({
   };
 
   useEffect(() => {
-    getPlatformCards()
-      .then((cards) => setNavCats(groupPlatformNav(cards, categoriesData)))
-      .catch(() => setNavCats(groupPlatformNav([], categoriesData)));
+    let cancelled = false;
+    Promise.all([
+      getCategories().catch(() => [] as ICategory[]),
+      getPlatformCards().catch(() => [] as IPlatformCard[]),
+    ])
+      .then(([categories, cards]) => {
+        if (cancelled) return;
+        setNavCats(buildHeaderNav(categories, cards, brandFallback, lang, t));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setNavCats(buildHeaderNav([], [], brandFallback, lang, t));
+      });
     getProducts().catch(() => undefined);
-  }, [categoriesData]);
+    return () => {
+      cancelled = true;
+    };
+  }, [brandFallback, lang, t]);
 
   useEffect(() => {
     closeBrandFlyout();
@@ -193,6 +288,7 @@ export default function Header({
   useEffect(() => {
     const el = headerRef.current;
     if (!el) return;
+    // Spacer / sticky offset = top bar only (category strip scrolls with the page).
     const applyHeight = () => {
       const h = Math.ceil(el.getBoundingClientRect().height);
       setHeaderHeight(h);
@@ -210,6 +306,22 @@ export default function Header({
       window.removeEventListener("resize", applyHeight);
     };
   }, [location.pathname, navScrolled]);
+
+  // Close brand flyout once the in-flow category bar leaves the viewport.
+  useEffect(() => {
+    if (!openNav) return;
+    const onScroll = () => {
+      const trigger = openGroupRef.current;
+      if (!trigger) return;
+      const r = trigger.getBoundingClientRect();
+      if (r.bottom < headerHeight + 4 || r.top > window.innerHeight - 8) {
+        closeBrandFlyout();
+        blurNavFocus();
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [openNav, headerHeight]);
 
   // Keep brand flyout glued under the category trigger while scrolling or resizing.
   useLayoutEffect(() => {
@@ -352,7 +464,7 @@ export default function Header({
   };
 
   const activeFlyout = openNav
-    ? navCats.find((cat) => cat.name === openNav)
+    ? navCats.find((cat) => cat.key === openNav)
     : null;
 
   if (location.pathname.startsWith("/admin")) return null;
@@ -560,68 +672,6 @@ export default function Header({
               </div>
             </div>
           </div>
-
-          <nav className="main-nav-bar" aria-label={lang === "ka" ? "კატეგორიები" : "Categories"}>
-            {navCats.map((cat) => {
-              const isOpen = openNav === cat.name;
-              const href =
-                cat.name === "All"
-                  ? "/"
-                  : `/category/${encodeURIComponent(cat.name)}`;
-              return (
-                <div
-                  key={cat.name}
-                  ref={(node) => {
-                    if (isOpen) openGroupRef.current = node;
-                  }}
-                  className={`dropdown-parent${isOpen ? " is-open" : ""}`}
-                  onMouseEnter={() => {
-                    if (isCoarsePointer()) return;
-                    if (cat.sub.length === 0) {
-                      closeBrandFlyout();
-                      return;
-                    }
-                    openBrandFlyout(cat.name);
-                  }}
-                  onMouseLeave={() => {
-                    if (isCoarsePointer()) return;
-                    scheduleNavClose();
-                  }}
-                >
-                  <Link
-                    to={href}
-                    aria-expanded={cat.sub.length > 0 ? isOpen : undefined}
-                    aria-haspopup={cat.sub.length > 0 ? "menu" : undefined}
-                    onClick={() => {
-                      // Always navigate on parent brand click. Hover (desktop)
-                      // still opens the platform flyout; do not swallow the link.
-                      closeBrandFlyout();
-                      requestAnimationFrame(blurNavFocus);
-                    }}
-                    onFocus={(event) => {
-                      if (
-                        cat.sub.length &&
-                        event.currentTarget.matches(":focus-visible")
-                      ) {
-                        openBrandFlyout(cat.name);
-                      }
-                    }}
-                  >
-                    {navCatLabel(cat.name)}
-                    {cat.sub.length > 0 ? " ▾" : ""}
-                  </Link>
-                </div>
-              );
-            })}
-            <Link to="/category/games">{t("catGames")}</Link>
-            <Link to="/category/accessories">{t("catAcc")}</Link>
-            <Link to="/gifts" className="gifts-nav-link">
-              {t("gifts")}
-            </Link>
-            <Link to="/sell" className="sell-nav-link">
-              {t("sellNav")}
-            </Link>
-          </nav>
         </div>
       </header>
       <div
@@ -630,12 +680,70 @@ export default function Header({
         aria-hidden
       />
 
+      {/* In-flow category strip: scrolls away; only the top bar stays fixed */}
+      <nav
+        className="main-nav-bar site-category-bar"
+        aria-label={lang === "ka" ? "კატეგორიები" : "Categories"}
+      >
+        {navCats.map((cat) => {
+          const isOpen = openNav === cat.key;
+          return (
+            <div
+              key={cat.key}
+              ref={(node) => {
+                if (isOpen) openGroupRef.current = node;
+              }}
+              className={`dropdown-parent${isOpen ? " is-open" : ""}`}
+              onMouseEnter={() => {
+                if (isCoarsePointer()) return;
+                if (cat.sub.length === 0) {
+                  closeBrandFlyout();
+                  return;
+                }
+                openBrandFlyout(cat.key);
+              }}
+              onMouseLeave={() => {
+                if (isCoarsePointer()) return;
+                scheduleNavClose();
+              }}
+            >
+              <Link
+                to={cat.href}
+                className={cat.href === "/gifts" ? "gifts-nav-link" : undefined}
+                aria-expanded={cat.sub.length > 0 ? isOpen : undefined}
+                aria-haspopup={cat.sub.length > 0 ? "menu" : undefined}
+                onClick={() => {
+                  // Always navigate on parent brand click. Hover (desktop)
+                  // still opens the platform flyout; do not swallow the link.
+                  closeBrandFlyout();
+                  requestAnimationFrame(blurNavFocus);
+                }}
+                onFocus={(event) => {
+                  if (
+                    cat.sub.length &&
+                    event.currentTarget.matches(":focus-visible")
+                  ) {
+                    openBrandFlyout(cat.key);
+                  }
+                }}
+              >
+                {cat.label}
+                {cat.sub.length > 0 ? " ▾" : ""}
+              </Link>
+            </div>
+          );
+        })}
+        <Link to="/sell" className="sell-nav-link">
+          {t("sellNav")}
+        </Link>
+      </nav>
+
       {activeFlyout && activeFlyout.sub.length > 0 ? (
         <div
           ref={flyoutRef}
           className="site-nav-flyout site-nav-flyout--below"
           role="menu"
-          aria-label={navCatLabel(activeFlyout.name)}
+          aria-label={activeFlyout.label}
           style={
             flyoutPos
               ? { top: flyoutPos.top, left: flyoutPos.left }
@@ -644,7 +752,7 @@ export default function Header({
           onMouseEnter={() => {
             if (isCoarsePointer()) return;
             clearNavCloseTimer();
-            openBrandFlyout(activeFlyout.name);
+            openBrandFlyout(activeFlyout.key);
           }}
           onMouseLeave={() => {
             if (isCoarsePointer()) return;
@@ -655,7 +763,7 @@ export default function Header({
             <Link
               key={subItem.slug}
               role="menuitem"
-              to={`/category/${encodeURIComponent(activeFlyout.name)}/${encodeURIComponent(subItem.slug)}`}
+              to={`/category/${encodeURIComponent(activeFlyout.key)}/${encodeURIComponent(subItem.slug)}`}
               onClick={() => {
                 closeBrandFlyout();
                 requestAnimationFrame(blurNavFocus);

@@ -29,9 +29,11 @@ import { DEFAULT_RETURNS_POLICY } from "../utils/returnsPolicy";
 import { normalizeHttpUrl } from "../utils/socials";
 import AdminPlatformCards from "./admin/AdminPlatformCards";
 import AdminArcadeGames from "./admin/AdminArcadeGames";
+import AdminCategories from "./admin/AdminCategories";
 
 type Tab =
   | "platforms"
+  | "categories"
   | "brands"
   | "arcade"
   | "socials"
@@ -52,17 +54,19 @@ const inputStyle: CSSProperties = {
 };
 
 export default function AdminContent() {
-  const [tab, setTab] = useState<Tab>("platforms");
+  const [tab, setTab] = useState<Tab>("categories");
 
   return (
     <div>
       <p style={{ margin: "0 0 14px", fontSize: 13, color: "#4b5563" }}>
-        კონსოლების ბარათები = კატეგორიის სურათები. ბრენდები = მთავარი გვერდის ლოგოები.
-        სოციალური = ფუტერის ლინკები. პროდუქტები, ფასდაკლება და ბანერები ზედა ტაბებშია.
+        კატეგორიები = ჰედერი და პროდუქტის ჩეკბოქსები. კონსოლების ბარათები =
+        კატეგორიის სურათები. ბრენდები = მთავარი გვერდის ლოგოები. სოციალური =
+        ფუტერის ლინკები. პროდუქტები, ფასდაკლება და ბანერები ზედა ტაბებშია.
       </p>
       <div className="admin-subtabs">
         {(
           [
+            ["categories", "კატეგორიები"],
             ["platforms", "კონსოლების ბარათები"],
             ["brands", "ბრენდები"],
             ["arcade", "არკადა /play"],
@@ -85,6 +89,7 @@ export default function AdminContent() {
         ))}
       </div>
 
+      {tab === "categories" && <AdminCategories />}
       {tab === "platforms" && <AdminPlatformCards />}
       {tab === "brands" && <BrandsAdmin />}
       {tab === "arcade" && <AdminArcadeGames />}

@@ -8,7 +8,12 @@ import {
   peekPlatformCards,
 } from "../services/contentService";
 import LazyMount from "../components/LazyMount";
-import type { ICollectionPage, IPlatformCard, IProduct } from "../types";
+import type {
+  ICategory,
+  ICollectionPage,
+  IPlatformCard,
+  IProduct,
+} from "../types";
 import { getSalePrice, isBannerProduct } from "../utils/pricing";
 import ProductCard from "../components/ProductCard";
 import ShopFilters from "../components/ShopFilters";
@@ -17,7 +22,7 @@ import RecentlyViewed from "../components/RecentlyViewed";
 import BestSellersSlider from "../components/BestSellersSlider";
 import PlatformCarousel from "../components/PlatformCarousel";
 import GameCovers from "../components/GameCovers";
-import { brandKey, matchesBrand } from "../utils/brandMatch";
+import { brandKey } from "../utils/brandMatch";
 import { productPlatforms } from "../utils/productPlatforms";
 import { platformArtUrl } from "../utils/platformArt";
 import {
@@ -31,8 +36,15 @@ import {
   productKind,
   type ProductKind,
 } from "../utils/productKind";
+import {
+  categoryLabel,
+  findCategoryByRoute,
+  productMatchesCategory,
+} from "../utils/categoryMatch";
+import { getCategories } from "../services/categoryService";
 import SeoHead from "../components/SeoHead";
 import { breadcrumbGraph, jsonLdGraph } from "../seo/site";
+import { useLang } from "../i18n/LanguageContext";
 
 const fallbackCards: Record<
   string,
@@ -282,9 +294,11 @@ function matchesSub(
 export default function CategoryView() {
   const { platform, sub } = useParams<{ platform: string; sub?: string }>();
   const brand = brandKey(platform);
+  const { lang } = useLang();
 
   const [products, setProducts] = useState<IProduct[]>([]);
   const [cards, setCards] = useState<IPlatformCard[]>([]);
+  const [categories, setCategories] = useState<ICategory[]>([]);
   const [collection, setCollection] = useState<ICollectionPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [priceMin, setPriceMin] = useState(0);
@@ -323,12 +337,14 @@ export default function CategoryView() {
       getProducts(),
       getPlatformCards().catch(() => [] as IPlatformCard[]),
       getCollectionPage(brand).catch(() => null),
+      getCategories().catch(() => [] as ICategory[]),
     ])
-      .then(([data, platformCards, page]) => {
+      .then(([data, platformCards, page, cats]) => {
         if (cancelled) return;
         setProducts(data);
         setCards(catalogForRoute(platformCards, brand));
         setCollection(page);
+        setCategories(cats);
       })
       .catch((err) => console.error("Error fetching products:", err))
       .finally(() => {
@@ -342,9 +358,7 @@ export default function CategoryView() {
 
   const catalogProducts = products.filter((p) => !isBannerProduct(p));
   const brandProducts = catalogProducts.filter((p) =>
-    kindRoute
-      ? productKind(p) === kindRoute
-      : matchesBrand(p, platform),
+    productMatchesCategory(p, platform, categories),
   );
 
   const currentCards: IPlatformCard[] = useMemo(() => {
@@ -434,11 +448,14 @@ export default function CategoryView() {
       end: "#3B0764",
       accent: "#6D28D9",
     } as const);
-  const categoryTitle = kindRoute
-    ? kindRoute === "accessory"
-      ? "აქსესუარები"
-      : "დისკები"
-    : decodeURIComponent(platform || "Nintendo");
+  const routeCategory = findCategoryByRoute(categories, platform);
+  const categoryTitle = routeCategory
+    ? categoryLabel(routeCategory, lang)
+    : kindRoute
+      ? kindRoute === "accessory"
+        ? "აქსესუარები"
+        : "დისკები"
+      : decodeURIComponent(platform || "Nintendo");
   const subCard = currentCards.find(
     (card) =>
       normalize(card.slug) === normalize(sub) ||

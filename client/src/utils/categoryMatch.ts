@@ -1,0 +1,131 @@
+import type { ICategory, IProduct } from "../types";
+import { productKind } from "./productKind";
+import { hasGiftTag } from "./tags";
+import { matchesBrand, brandKey } from "./brandMatch";
+
+export function isGiftCategory(cat: {
+  isGift?: boolean;
+  slug?: string;
+  name?: string;
+}) {
+  if (cat.isGift) return true;
+  const slug = String(cat.slug || "")
+    .trim()
+    .toLowerCase();
+  const name = String(cat.name || "")
+    .trim()
+    .toLowerCase();
+  return (
+    slug === "gifts" ||
+    slug === "საჩუქრები" ||
+    name === "საჩუქრები" ||
+    name === "gifts"
+  );
+}
+
+export function categoryHref(cat: { slug?: string; isGift?: boolean; name?: string }) {
+  if (isGiftCategory(cat)) return "/gifts";
+  const slug = String(cat.slug || "").trim();
+  if (!slug) return "/";
+  return `/category/${encodeURIComponent(slug)}`;
+}
+
+export function categoryLabel(
+  cat: { name?: string; nameEn?: string; slug?: string },
+  lang: "ka" | "en",
+) {
+  if (lang === "en") {
+    return String(cat.nameEn || cat.name || cat.slug || "").trim();
+  }
+  return String(cat.name || cat.nameEn || cat.slug || "").trim();
+}
+
+function idSet(product: { categoryIds?: unknown }) {
+  const raw = Array.isArray(product.categoryIds) ? product.categoryIds : [];
+  return new Set(raw.map((id) => String(id)));
+}
+
+export function findCategoryByRoute(
+  categories: ICategory[],
+  platform?: string,
+) {
+  const key = brandKey(platform);
+  if (!key) return null;
+  return (
+    categories.find((cat) => brandKey(cat.slug) === key) ||
+    categories.find((cat) => brandKey(cat.name) === key) ||
+    categories.find((cat) => brandKey(cat.nameEn) === key) ||
+    null
+  );
+}
+
+/**
+ * True when a product belongs on a category route.
+ * Prefers categoryIds; falls back to legacy brand / kind / gift tags.
+ */
+export function productMatchesCategory(
+  product: IProduct,
+  platform: string | undefined,
+  categories: ICategory[],
+) {
+  const route = brandKey(platform);
+  if (!route || route === "all") return true;
+
+  const cat = findCategoryByRoute(categories, platform);
+  const ids = idSet(product);
+
+  if (cat && ids.has(String(cat._id))) return true;
+
+  if (isGiftCategory(cat || { slug: route })) {
+    return hasGiftTag(product.tags);
+  }
+
+  if (route === "games" || route === "დისკები") {
+    return productKind(product) === "game";
+  }
+  if (route === "accessories" || route === "აქსესუარები") {
+    return productKind(product) === "accessory";
+  }
+
+  return matchesBrand(product, platform);
+}
+
+/** Infer checkbox ids for older products that only have category/kind/tags. */
+export function inferCategoryIds(
+  product: IProduct,
+  categories: ICategory[],
+): string[] {
+  const existing = idSet(product);
+  if (existing.size) return [...existing];
+
+  const out = new Set<string>();
+  const brand = String(product.category || "").trim();
+  if (brand) {
+    const hit =
+      findCategoryByRoute(categories, brand) ||
+      categories.find(
+        (c) =>
+          brandKey(c.slug) === brandKey(brand) ||
+          brandKey(c.name) === brandKey(brand) ||
+          brandKey(c.nameEn) === brandKey(brand),
+      );
+    if (hit) out.add(String(hit._id));
+  }
+
+  const kind = productKind(product);
+  if (kind === "game") {
+    const games = categories.find((c) => brandKey(c.slug) === "games");
+    if (games) out.add(String(games._id));
+  }
+  if (kind === "accessory") {
+    const accessories = categories.find(
+      (c) => brandKey(c.slug) === "accessories",
+    );
+    if (accessories) out.add(String(accessories._id));
+  }
+  if (hasGiftTag(product.tags)) {
+    const gifts = categories.find((c) => isGiftCategory(c));
+    if (gifts) out.add(String(gifts._id));
+  }
+  return [...out];
+}

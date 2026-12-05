@@ -17,6 +17,8 @@ export interface IProduct {
   images?: string[];
   colors?: IProductColor[];
   category: string;
+  /** Dynamic categories (multi). Legacy category / kind / tags still filter. */
+  categoryIds?: string[];
   stock: number;
   isHeroBanner?: boolean; // 🟢 მთავარი ბანერი
   platform?: string;
@@ -26,6 +28,16 @@ export interface IProduct {
   condition?: "new" | "used" | "refurbished" | "";
   kind?: "console" | "game" | "accessory" | "";
   isBestSeller?: boolean;
+}
+
+export interface ICategory {
+  _id: string;
+  name: string;
+  nameEn?: string;
+  slug: string;
+  order: number;
+  showInHeader: boolean;
+  isGift?: boolean;
 }
 
 export interface IReview {
