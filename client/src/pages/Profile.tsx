@@ -3,45 +3,23 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { authService } from "../services/authService";
 import API from "../services/api";
 import {
-  downloadInvoice,
   itemPrice,
   itemTitle,
   payLabel,
   payStatusLabel,
-  printInvoice,
-  printShippingLabel,
+  type InvoiceOrder,
 } from "../utils/invoice";
 import { useLang } from "../i18n/LanguageContext";
 import OrderTracker from "../components/OrderTracker";
+import InvoiceModal from "../components/InvoiceModal";
 import { canCustomerCancel, statusLabel } from "../utils/orderStatus";
 import { isValidPersonName, normalizeGePhone } from "../utils/validate";
 import SeoHead from "../components/SeoHead";
 import { isProfileComplete } from "../lib/authSession";
 
-type Order = {
-  _id: string;
-  createdAt?: string;
-  status?: string;
-  totalPrice?: number;
-  shippingAddress?: {
-    fullName?: string;
-    address?: string;
-    city?: string;
-    phone?: string;
-  };
-  paymentMethod?: string;
-  paymentStatus?: string;
-  paymentProvider?: string;
+type Order = InvoiceOrder & {
   trackingCode?: string;
   courierName?: string;
-  orderItems?: Array<{
-    title?: string;
-    quantity?: number;
-    price?: number;
-    imageUrl?: string;
-    color?: string;
-    product?: { title?: string; price?: number; imageUrl?: string };
-  }>;
 };
 
 type ProfileSection = "edit" | "orders";
@@ -194,6 +172,7 @@ export default function Profile() {
     isEmailVerified(readCachedUser()),
   );
   const [orders, setOrders] = useState<Order[]>([]);
+  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [form, setForm] = useState(() => formFromUser(readCachedUser()));
 
   const setSection = (next: ProfileSection) => {
@@ -496,10 +475,10 @@ export default function Profile() {
                     </p>
                     <div className="order-actions">
                       <Link
-                        className="order-btn"
+                        className="order-btn is-ghost"
                         to={`/order-success/${order._id}`}
                       >
-                        {t("invoice")}
+                        {t("orderDetails")}
                       </Link>
                       {order.paymentMethod !== "cash" &&
                         order.paymentStatus !== "paid" && (
@@ -532,42 +511,20 @@ export default function Profile() {
                         )}
                       <button
                         type="button"
-                        className="order-btn is-ghost"
+                        className="order-btn"
                         onClick={() =>
-                          printInvoice({
+                          setInvoiceOrder({
                             ...order,
                             user: {
                               email: form.email,
                               firstName: form.firstName,
                               lastName: form.lastName,
+                              phone: form.phone,
                             },
                           })
                         }
                       >
-                        ინვოისი
-                      </button>
-                      <button
-                        type="button"
-                        className="order-btn is-ghost"
-                        onClick={() => printShippingLabel(order)}
-                      >
-                        ეტიკეტი
-                      </button>
-                      <button
-                        type="button"
-                        className="order-btn is-ghost"
-                        onClick={() =>
-                          downloadInvoice({
-                            ...order,
-                            user: {
-                              email: form.email,
-                              firstName: form.firstName,
-                              lastName: form.lastName,
-                            },
-                          })
-                        }
-                      >
-                        {t("downloadInvoice")}
+                        {t("invoice")}
                       </button>
                       {canCustomerCancel(order.status) && (
                         <button
@@ -586,6 +543,12 @@ export default function Profile() {
           )}
         </div>
       </div>
+      {invoiceOrder ? (
+        <InvoiceModal
+          order={invoiceOrder}
+          onClose={() => setInvoiceOrder(null)}
+        />
+      ) : null}
     </div>
   );
 }

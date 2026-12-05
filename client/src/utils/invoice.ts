@@ -87,11 +87,11 @@ export function itemPlatform(
   return platforms[0] || item.product?.platform || "—";
 }
 
-function orderCode(order: InvoiceOrder) {
+export function orderCode(order: InvoiceOrder) {
   return String(order._id).slice(-8).toUpperCase();
 }
 
-function orderDate(order: InvoiceOrder) {
+export function orderDate(order: InvoiceOrder) {
   return order.createdAt
     ? new Date(order.createdAt).toLocaleString("ka-GE")
     : "";
@@ -113,6 +113,24 @@ function itemsSubtotalOf(order: InvoiceOrder) {
     (sum, item) => sum + itemPrice(item) * Number(item.quantity || 1),
     0,
   );
+}
+
+/** Shared totals for modal preview and HTML invoice. */
+export function invoiceMoneySummary(order: InvoiceOrder) {
+  const { fee, meta } = shippingOf(order);
+  const subtotal = itemsSubtotalOf(order);
+  const total =
+    typeof order.totalPrice === "number" && Number.isFinite(order.totalPrice)
+      ? Number(order.totalPrice)
+      : subtotal + fee;
+  return {
+    fee,
+    meta,
+    subtotal,
+    total,
+    code: orderCode(order),
+    date: orderDate(order),
+  };
 }
 
 function money(n: number) {
@@ -325,13 +343,7 @@ export function shippingLabelHtml(order: InvoiceOrder) {
 
 /** A4 invoice + მიღება-ჩაბარების აქტი (browser print / @media print). */
 export function invoiceHtml(order: InvoiceOrder) {
-  const { fee, meta } = shippingOf(order);
-  const subtotal = itemsSubtotalOf(order);
-  const total =
-    typeof order.totalPrice === "number" && Number.isFinite(order.totalPrice)
-      ? Number(order.totalPrice)
-      : subtotal + fee;
-  const code = orderCode(order);
+  const { fee, meta, subtotal, total, code, date } = invoiceMoneySummary(order);
   const buyer = buyerPartyLines(order);
   const buyerBlock = [
     buyer.headline ? `<p><strong>${esc(buyer.headline)}</strong></p>` : "",
@@ -498,7 +510,7 @@ export function invoiceHtml(order: InvoiceOrder) {
       <div class="meta">
         <div>ინვოისი + მიღება-ჩაბარების აქტი</div>
         <div><strong>#${esc(code)}</strong></div>
-        <div>${esc(orderDate(order))}</div>
+        <div>${esc(date)}</div>
       </div>
     </div>
 
