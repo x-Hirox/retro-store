@@ -22,10 +22,7 @@ import AdminOrders from "./admin/AdminOrders";
 import AdminCustomers from "./admin/AdminCustomers";
 import { getPlatformCards } from "../services/contentService";
 import { getCategories } from "../services/categoryService";
-import {
-  comparePlatformNames,
-  PLATFORM_BRANDS,
-} from "../utils/platformCatalog";
+import { comparePlatformNames } from "../utils/platformCatalog";
 import { isBannerProduct } from "../utils/pricing";
 import PlatformMultiSelect from "../components/PlatformMultiSelect";
 import { productPlatforms } from "../utils/productPlatforms";
@@ -33,7 +30,6 @@ import SeoHead from "../components/SeoHead";
 import AdminSaveBanner from "../components/AdminSaveBanner";
 import { saveErrorMessage, type AdminSaveStatus } from "../utils/adminSave";
 import {
-  hasGiftTag,
   parseTags,
   productSearchText,
   stripGiftTags,
@@ -66,11 +62,6 @@ type Tab =
   | "banners"
   | "content"
   | "customers";
-
-const CATEGORY_OPTIONS = [
-  ...PLATFORM_BRANDS.map((item) => item.label),
-  "Atari & More",
-];
 
 const PLATFORM_OPTIONS = [
   "Nintendo DS Lite",
@@ -126,12 +117,11 @@ export default function Admin() {
   const [category, setCategory] = useState("PlayStation");
   const [platformCards, setPlatformCards] = useState<IPlatformCard[]>([]);
   const [catalogCategories, setCatalogCategories] = useState<ICategory[]>([]);
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const isBannerEditor = activeTab === "banners";
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [genre, setGenre] = useState("");
   const [tags, setTags] = useState("");
-  const [showInGifts, setShowInGifts] = useState(false);
   const [isBestSeller, setIsBestSeller] = useState(false);
   const [condition, setCondition] = useState<ProductCondition | "">("");
   const [kind, setKind] = useState<ProductKind | "">("");
@@ -168,54 +158,42 @@ export default function Admin() {
       .catch(() => setCatalogCategories([]));
   }, []);
 
-  const giftCategory = useMemo(
-    () => catalogCategories.find((cat) => isGiftCategory(cat)) || null,
-    [catalogCategories],
+  const selectedCatalogCategory = useMemo(
+    () =>
+      catalogCategories.find((cat) => String(cat._id) === selectedCategoryId) ||
+      null,
+    [catalogCategories, selectedCategoryId],
   );
 
-  // If categories load after "edit" was clicked, fill multi-select from legacy fields.
+  const giftsCategorySelected = selectedCatalogCategory
+    ? isGiftCategory(selectedCatalogCategory)
+    : false;
+
+  /** Brand-like catalog picks sync legacy `category` for platform filters. */
+  const applyCatalogCategory = (id: string) => {
+    setSelectedCategoryId(id);
+    const cat = catalogCategories.find((item) => String(item._id) === id);
+    if (!cat) return;
+    const slug = String(cat.slug || "")
+      .trim()
+      .toLowerCase();
+    const kindRoute =
+      slug === "games" || slug === "accessories" || isGiftCategory(cat);
+    if (kindRoute) return;
+    setCategory(String(cat.nameEn || cat.slug || cat.name || "").trim() || category);
+  };
+
+  // If categories load after "edit", pick primary id from legacy fields.
   useEffect(() => {
     if (!editingId || !catalogCategories.length) return;
-    if (selectedCategoryIds.length) return;
+    if (selectedCategoryId) return;
     const product = products.find((p) => String(p._id) === String(editingId));
     if (!product || isBannerProduct(product)) return;
     const inferred = inferCategoryIds(product, catalogCategories);
-    if (!inferred.length) return;
-    setSelectedCategoryIds(inferred);
-    if (giftCategory && inferred.includes(String(giftCategory._id))) {
-      setShowInGifts(true);
-    }
-  }, [
-    catalogCategories,
-    editingId,
-    products,
-    selectedCategoryIds.length,
-    giftCategory,
-  ]);
-
-  const toggleCategoryId = (id: string, checked: boolean) => {
-    setSelectedCategoryIds((prev) => {
-      const next = checked
-        ? prev.includes(id)
-          ? prev
-          : [...prev, id]
-        : prev.filter((item) => item !== id);
-      if (giftCategory) {
-        setShowInGifts(next.includes(String(giftCategory._id)));
-      }
-      return next;
-    });
-  };
-
-  const setGiftsChecked = (checked: boolean) => {
-    setShowInGifts(checked);
-    if (!giftCategory) return;
-    const id = String(giftCategory._id);
-    setSelectedCategoryIds((prev) => {
-      if (checked) return prev.includes(id) ? prev : [...prev, id];
-      return prev.filter((item) => item !== id);
-    });
-  };
+    const primary = inferred[0] || "";
+    if (!primary) return;
+    setSelectedCategoryId(primary);
+  }, [catalogCategories, editingId, products, selectedCategoryId]);
 
   const platformGroups = useMemo(() => {
     const byBrand = new Map<string, string[]>();
@@ -264,6 +242,8 @@ export default function Admin() {
           ? "მთავარი ფოტო აკლია — ატვირთე ფაილი ან ჩასვი Cloudinary ლინკი."
           : !isBannerEditor && !parseKind(kind)
             ? "აირჩიე ტიპი: კონსოლი, თამაში ან აქსესუარი."
+          : !isBannerEditor && !selectedCategoryId
+            ? "აირჩიე კატეგორია."
           : !isBannerEditor && platforms.length === 0
             ? "აირჩიე ერთი ან მეტი პლატფორმა."
           : !isBannerEditor && !parseCondition(condition)
@@ -306,7 +286,11 @@ export default function Admin() {
         images: isBannerEditor ? [] : images,
         colors: namedColors,
         category: isBannerEditor ? bannerCategory : category,
-        categoryIds: isBannerEditor ? [] : selectedCategoryIds,
+        categoryIds: isBannerEditor
+          ? []
+          : selectedCategoryId
+            ? [selectedCategoryId]
+            : [],
         isHeroBanner: isBannerEditor
           ? bannerCategory !== "banner-middle" &&
             bannerCategory !== "banner-bottom"
@@ -316,7 +300,7 @@ export default function Admin() {
         genre: isBannerEditor ? "" : genre,
         tags: isBannerEditor
           ? []
-          : syncGiftTags(parseTags(tags), showInGifts),
+          : syncGiftTags(parseTags(tags), giftsCategorySelected),
         condition: isBannerEditor ? "" : parseCondition(condition),
         kind: isBannerEditor ? "" : parseKind(kind),
         isBestSeller: isBannerEditor ? false : isBestSeller,
@@ -360,13 +344,8 @@ export default function Admin() {
     {
       const productTags = p.tags || [];
       const inferred = inferCategoryIds(p, catalogCategories);
-      setSelectedCategoryIds(inferred);
-      const giftOn =
-        hasGiftTag(productTags) ||
-        (giftCategory
-          ? inferred.includes(String(giftCategory._id))
-          : false);
-      setShowInGifts(giftOn);
+      // Multi categoryIds → show primary/first in the single dropdown.
+      setSelectedCategoryId(inferred[0] || "");
       setTags(stripGiftTags(productTags).join(", "));
     }
     setIsBestSeller(!!p.isBestSeller);
@@ -387,11 +366,10 @@ export default function Admin() {
     setImageUrl("");
     setImages([]);
     setCategory("PlayStation");
-    setSelectedCategoryIds([]);
+    setSelectedCategoryId("");
     setPlatforms([]);
     setGenre("");
     setTags("");
-    setShowInGifts(false);
     setIsBestSeller(false);
     setCondition("");
     setKind("");
@@ -638,65 +616,31 @@ export default function Admin() {
                     PlayStation 2. დისკი = თამაში + PlayStation 2.
                   </p>
                   <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    value={selectedCategoryId}
+                    onChange={(e) => applyCatalogCategory(e.target.value)}
                     required
                     style={inputStyle}
                   >
-                    {(CATEGORY_OPTIONS.includes(category)
-                      ? CATEGORY_OPTIONS
-                      : [category, ...CATEGORY_OPTIONS]
-                    ).map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
+                    <option value="">კატეგორია</option>
+                    {catalogCategories.map((cat) => {
+                      const id = String(cat._id);
+                      const label =
+                        cat.nameEn && cat.nameEn !== cat.name
+                          ? `${cat.name} / ${cat.nameEn}`
+                          : cat.name;
+                      return (
+                        <option key={id} value={id}>
+                          {label}
+                          {isGiftCategory(cat) ? " (/gifts)" : ""}
+                        </option>
+                      );
+                    })}
                   </select>
                   <p className="admin-muted" style={{ margin: 0 }}>
-                    ძირითადი ბრენდი პლატფორმებისთვის. ქვემოთ კატეგორიები —
-                    სადაც პროდუქტი გამოჩნდება (მრავალი).
+                    სია იტვირთება API-დან (კონტენტი → კატეგორიები). საჩუქრები
+                    ავტომატურად ამატებს თეგს საჩუქარი და /gifts გვერდზე
+                    გამოჩენას.
                   </p>
-                  <div
-                    className="admin-category-multiselect"
-                    style={{
-                      display: "grid",
-                      gap: 8,
-                      padding: "10px 12px",
-                      border: "1px solid #d1d5db",
-                      borderRadius: 6,
-                      background: "#fff",
-                    }}
-                  >
-                    <strong style={{ fontSize: 13, color: "#111827" }}>
-                      კატეგორიები (მრავალი)
-                    </strong>
-                    {catalogCategories.length === 0 ? (
-                      <p className="admin-muted" style={{ margin: 0 }}>
-                        კატეგორიები იტვირთება… ან დაამატე კონტენტი → კატეგორიები.
-                      </p>
-                    ) : (
-                      catalogCategories.map((cat) => {
-                        const id = String(cat._id);
-                        const checked = selectedCategoryIds.includes(id);
-                        return (
-                          <label key={id} className="admin-check">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) =>
-                                toggleCategoryId(id, e.target.checked)
-                              }
-                            />
-                            {cat.name}
-                            {cat.nameEn && cat.nameEn !== cat.name
-                              ? ` / ${cat.nameEn}`
-                              : ""}
-                            {isGiftCategory(cat) ? " (/gifts)" : ""}
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
                   <PlatformMultiSelect
                     groups={platformGroups}
                     activeBrand={category}
@@ -710,18 +654,6 @@ export default function Admin() {
                     onChange={(e) => setGenre(e.target.value)}
                     style={inputStyle}
                   />
-                  <label className="admin-check">
-                    <input
-                      type="checkbox"
-                      checked={showInGifts}
-                      onChange={(e) => setGiftsChecked(e.target.checked)}
-                    />
-                    საჩუქრებში გამოჩენა (/gifts)
-                  </label>
-                  <p className="admin-muted" style={{ margin: 0 }}>
-                    ჩეკბოქსი სინქშია „საჩუქრები“ კატეგორიასთან და თეგთან
-                    საჩუქარი.
-                  </p>
                   <input
                     type="text"
                     placeholder="თეგები SEO/ძებნა: M15 Pro, Game Stick, ახალი"
@@ -730,8 +662,8 @@ export default function Admin() {
                     style={inputStyle}
                   />
                   <p className="admin-muted" style={{ margin: 0 }}>
-                    თეგები მხოლოდ SEO და ძებნისთვის. საჩუქრების გვერდისთვის
-                    კატეგორია ან ზემოთ ჩეკბოქსი — საჩუქარი ხელით აღარ ჩაწერო.
+                    თეგები მხოლოდ SEO და ძებნისთვის. საჩუქრებისთვის აირჩიე
+                    კატეგორია საჩუქრები — საჩუქარი ხელით აღარ ჩაწერო.
                   </p>
                   <select
                     value={condition}
