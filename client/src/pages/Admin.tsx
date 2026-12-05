@@ -38,6 +38,7 @@ import {
 import {
   inferCategoryIds,
   isGiftCategory,
+  platformsRequiredForProduct,
 } from "../utils/categoryMatch";
 import {
   CONDITION_OPTIONS,
@@ -169,6 +170,11 @@ export default function Admin() {
     ? isGiftCategory(selectedCatalogCategory)
     : false;
 
+  const platformsRequired = platformsRequiredForProduct({
+    category: selectedCatalogCategory,
+    kind,
+  });
+
   /** Brand-like catalog picks sync legacy `category` for platform filters. */
   const applyCatalogCategory = (id: string) => {
     setSelectedCategoryId(id);
@@ -244,7 +250,9 @@ export default function Admin() {
             ? "აირჩიე ტიპი: კონსოლი, თამაში ან აქსესუარი."
           : !isBannerEditor && !selectedCategoryId
             ? "აირჩიე კატეგორია."
-          : !isBannerEditor && platforms.length === 0
+          : !isBannerEditor &&
+              platformsRequired &&
+              platforms.length === 0
             ? "აირჩიე ერთი ან მეტი პლატფორმა."
           : !isBannerEditor && !parseCondition(condition)
             ? "აირჩიე მდგომარეობა: ახალი, მეორადი ან შეკეთებული."
@@ -641,12 +649,30 @@ export default function Admin() {
                     ავტომატურად ამატებს თეგს საჩუქარი და /gifts გვერდზე
                     გამოჩენას.
                   </p>
-                  <PlatformMultiSelect
-                    groups={platformGroups}
-                    activeBrand={category}
-                    value={platforms}
-                    onChange={setPlatforms}
-                  />
+                  {platformsRequired ? (
+                    <PlatformMultiSelect
+                      groups={platformGroups}
+                      activeBrand={category}
+                      value={platforms}
+                      onChange={setPlatforms}
+                    />
+                  ) : (
+                    <details className="admin-optional-platforms">
+                      <summary style={{ cursor: "pointer", color: "#374151" }}>
+                        პლატფორმები (არასავალდებულო)
+                      </summary>
+                      <p className="admin-muted" style={{ margin: "8px 0" }}>
+                        არასავალდებულო: მიაბი კონსოლს, თუ კონკრეტულ კონსოლს
+                        ეხება
+                      </p>
+                      <PlatformMultiSelect
+                        groups={platformGroups}
+                        activeBrand={category}
+                        value={platforms}
+                        onChange={setPlatforms}
+                      />
+                    </details>
+                  )}
                   <input
                     type="text"
                     placeholder="ჟანრი (მაგ: ექშენი, რბოლა, RPG)"

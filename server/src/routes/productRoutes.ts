@@ -44,7 +44,10 @@ function cleanCategoryIds(value: unknown): mongoose.Types.ObjectId[] {
 
 async function resolveGiftMembership(categoryIds: mongoose.Types.ObjectId[]) {
   if (!categoryIds.length) return false;
-  const cats = await Category.find({ _id: { $in: categoryIds } })
+  // Avoid `$in` — mongoose sanitizeFilter treats it as a literal value.
+  const cats = await Category.find({
+    $or: categoryIds.map((id) => ({ _id: id })),
+  })
     .select("slug name isGift")
     .lean();
   return cats.some((cat) => isGiftCategory(cat));
@@ -227,6 +230,7 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
     const nextStock = nextColors.length
       ? nextColors.reduce((sum, item) => sum + item.stock, 0)
       : Math.max(0, Math.floor(Number(stock) || 0));
+    // Empty platforms allowed for gifts / accessories / general categories.
     const nextPlatforms = isHeroBanner
       ? []
       : cleanPlatforms(platforms, platform);
@@ -262,9 +266,10 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
     const savedProduct = await newProduct.save();
     res.status(201).json(savedProduct);
   } catch (error) {
-    res
-      .status(400)
-      .json({ message: "არასწორი მონაცემები პროდუქტის დამატებისას" });
+    console.error("product POST:", error);
+    res.status(400).json({
+      message: "არასწორი მონაცემები პროდუქტის დამატებისას",
+    });
   }
 });
 
@@ -295,6 +300,7 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
     const nextStock = nextColors.length
       ? nextColors.reduce((sum, item) => sum + item.stock, 0)
       : Math.max(0, Math.floor(Number(stock) || 0));
+    // Empty platforms OK for gifts / accessories / general categories.
     const nextPlatforms = isHeroBanner
       ? []
       : cleanPlatforms(platforms, platform);

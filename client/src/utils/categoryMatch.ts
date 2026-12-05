@@ -1,7 +1,45 @@
 import type { ICategory, IProduct } from "../types";
-import { productKind } from "./productKind";
+import { parseKind, productKind } from "./productKind";
 import { hasGiftTag } from "./tags";
 import { matchesBrand, brandKey } from "./brandMatch";
+import { PLATFORM_BRANDS } from "./platformCatalog";
+
+const CONSOLE_BRAND_KEYS = new Set(
+  PLATFORM_BRANDS.map((item) => item.value.toLowerCase()),
+);
+// Seeded Georgian label for Chinese Consoles.
+CONSOLE_BRAND_KEYS.add("ჩინური კონსოლები");
+
+/** True for Nintendo / PlayStation / Xbox / Sega / Chinese Consoles family. */
+export function isConsoleBrandCategory(cat?: {
+  slug?: string;
+  name?: string;
+  nameEn?: string;
+} | null) {
+  if (!cat) return false;
+  for (const raw of [cat.slug, cat.name, cat.nameEn]) {
+    const key = brandKey(raw);
+    if (key && CONSOLE_BRAND_KEYS.has(key)) return true;
+  }
+  return false;
+}
+
+/**
+ * Platforms are required for console-brand categories, or when kind is
+ * console/game. Gifts, accessories, and future general cats (ტექნიკა) are optional.
+ */
+export function platformsRequiredForProduct(opts: {
+  category?: {
+    slug?: string;
+    name?: string;
+    nameEn?: string;
+  } | null;
+  kind?: string;
+}) {
+  const kind = parseKind(opts.kind);
+  if (kind === "console" || kind === "game") return true;
+  return isConsoleBrandCategory(opts.category);
+}
 
 export function isGiftCategory(cat: {
   isGift?: boolean;
