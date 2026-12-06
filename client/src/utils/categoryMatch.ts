@@ -141,6 +141,17 @@ export function productMatchesCategory(
   // Gifts must not leak into accessories / brands / games / other shop routes.
   if (isGiftAssigned(product, categories)) return false;
 
+  // kind "other" (სხვა / ნივთი) is never games/accessories catalog stock.
+  if (
+    parseKind(product.kind) === "other" &&
+    (route === "games" ||
+      route === "დისკები" ||
+      route === "accessories" ||
+      route === "აქსესუარები")
+  ) {
+    return false;
+  }
+
   if (cat && ids.has(String(cat._id))) return true;
 
   // Explicit categoryIds that omit this route → no kind / brand fallback.

@@ -27,7 +27,7 @@ export interface IProduct extends Document {
   genre?: string;
   tags?: string[];
   condition?: "new" | "used" | "refurbished";
-  kind?: "console" | "game" | "accessory";
+  kind?: "console" | "game" | "accessory" | "other";
   isBestSeller?: boolean;
   createdAt: Date;
   updatedAt: Date;

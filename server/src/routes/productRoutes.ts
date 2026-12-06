@@ -241,6 +241,9 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
     const nextTags = isHeroBanner
       ? []
       : syncGiftTags(parseTags(tags), giftFromCats);
+    const nextKind = isHeroBanner
+      ? ""
+      : parseKind(kind) || (giftFromCats ? "other" : "");
 
     const newProduct = new Product({
       title,
@@ -259,7 +262,7 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       genre: genre || "",
       tags: nextTags,
       condition: isHeroBanner ? "" : parseCondition(condition),
-      kind: isHeroBanner ? "" : parseKind(kind),
+      kind: nextKind,
       isBestSeller: !!isBestSeller,
     });
 
@@ -314,10 +317,14 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
         ? cleanCategoryIds(categoryIds)
         : undefined;
     let nextTags = isHeroBanner ? [] : parseTags(tags);
+    let giftFromCats = false;
     if (!isHeroBanner && nextCategoryIds) {
-      const giftFromCats = await resolveGiftMembership(nextCategoryIds);
+      giftFromCats = await resolveGiftMembership(nextCategoryIds);
       nextTags = syncGiftTags(nextTags, giftFromCats);
     }
+    const nextKind = isHeroBanner
+      ? ""
+      : parseKind(kind) || (giftFromCats ? "other" : "");
     const patch: Record<string, unknown> = {
       title,
       description,
@@ -334,7 +341,7 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
       genre: genre || "",
       tags: nextTags,
       condition: isHeroBanner ? "" : parseCondition(condition),
-      kind: isHeroBanner ? "" : parseKind(kind),
+      kind: nextKind,
       isBestSeller: !!isBestSeller,
     };
     if (isHeroBanner || nextCategoryIds) {

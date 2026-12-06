@@ -187,6 +187,8 @@ export default function Admin() {
     // (that leftover brand leaked gift products onto /category/PlayStation).
     if (isGiftCategory(cat)) {
       setCategory("");
+      // Gifts default to "other" so save does not require console/game/accessory.
+      setKind((prev) => prev || "other");
       return;
     }
     if (slug === "games" || slug === "accessories") return;
@@ -250,8 +252,9 @@ export default function Admin() {
         ? "აღწერა აკლია."
         : !imageUrl.trim()
           ? "მთავარი ფოტო აკლია — ატვირთე ფაილი ან ჩასვი Cloudinary ლინკი."
-          : !isBannerEditor && !parseKind(kind)
-            ? "აირჩიე ტიპი: კონსოლი, თამაში ან აქსესუარი."
+          : !isBannerEditor &&
+              !(parseKind(kind) || (giftsCategorySelected ? "other" : ""))
+            ? "აირჩიე ტიპი: კონსოლი, თამაში, აქსესუარი ან სხვა / ნივთი."
           : !isBannerEditor && !selectedCategoryId
             ? "აირჩიე კატეგორია."
           : !isBannerEditor &&
@@ -271,6 +274,9 @@ export default function Admin() {
       setSaveStatus({ kind: "err", text: missing });
       return;
     }
+    const resolvedKind: ProductKind | "" = isBannerEditor
+      ? ""
+      : parseKind(kind) || (giftsCategorySelected ? "other" : "");
     setSaveStatus(null);
     setSaving(true);
     try {
@@ -320,7 +326,7 @@ export default function Admin() {
           ? []
           : syncGiftTags(parseTags(tags), giftsCategorySelected),
         condition: isBannerEditor ? "" : parseCondition(condition),
-        kind: isBannerEditor ? "" : parseKind(kind),
+        kind: resolvedKind,
         isBestSeller: isBannerEditor ? false : isBestSeller,
       };
 
@@ -622,7 +628,7 @@ export default function Admin() {
                     required
                     style={inputStyle}
                   >
-                    <option value="">ტიპი: კონსოლი, თამაში, აქსესუარი</option>
+                    <option value="">ტიპი: კონსოლი, თამაში, აქსესუარი, სხვა</option>
                     {KIND_OPTIONS.map((item) => (
                       <option key={item.value} value={item.value}>
                         {item.label}
@@ -631,7 +637,7 @@ export default function Admin() {
                   </select>
                   <p className="admin-muted" style={{ margin: 0 }}>
                     ტიპი ცალკეა პლატფორმისგან. PS2 მეხსიერება = აქსესუარი +
-                    PlayStation 2. დისკი = თამაში + PlayStation 2.
+                    PlayStation 2. საჩუქარი/ნივთი = სხვა / ნივთი (არა აქსესუარი).
                   </p>
                   <select
                     value={selectedCategoryId}

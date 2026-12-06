@@ -1,12 +1,14 @@
 import { productPlatforms } from "../utils/productPlatforms.js";
 
-export type ProductKind = "console" | "game" | "accessory";
+export type ProductKind = "console" | "game" | "accessory" | "other";
 
 export function parseKind(value: unknown): ProductKind | "" {
   const v = String(value || "")
     .toLowerCase()
     .trim();
-  if (v === "console" || v === "game" || v === "accessory") return v;
+  if (v === "console" || v === "game" || v === "accessory" || v === "other") {
+    return v;
+  }
   return "";
 }
 

@@ -1,11 +1,12 @@
 import { productPlatforms } from "./productPlatforms";
 
-export type ProductKind = "console" | "game" | "accessory";
+export type ProductKind = "console" | "game" | "accessory" | "other";
 
 export const KIND_OPTIONS: { value: ProductKind; label: string }[] = [
   { value: "console", label: "კონსოლი" },
   { value: "game", label: "დისკი" },
   { value: "accessory", label: "აქსესუარი" },
+  { value: "other", label: "სხვა / ნივთი" },
 ];
 
 export const KIND_ROUTES: Record<string, ProductKind> = {
@@ -17,7 +18,9 @@ export function parseKind(value: unknown): ProductKind | "" {
   const v = String(value || "")
     .toLowerCase()
     .trim();
-  if (v === "console" || v === "game" || v === "accessory") return v;
+  if (v === "console" || v === "game" || v === "accessory" || v === "other") {
+    return v;
+  }
   return "";
 }
 
@@ -69,4 +72,8 @@ export function isGameProduct(product: Parameters<typeof productKind>[0]) {
 
 export function isAccessoryProduct(product: Parameters<typeof productKind>[0]) {
   return productKind(product) === "accessory";
+}
+
+export function isOtherProduct(product: Parameters<typeof productKind>[0]) {
+  return productKind(product) === "other";
 }
