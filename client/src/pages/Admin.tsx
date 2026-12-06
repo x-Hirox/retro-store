@@ -186,7 +186,11 @@ export default function Admin() {
     // Gifts/tech-style picks must not keep the form default "PlayStation"
     // (that leftover brand leaked gift products onto /category/PlayStation).
     if (isGiftCategory(cat)) {
-      setCategory("");
+      // Keep a non-empty legacy category — mongoose requires `category`.
+      // Use Gifts label (not PlayStation default) so brand pages do not leak.
+      setCategory(
+        String(cat.nameEn || cat.slug || cat.name || "Gifts").trim() || "Gifts",
+      );
       // Gifts default to "other" so save does not require console/game/accessory.
       setKind((prev) => prev || "other");
       return;
@@ -291,10 +295,16 @@ export default function Admin() {
         ? category
         : "banner-hero";
       // Never persist a console brand on gift-only products (admin default is PlayStation).
+      // Mongoose requires non-empty `category` — use Gifts label, not "".
       const legacyCategory = isBannerEditor
         ? bannerCategory
         : giftsCategorySelected
-          ? ""
+          ? String(
+              selectedCatalogCategory?.nameEn ||
+                selectedCatalogCategory?.slug ||
+                selectedCatalogCategory?.name ||
+                "Gifts",
+            ).trim() || "Gifts"
           : category;
       const productData = {
         title,

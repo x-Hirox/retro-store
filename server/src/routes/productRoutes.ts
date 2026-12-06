@@ -244,12 +244,17 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
     const nextKind = isHeroBanner
       ? ""
       : parseKind(kind) || (giftFromCats ? "other" : "");
+    // Mongoose `category` is required — gifts must not save as "".
+    let nextCategory = String(category || "").trim();
+    if (!isHeroBanner && giftFromCats && !nextCategory) {
+      nextCategory = "Gifts";
+    }
 
     const newProduct = new Product({
       title,
       description,
       price,
-      category,
+      category: nextCategory,
       categoryIds: nextCategoryIds,
       imageUrl,
       images: cleanImages(images),
@@ -270,8 +275,14 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
     res.status(201).json(savedProduct);
   } catch (error) {
     console.error("product POST:", error);
+    const detail =
+      error && typeof error === "object" && "message" in error
+        ? String((error as { message?: string }).message || "").trim()
+        : "";
     res.status(400).json({
-      message: "არასწორი მონაცემები პროდუქტის დამატებისას",
+      message: detail
+        ? `არასწორი მონაცემები პროდუქტის დამატებისას: ${detail}`
+        : "არასწორი მონაცემები პროდუქტის დამატებისას",
     });
   }
 });
@@ -325,11 +336,15 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
     const nextKind = isHeroBanner
       ? ""
       : parseKind(kind) || (giftFromCats ? "other" : "");
+    let nextCategory = String(category || "").trim();
+    if (!isHeroBanner && giftFromCats && !nextCategory) {
+      nextCategory = "Gifts";
+    }
     const patch: Record<string, unknown> = {
       title,
       description,
       price,
-      category,
+      category: nextCategory,
       imageUrl,
       images: cleanImages(images),
       colors: nextColors,
@@ -357,9 +372,16 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
     }
     res.json(updatedProduct);
   } catch (error) {
-    res
-      .status(400)
-      .json({ message: "არასწორი მონაცემები პროდუქტის განახლებისას" });
+    console.error("product PUT:", error);
+    const detail =
+      error && typeof error === "object" && "message" in error
+        ? String((error as { message?: string }).message || "").trim()
+        : "";
+    res.status(400).json({
+      message: detail
+        ? `არასწორი მონაცემები პროდუქტის განახლებისას: ${detail}`
+        : "არასწორი მონაცემები პროდუქტის განახლებისას",
+    });
   }
 });
 
