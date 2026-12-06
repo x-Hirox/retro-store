@@ -183,9 +183,13 @@ export default function Admin() {
     const slug = String(cat.slug || "")
       .trim()
       .toLowerCase();
-    const kindRoute =
-      slug === "games" || slug === "accessories" || isGiftCategory(cat);
-    if (kindRoute) return;
+    // Gifts/tech-style picks must not keep the form default "PlayStation"
+    // (that leftover brand leaked gift products onto /category/PlayStation).
+    if (isGiftCategory(cat)) {
+      setCategory("");
+      return;
+    }
+    if (slug === "games" || slug === "accessories") return;
     setCategory(String(cat.nameEn || cat.slug || cat.name || "").trim() || category);
   };
 
@@ -280,6 +284,12 @@ export default function Admin() {
       const bannerCategory = category.startsWith("banner")
         ? category
         : "banner-hero";
+      // Never persist a console brand on gift-only products (admin default is PlayStation).
+      const legacyCategory = isBannerEditor
+        ? bannerCategory
+        : giftsCategorySelected
+          ? ""
+          : category;
       const productData = {
         title,
         description: isBannerEditor ? description.trim() || title : description,
@@ -293,7 +303,7 @@ export default function Admin() {
         imageUrl,
         images: isBannerEditor ? [] : images,
         colors: namedColors,
-        category: isBannerEditor ? bannerCategory : category,
+        category: legacyCategory,
         categoryIds: isBannerEditor
           ? []
           : selectedCategoryId

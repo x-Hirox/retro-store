@@ -100,6 +100,10 @@ export function findCategoryByRoute(
 /**
  * True when a product belongs on a category route.
  * Prefers categoryIds; falls back to legacy brand / kind / gift tags.
+ *
+ * Once categoryIds are set they are authoritative for brand routes: a gift/tech
+ * product must not leak into PlayStation (etc.) via a leftover legacy
+ * `category: "PlayStation"` default from admin.
  */
 export function productMatchesCategory(
   product: IProduct,
@@ -124,6 +128,10 @@ export function productMatchesCategory(
   if (route === "accessories" || route === "აქსესუარები") {
     return productKind(product) === "accessory";
   }
+
+  // Explicit categoryIds that omit this brand/category → do not fall through
+  // to loose legacy brand matching.
+  if (ids.size > 0 && cat) return false;
 
   return matchesBrand(product, platform);
 }
