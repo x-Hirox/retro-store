@@ -97,13 +97,29 @@ export function findCategoryByRoute(
   );
 }
 
+function giftCategoryId(categories: ICategory[]) {
+  const gifts = categories.find((c) => isGiftCategory(c));
+  return gifts ? String(gifts._id) : "";
+}
+
+/** Gift tag and/or gifts categoryId — exclusive to gift shop routes. */
+export function isGiftAssigned(
+  product: { categoryIds?: unknown; tags?: unknown },
+  categories: ICategory[],
+) {
+  if (hasGiftTag(product.tags)) return true;
+  const giftId = giftCategoryId(categories);
+  return Boolean(giftId && idSet(product).has(giftId));
+}
+
 /**
  * True when a product belongs on a category route.
  * Prefers categoryIds; falls back to legacy brand / kind / gift tags.
  *
- * Once categoryIds are set they are authoritative for brand routes: a gift/tech
- * product must not leak into PlayStation (etc.) via a leftover legacy
- * `category: "PlayStation"` default from admin.
+ * Rules:
+ * - Gift assignment (categoryIds gifts / საჩუქარი tag) is exclusive to gift routes.
+ * - Once categoryIds are set they are authoritative: no kind=accessory/game or
+ *   legacy brand fallthrough into a route whose id is not listed.
  */
 export function productMatchesCategory(
   product: IProduct,
@@ -115,12 +131,20 @@ export function productMatchesCategory(
 
   const cat = findCategoryByRoute(categories, platform);
   const ids = idSet(product);
+  const routeIsGift = isGiftCategory(cat || { slug: route });
+
+  if (routeIsGift) {
+    if (cat && ids.has(String(cat._id))) return true;
+    return hasGiftTag(product.tags);
+  }
+
+  // Gifts must not leak into accessories / brands / games / other shop routes.
+  if (isGiftAssigned(product, categories)) return false;
 
   if (cat && ids.has(String(cat._id))) return true;
 
-  if (isGiftCategory(cat || { slug: route })) {
-    return hasGiftTag(product.tags);
-  }
+  // Explicit categoryIds that omit this route → no kind / brand fallback.
+  if (ids.size > 0) return false;
 
   if (route === "games" || route === "დისკები") {
     return productKind(product) === "game";
@@ -128,10 +152,6 @@ export function productMatchesCategory(
   if (route === "accessories" || route === "აქსესუარები") {
     return productKind(product) === "accessory";
   }
-
-  // Explicit categoryIds that omit this brand/category → do not fall through
-  // to loose legacy brand matching.
-  if (ids.size > 0 && cat) return false;
 
   return matchesBrand(product, platform);
 }
