@@ -646,12 +646,14 @@ export default function CategoryView() {
       </div>
 
       <LazyMount>
-        <BestSellersSlider
-          products={catalogProducts}
-          loading={loading}
-          searchQuery=""
-          selectedCategory=""
-        />
+        {brandProducts.some((p) => p.isBestSeller) && (
+          <BestSellersSlider
+            products={brandProducts}
+            loading={loading}
+            searchQuery=""
+            selectedCategory=""
+          />
+        )}
         <FaqSection />
         <RecentlyViewed />
       </LazyMount>
