@@ -33,11 +33,11 @@ export default function HeroBanner({ heroBanner, searchQuery, onReady }: Props) 
       className="hero-banner"
       role="button"
       tabIndex={0}
-      onClick={() => navigate("/category/playstation")}
+      onClick={() => navigate("/category/PlayStation")}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          navigate("/category/playstation");
+          navigate("/category/PlayStation");
         }
       }}
     >

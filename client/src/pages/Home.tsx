@@ -127,11 +127,11 @@ export default function Home() {
           role="button"
           tabIndex={0}
           style={{ width: "100%", marginTop: "28px" }}
-          onClick={() => navigate("/category/playstation")}
+          onClick={() => navigate("/category/PlayStation")}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
-              navigate("/category/playstation");
+              navigate("/category/PlayStation");
             }
           }}
         >
@@ -155,11 +155,11 @@ export default function Home() {
           role="button"
           tabIndex={0}
           style={{ width: "100%", marginTop: "28px" }}
-          onClick={() => navigate("/category/playstation")}
+          onClick={() => navigate("/category/PlayStation")}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
-              navigate("/category/playstation");
+              navigate("/category/PlayStation");
             }
           }}
         >

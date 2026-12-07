@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { getProducts, peekProducts } from "../services/productService";
 import {
   getCollectionPage,
@@ -293,6 +293,7 @@ function matchesSub(
 
 export default function CategoryView() {
   const { platform, sub } = useParams<{ platform: string; sub?: string }>();
+  const navigate = useNavigate();
   const brand = brandKey(platform);
   const { lang } = useLang();
 
@@ -463,18 +464,33 @@ export default function CategoryView() {
   );
   const subLabel = subCard?.name || (sub ? decodeURIComponent(sub) : "");
   const seoTitle = subLabel ? `${categoryTitle} — ${subLabel}` : categoryTitle;
+  // Prefer seeded category slug casing (/category/PlayStation, not playstation).
+  const canonicalBrand = routeCategory?.slug || platform || "Nintendo";
+  const brandSegment = encodeURIComponent(canonicalBrand);
   const seoPath = subCard
-    ? `/category/${encodeURIComponent(platform || "")}/${encodeURIComponent(subCard.slug)}`
-    : `/category/${encodeURIComponent(platform || "")}`;
+    ? `/category/${brandSegment}/${encodeURIComponent(subCard.slug)}`
+    : `/category/${brandSegment}`;
   const seoDescription = `${seoTitle} — მეორადი რეტრო კონსოლები და თამაშები RetroBit-ზე. მიწოდება საქართველოში.`;
   const seoCrumbs = [
     { name: "მთავარი", path: "/" },
     {
       name: categoryTitle,
-      path: `/category/${encodeURIComponent(platform || "")}`,
+      path: `/category/${brandSegment}`,
     },
   ];
   if (subLabel) seoCrumbs.push({ name: subLabel, path: seoPath });
+
+  useEffect(() => {
+    if (!routeCategory?.slug || !platform) return;
+    if (platform === routeCategory.slug) return;
+    if (brandKey(platform) !== brandKey(routeCategory.slug)) return;
+    const next = subCard
+      ? `/category/${encodeURIComponent(routeCategory.slug)}/${encodeURIComponent(subCard.slug)}`
+      : sub
+        ? `/category/${encodeURIComponent(routeCategory.slug)}/${encodeURIComponent(sub)}`
+        : `/category/${encodeURIComponent(routeCategory.slug)}`;
+    navigate(next, { replace: true });
+  }, [routeCategory?.slug, platform, sub, subCard, navigate]);
 
   const toggleValue = (
     list: string[],

@@ -1,4 +1,6 @@
-export const SITE_URL = "https://retrobit.ge";
+/** Must match live primary host (apex → www 308) and server SITE_URL. */
+export const PRIMARY_HOST = "www.retrobit.ge";
+export const SITE_URL = `https://${PRIMARY_HOST}`;
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/retrobit.png`;
 export const DEFAULT_TITLE =
   "RetroBit.ge — რეტრო კონსოლები და თამაშები თბილისში";
@@ -50,7 +52,12 @@ export function absUrl(url?: string | null) {
   if (/^https?:\/\//i.test(raw) || raw.startsWith("//")) {
     try {
       const parsed = new URL(raw.startsWith("//") ? `https:${raw}` : raw);
-      if (parsed.hostname === "www.retrobit.ge") parsed.hostname = "retrobit.ge";
+      if (
+        parsed.hostname === "retrobit.ge" ||
+        parsed.hostname === "www.retrobit.ge"
+      ) {
+        parsed.hostname = PRIMARY_HOST;
+      }
       return parsed.toString();
     } catch {
       return raw.startsWith("//") ? `https:${raw}` : raw;

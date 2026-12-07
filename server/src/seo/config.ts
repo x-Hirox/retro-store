@@ -1,18 +1,30 @@
 import type { Request } from "express";
 
+/**
+ * Live Vercel/Cloudflare already 308 apex → www. Canonicals, sitemap, and
+ * og:url must use the same primary host or GSC reports
+ * "Duplicate, Google chose different canonical than user".
+ */
+export const PRIMARY_HOST = "www.retrobit.ge";
+
 function publicSiteUrl(raw: string) {
   const trimmed = String(raw || "").replace(/\/+$/, "");
   try {
     const url = new URL(trimmed);
-    if (url.hostname === "www.retrobit.ge") url.hostname = "retrobit.ge";
+    if (
+      url.hostname === "retrobit.ge" ||
+      url.hostname === "www.retrobit.ge"
+    ) {
+      url.hostname = PRIMARY_HOST;
+    }
     return url.origin;
   } catch {
-    return "https://retrobit.ge";
+    return `https://${PRIMARY_HOST}`;
   }
 }
 
 export const SITE_URL = publicSiteUrl(
-  process.env.SITE_URL || "https://retrobit.ge",
+  process.env.SITE_URL || `https://${PRIMARY_HOST}`,
 );
 
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/retrobit.png`;
@@ -87,7 +99,12 @@ export function absUrl(url?: string | null) {
   if (/^https?:\/\//i.test(raw) || raw.startsWith("//")) {
     try {
       const parsed = new URL(raw.startsWith("//") ? `https:${raw}` : raw);
-      if (parsed.hostname === "www.retrobit.ge") parsed.hostname = "retrobit.ge";
+      if (
+        parsed.hostname === "retrobit.ge" ||
+        parsed.hostname === "www.retrobit.ge"
+      ) {
+        parsed.hostname = PRIMARY_HOST;
+      }
       return parsed.toString();
     } catch {
       return raw.startsWith("//") ? `https:${raw}` : raw;
@@ -114,6 +131,7 @@ export const STATIC_PAGES: {
   { path: "/play", priority: "0.4", changefreq: "monthly" },
 ];
 
+/** Canonical storefront category URL segments (casing matters for sitemap). */
 export const CATEGORY_BRANDS = [
   "Nintendo",
   "PlayStation",
@@ -123,3 +141,14 @@ export const CATEGORY_BRANDS = [
   "accessories",
   "games",
 ];
+
+const CATEGORY_BRAND_BY_KEY = new Map(
+  CATEGORY_BRANDS.map((brand) => [brand.toLowerCase(), brand]),
+);
+
+/** Map any brand casing (e.g. platform-card "playstation") to URL slug. */
+export function canonicalCategoryBrand(raw?: string | null) {
+  const value = String(raw || "").trim();
+  if (!value) return "";
+  return CATEGORY_BRAND_BY_KEY.get(value.toLowerCase()) || value;
+}

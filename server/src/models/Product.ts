@@ -19,6 +19,8 @@ export interface IProduct extends Document {
   categoryIds?: Types.ObjectId[];
   imageUrl: string;
   images?: string[];
+  /** Canonical https://www.youtube.com/watch?v={ID}; empty when unset. */
+  youtubeUrl?: string;
   colors?: IProductColor[];
   stock: number;
   isHeroBanner?: boolean; // 🟢 მთავარი ბანერი
@@ -45,6 +47,7 @@ const ProductSchema = new Schema<IProduct>({
   },
   imageUrl: { type: String, required: true },
   images: { type: [String], default: [] },
+  youtubeUrl: { type: String, default: "" },
   colors: {
     type: [
       new Schema(

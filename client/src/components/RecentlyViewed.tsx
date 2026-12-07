@@ -48,7 +48,7 @@ export default function RecentlyViewed() {
         <button
           type="button"
           className="see-all-link is-hot"
-          onClick={() => navigate("/category/playstation")}
+          onClick={() => navigate("/category/PlayStation")}
         >
           მეტის ნახვა
         </button>

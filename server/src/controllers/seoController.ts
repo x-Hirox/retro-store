@@ -11,6 +11,7 @@ import {
   SITE_URL,
   STATIC_PAGES,
   absUrl,
+  canonicalCategoryBrand,
   collectSameAs,
   escapeHtml,
   escapeXml,
@@ -114,11 +115,18 @@ export async function sitemapXml(_req: Request, res: Response) {
     });
   }
 
-  const brands = new Set(CATEGORY_BRANDS);
-  for (const card of cards) {
-    if (card.brand) brands.add(card.brand);
+  // Prefer seeded Title-case brands; platform cards often store lowercase.
+  const brands = new Map<string, string>();
+  for (const brand of CATEGORY_BRANDS) {
+    brands.set(brand.toLowerCase(), brand);
   }
-  for (const brand of brands) {
+  for (const card of cards) {
+    const brand = canonicalCategoryBrand(card.brand);
+    if (!brand) continue;
+    const key = brand.toLowerCase();
+    if (!brands.has(key)) brands.set(key, brand);
+  }
+  for (const brand of brands.values()) {
     urls.push({
       loc: sitePath(`/category/${encodeURIComponent(brand)}`),
       changefreq: "weekly",
@@ -126,10 +134,11 @@ export async function sitemapXml(_req: Request, res: Response) {
     });
   }
   for (const card of cards) {
-    if (!card.brand || !card.slug) continue;
+    const brand = canonicalCategoryBrand(card.brand);
+    if (!brand || !card.slug) continue;
     urls.push({
       loc: sitePath(
-        `/category/${encodeURIComponent(card.brand)}/${encodeURIComponent(card.slug)}`,
+        `/category/${encodeURIComponent(brand)}/${encodeURIComponent(card.slug)}`,
       ),
       changefreq: "weekly",
       priority: "0.7",
@@ -152,8 +161,10 @@ export async function sitemapXml(_req: Request, res: Response) {
   const seen = new Set<string>();
   const body = urls
     .filter((item) => {
-      if (seen.has(item.loc)) return false;
-      seen.add(item.loc);
+      // Dedupe exact + case-insensitive (legacy casing variants).
+      const key = item.loc.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
     })
     .map((item) => {
@@ -278,13 +289,36 @@ export async function categoryCrawlerHtml(
   platform: string,
   sub: string | undefined,
   res: Response,
+  incomingPath?: string,
 ) {
-  const brand = decodeURIComponent(platform || "");
+  const rawBrand = decodeURIComponent(platform || "");
+  const brand = canonicalCategoryBrand(rawBrand) || rawBrand;
   const subName = sub ? decodeURIComponent(sub) : "";
   const h1 = subName ? `${brand} — ${subName}` : brand || "კატეგორია";
-  const path = sub
+  const path = subName
     ? `/category/${encodeURIComponent(brand)}/${encodeURIComponent(subName)}`
     : `/category/${encodeURIComponent(brand)}`;
+  // 301 wrong casing and trailing slashes onto the canonical category URL.
+  // Compare decoded paths so "Chinese Consoles" vs Chinese%20Consoles does not loop.
+  const decodePath = (value: string) => {
+    const trimmed = String(value || "")
+      .replace(/^\/seo(?=\/|$)/, "")
+      .replace(/\/+$/, "");
+    try {
+      return decodeURIComponent(trimmed);
+    } catch {
+      return trimmed;
+    }
+  };
+  const comparePath = String(incomingPath || path);
+  if (
+    decodePath(comparePath) !== decodePath(path) ||
+    /\/$/.test(comparePath.replace(/^\/seo(?=\/|$)/, ""))
+  ) {
+    res.setHeader("Cache-Control", "public, max-age=600, no-transform");
+    res.redirect(301, sitePath(path));
+    return;
+  }
   const description = `${h1} — მეორადი რეტრო კონსოლები და თამაშები RetroBit-ზე. მიწოდება საქართველოში.`;
   const crumbs = [
     { name: "მთავარი", path: "/" },

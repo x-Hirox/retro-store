@@ -15,6 +15,8 @@ export interface IProduct {
   discount?: number; // 🟢 ფასდაკლების პროცენტი
   imageUrl?: string;
   images?: string[];
+  /** Canonical https://www.youtube.com/watch?v={ID}; empty when unset. */
+  youtubeUrl?: string;
   colors?: IProductColor[];
   category: string;
   /** Dynamic categories (multi). Legacy category / kind / tags still filter. */

@@ -15,14 +15,14 @@ export function inboxMail(): string {
 
 export function frontendBaseUrl(origin?: string | string[]): string {
   const configured = (
-    process.env.FRONTEND_URL || "https://retrobit.ge"
+    process.env.FRONTEND_URL || "https://www.retrobit.ge"
   ).replace(/\/$/, "");
   const raw = Array.isArray(origin) ? origin[0] : origin;
   const o = String(raw || "").replace(/\/$/, "");
   const allowed = new Set([
     configured,
-    "https://retrobit.ge",
     "https://www.retrobit.ge",
+    "https://retrobit.ge",
     "http://127.0.0.1:5173",
     "http://localhost:5173",
   ]);

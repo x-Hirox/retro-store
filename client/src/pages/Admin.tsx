@@ -55,6 +55,7 @@ import {
   type ProductKind,
 } from "../utils/productKind";
 import { totalStock } from "../utils/productColors";
+import { toYoutubeEmbedUrl, toYoutubeWatchUrl } from "../utils/youtube";
 
 type Tab =
   | "overview"
@@ -115,6 +116,7 @@ export default function Admin() {
   const [stock, setStock] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [images, setImages] = useState<string[]>([]);
+  const [youtubeUrl, setYoutubeUrl] = useState("");
   const [category, setCategory] = useState("PlayStation");
   const [platformCards, setPlatformCards] = useState<IPlatformCard[]>([]);
   const [catalogCategories, setCatalogCategories] = useState<ICategory[]>([]);
@@ -318,6 +320,9 @@ export default function Admin() {
             : Number(stock),
         imageUrl,
         images: isBannerEditor ? [] : images,
+        youtubeUrl: isBannerEditor
+          ? ""
+          : toYoutubeWatchUrl(youtubeUrl) || "",
         colors: namedColors,
         category: legacyCategory,
         categoryIds: isBannerEditor
@@ -372,6 +377,7 @@ export default function Admin() {
     setStock(p.stock !== undefined && p.stock !== null ? String(p.stock) : "");
     setImageUrl(p.imageUrl || "");
     setImages(p.images || []);
+    setYoutubeUrl(isBannerProduct(p) ? "" : p.youtubeUrl || "");
     setCategory(p.category || "PlayStation");
     setPlatforms(productPlatforms(p));
     setGenre(p.genre || "");
@@ -399,6 +405,7 @@ export default function Admin() {
     setStock("");
     setImageUrl("");
     setImages([]);
+    setYoutubeUrl("");
     setCategory("PlayStation");
     setSelectedCategoryId("");
     setPlatforms([]);
@@ -626,6 +633,28 @@ export default function Admin() {
               {!isBannerEditor && (
                 <>
                   <GalleryImagesField images={images} onChange={setImages} />
+                  <label className="admin-muted" style={{ display: "grid", gap: 6, margin: 0 }}>
+                    YouTube ვიდეოს ლინკი (არასავალდებულო)
+                    <input
+                      type="url"
+                      inputMode="url"
+                      placeholder="https://www.youtube.com/watch?v=… ან shorts / youtu.be"
+                      value={youtubeUrl}
+                      onChange={(e) => setYoutubeUrl(e.target.value)}
+                      style={inputStyle}
+                    />
+                  </label>
+                  {toYoutubeEmbedUrl(youtubeUrl) ? (
+                    <div className="admin-yt-preview" aria-label="YouTube preview">
+                      <iframe
+                        title="YouTube preview"
+                        src={toYoutubeEmbedUrl(youtubeUrl) || undefined}
+                        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        loading="lazy"
+                      />
+                    </div>
+                  ) : null}
                   <ProductColorsField colors={colors} onChange={setColors} />
                 </>
               )}

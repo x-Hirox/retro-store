@@ -42,10 +42,21 @@ export async function seoCrawlerMiddleware(
         categoryMatch[1],
         categoryMatch[2],
         res,
+        path,
       );
       return;
     }
-    if (path === "/gifts" || path === "/seo/gifts") {
+    if (
+      path === "/gifts" ||
+      path === "/gifts/" ||
+      path === "/seo/gifts" ||
+      path === "/seo/gifts/"
+    ) {
+      if (path.endsWith("/")) {
+        res.setHeader("Cache-Control", "public, max-age=600, no-transform");
+        res.redirect(301, path.replace(/\/+$/, "") || "/gifts");
+        return;
+      }
       await giftsCrawlerHtml(res);
       return;
     }

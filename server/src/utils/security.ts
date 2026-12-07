@@ -67,6 +67,7 @@ export const CONTENT_SECURITY_POLICY = [
     "https://accounts.google.com",
     "https://challenges.cloudflare.com",
     "https://www.facebook.com",
+    "https://www.youtube.com",
   ].join(" "),
   "worker-src 'self' blob:",
   "manifest-src 'self'",

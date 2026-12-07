@@ -103,7 +103,7 @@ export default function BestSellersSlider({
               ? `📂 ${selectedCategory}`
               : t("bestsellers")}
         </h2>
-        <Link to="/category/playstation" className="see-all-link is-hot">
+        <Link to="/category/PlayStation" className="see-all-link is-hot">
           {t("seeAll")}
         </Link>
       </div>

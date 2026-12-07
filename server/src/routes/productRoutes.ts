@@ -11,6 +11,7 @@ import { parseKind } from "../seo/productKind.js";
 import { matchProduct } from "../seo/productUrl.js";
 import { cleanPlatforms } from "../utils/productPlatforms.js";
 import { isGiftCategory } from "../utils/categorySeed.js";
+import { cleanYoutubeUrl } from "../utils/youtube.js";
 
 const router = Router();
 
@@ -213,6 +214,7 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       categoryIds,
       imageUrl,
       images,
+      youtubeUrl,
       stock,
       discount,
       isHeroBanner,
@@ -249,6 +251,7 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
     if (!isHeroBanner && giftFromCats && !nextCategory) {
       nextCategory = "Gifts";
     }
+    const nextYoutubeUrl = isHeroBanner ? "" : cleanYoutubeUrl(youtubeUrl);
 
     const newProduct = new Product({
       title,
@@ -258,6 +261,7 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       categoryIds: nextCategoryIds,
       imageUrl,
       images: cleanImages(images),
+      youtubeUrl: nextYoutubeUrl,
       colors: nextColors,
       stock: nextStock,
       discount: discount || 0,
@@ -298,6 +302,7 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
       categoryIds,
       imageUrl,
       images,
+      youtubeUrl,
       stock,
       discount,
       isHeroBanner,
@@ -340,6 +345,7 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
     if (!isHeroBanner && giftFromCats && !nextCategory) {
       nextCategory = "Gifts";
     }
+    const nextYoutubeUrl = isHeroBanner ? "" : cleanYoutubeUrl(youtubeUrl);
     const patch: Record<string, unknown> = {
       title,
       description,
@@ -347,6 +353,7 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
       category: nextCategory,
       imageUrl,
       images: cleanImages(images),
+      youtubeUrl: nextYoutubeUrl,
       colors: nextColors,
       stock: nextStock,
       discount: discount || 0,
