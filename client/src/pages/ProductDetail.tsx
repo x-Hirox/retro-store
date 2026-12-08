@@ -371,11 +371,13 @@ export default function ProductDetail() {
                 </>
               )}
             </div>
-            {!(anyLeft && stock > 0) && <p className="pd-out">ამოიწურა</p>}
+            {!(anyLeft && stock > 0) && (
+              <p className="pd-out">{t("soldStatus")}</p>
+            )}
 
             <div className="pd-trust">
               <span className={stock > 0 ? "is-in" : "is-out"}>
-                {stock > 0 ? "მარაგშია" : "ამოიწურა"}
+                {stock > 0 ? "მარაგშია" : t("soldStatus")}
               </span>
               <span>თბილისი</span>
             </div>
@@ -425,8 +427,8 @@ export default function ProductDetail() {
               <>
                 <button type="button" className="pd-sold" disabled>
                   {anyLeft && selected
-                    ? `${selected.name} ამოიწურა — აირჩიე სხვა ფერი`
-                    : t("sold")}
+                    ? `${selected.name} ${t("soldStatus")} — აირჩიე სხვა ფერი`
+                    : t("soldStatus")}
                 </button>
                 <a className="pd-notify" href={notifyHref}>
                   შემატყობინე

@@ -12,6 +12,7 @@ import { matchProduct } from "../seo/productUrl.js";
 import { cleanPlatforms } from "../utils/productPlatforms.js";
 import { isGiftCategory } from "../utils/categorySeed.js";
 import { cleanYoutubeUrl } from "../utils/youtube.js";
+import { resolveSoldAt } from "../utils/soldAt.js";
 
 const router = Router();
 
@@ -273,6 +274,7 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       condition: isHeroBanner ? "" : parseCondition(condition),
       kind: nextKind,
       isBestSeller: !!isBestSeller,
+      soldAt: resolveSoldAt(nextStock, null),
     });
 
     const savedProduct = await newProduct.save();
@@ -346,6 +348,10 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
       nextCategory = "Gifts";
     }
     const nextYoutubeUrl = isHeroBanner ? "" : cleanYoutubeUrl(youtubeUrl);
+    const existing = await Product.findById(req.params.id).select("soldAt");
+    if (!existing) {
+      return res.status(404).json({ message: "პროდუქტი ვერ მოიძებნა" });
+    }
     const patch: Record<string, unknown> = {
       title,
       description,
@@ -365,6 +371,7 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
       condition: isHeroBanner ? "" : parseCondition(condition),
       kind: nextKind,
       isBestSeller: !!isBestSeller,
+      soldAt: resolveSoldAt(nextStock, existing.soldAt),
     };
     if (isHeroBanner || nextCategoryIds) {
       patch.categoryIds = nextCategoryIds || [];

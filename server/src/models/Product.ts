@@ -31,6 +31,8 @@ export interface IProduct extends Document {
   condition?: "new" | "used" | "refurbished";
   kind?: "console" | "game" | "accessory" | "other";
   isBestSeller?: boolean;
+  /** Set when total stock hits 0; cleared when restocked. Sort key for sold section. */
+  soldAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -73,6 +75,7 @@ const ProductSchema = new Schema<IProduct>({
   condition: { type: String, default: "" },
   kind: { type: String, default: "" },
   isBestSeller: { type: Boolean, default: false },
+  soldAt: { type: Date, default: null },
 }, { timestamps: true });
 
 function withPlatforms(ret: { platform?: string; platforms?: string[] }) {

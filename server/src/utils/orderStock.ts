@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import { STOCK_HOLDING_STATUSES } from "./orderStatus.js";
+import { resolveSoldAt } from "./soldAt.js";
 
 type OrderLike = {
   stockDecremented?: boolean;
@@ -15,7 +16,9 @@ type OrderLike = {
 type ProductDoc = {
   stock?: number;
   colors?: { name?: string; stock?: number }[];
+  soldAt?: Date | null;
   save: () => Promise<unknown>;
+  markModified?: (path: string) => void;
 };
 
 /** Accept ObjectId, string, or populated `{ _id }`. */
@@ -73,6 +76,7 @@ export function shouldRestoreOrderStock(
 /**
  * Clamp stock ≥ 0 and keep top-level stock in sync with color stocks.
  * When total hits 0, storefront/SEO availability (derived from stock) shows sold out.
+ * Also stamps / clears soldAt for the sold-products section sort.
  */
 async function syncAvailability(product: ProductDoc | null) {
   if (!product) return product;
@@ -101,6 +105,18 @@ async function syncAvailability(product: ProductDoc | null) {
       product.stock = n;
       dirty = true;
     }
+  }
+
+  const nextSoldAt = resolveSoldAt(
+    Math.max(0, Math.floor(Number(product.stock) || 0)),
+    product.soldAt,
+  );
+  const prevMs = product.soldAt ? new Date(product.soldAt).getTime() : null;
+  const nextMs = nextSoldAt ? nextSoldAt.getTime() : null;
+  if (prevMs !== nextMs) {
+    product.soldAt = nextSoldAt;
+    product.markModified?.("soldAt");
+    dirty = true;
   }
 
   if (dirty) await product.save();

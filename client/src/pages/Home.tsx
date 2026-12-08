@@ -18,6 +18,7 @@ import {
   jsonLdGraph,
 } from "../seo/site";
 import { isBannerProduct } from "../utils/pricing";
+import { isSold } from "../utils/productAvailability";
 
 export default function Home() {
   const [products, setProducts] = useState<IProduct[]>([]);
@@ -45,7 +46,7 @@ export default function Home() {
   const middleBanner = products?.find((p) => p.category === "banner-middle");
   const bottomBanner = products?.find((p) => p.category === "banner-bottom");
   const newest = [...(products || [])]
-    .filter((item) => !isBannerProduct(item))
+    .filter((item) => !isBannerProduct(item) && !isSold(item))
     .sort((a, b) => String(b._id).localeCompare(String(a._id)))
     .slice(0, 8);
 

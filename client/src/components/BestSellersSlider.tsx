@@ -4,6 +4,7 @@ import type { IProduct } from "../types";
 import { isBannerProduct } from "../utils/pricing";
 import { useLang } from "../i18n/LanguageContext";
 import { productPlatforms } from "../utils/productPlatforms";
+import { isSold } from "../utils/productAvailability";
 import ProductCard from "./ProductCard";
 
 const DRAG_THRESHOLD = 8;
@@ -64,8 +65,13 @@ export default function BestSellersSlider({
 
     if (searchQuery) {
       const hay = `${p.title || ""} ${p.description || ""} ${p.category || ""} ${productPlatforms(p).join(" ")} ${p.genre || ""} ${(p.tags || []).join(" ")}`.toLowerCase();
-      return hay.includes(searchQuery);
+      if (!hay.includes(searchQuery)) return false;
+      // Home search: active first later; sold still matchable (no home sold strip).
+      return true;
     }
+
+    // Featured carousel: in-stock only (sold section lives under catalog grids).
+    if (isSold(p)) return false;
 
     if (selectedCategory && selectedCategory !== "All") {
       return p.category === selectedCategory;
@@ -73,9 +79,14 @@ export default function BestSellersSlider({
     return true;
   });
 
-  const slideProducts = regularProducts.some((p) => p.isBestSeller)
-    ? regularProducts.filter((p) => p.isBestSeller)
+  const pool = searchQuery
+    ? [...regularProducts].sort((a, b) => Number(isSold(a)) - Number(isSold(b)))
     : regularProducts;
+  const slideProducts = searchQuery
+    ? pool
+    : pool.some((p) => p.isBestSeller)
+      ? pool.filter((p) => p.isBestSeller)
+      : pool;
 
   return (
     <div className="section-gutter" style={{ overflow: "visible" }}>
@@ -119,7 +130,7 @@ export default function BestSellersSlider({
         >
           იტვირთება...
         </div>
-      ) : regularProducts.length === 0 ? (
+      ) : slideProducts.length === 0 ? (
         <div
           style={{
             textAlign: "center",

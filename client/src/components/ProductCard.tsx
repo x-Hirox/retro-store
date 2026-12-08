@@ -8,6 +8,7 @@ import { productImageAlt } from "../utils/imageAlt";
 import { colorStock, productPhotos, totalStock } from "../utils/productColors";
 import { useCart } from "../context/CartContext";
 import { optimizedImage } from "../utils/optimizedImage";
+import { useLang } from "../i18n/LanguageContext";
 
 function CartIcon() {
   return (
@@ -47,6 +48,7 @@ function AddToCartBtn({ product, left }: { product: IProduct; left: number }) {
 
 /** Zoommer order: photo → badge → price → title → add */
 function ProductCard({ product }: { product: IProduct }) {
+  const { t } = useLang();
   const { original, final, discount, onSale } = getSalePrice(product);
   const range = saleRange(product);
   const left = totalStock(product);
@@ -62,7 +64,7 @@ function ProductCard({ product }: { product: IProduct }) {
   const body = (
     <>
       <div className="card-photo">
-        {sold && <span className="sold-badge">Sold Out</span>}
+        {sold && <span className="sold-badge">{t("sold")}</span>}
         {low && <span className="left-badge">დარჩა {left}</span>}
         {thumb ? (
           <img
@@ -127,13 +129,9 @@ function ProductCard({ product }: { product: IProduct }) {
 
   return (
     <HoloCard className={`product-card glass-card${sold ? " is-sold" : ""}`}>
-      {sold ? (
-        body
-      ) : (
-        <Link to={productPath(product)} className="card-main" draggable={false}>
-          {body}
-        </Link>
-      )}
+      <Link to={productPath(product)} className="card-main" draggable={false}>
+        {body}
+      </Link>
       {!sold && <AddToCartBtn product={product} left={left} />}
     </HoloCard>
   );

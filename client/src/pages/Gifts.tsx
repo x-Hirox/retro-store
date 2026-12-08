@@ -6,12 +6,14 @@ import {
 import { getCategories } from "../services/categoryService";
 import type { ICategory, IProduct } from "../types";
 import ProductCard from "../components/ProductCard";
+import SoldProductsSection from "../components/SoldProductsSection";
 import SeoHead from "../components/SeoHead";
 import { isBannerProduct } from "../utils/pricing";
 import { breadcrumbGraph, jsonLdGraph } from "../seo/site";
 import { useLang } from "../i18n/LanguageContext";
 import { hasGiftTag } from "../utils/tags";
 import { isGiftCategory } from "../utils/categoryMatch";
+import { partitionByAvailability } from "../utils/productAvailability";
 
 /** Gift tag and/or gifts categoryId — same membership as admin multi-select. */
 function isGiftProduct(product: IProduct, giftCategoryIds: Set<string>) {
@@ -57,6 +59,10 @@ export default function Gifts() {
     () => products.filter((p) => isGiftProduct(p, giftCategoryIds)),
     [products, giftCategoryIds],
   );
+  const { active: activeGifts, sold: soldGifts } = useMemo(
+    () => partitionByAvailability(gifts),
+    [gifts],
+  );
 
   const title = t("gifts");
   const description = t("giftsDesc");
@@ -91,16 +97,21 @@ export default function Gifts() {
       <p style={{ textAlign: "center", marginBottom: 28 }}>{t("giftsLead")}</p>
       {loading ? (
         <p style={{ textAlign: "center" }}>იტვირთება...</p>
-      ) : gifts.length === 0 ? (
+      ) : activeGifts.length === 0 && soldGifts.length === 0 ? (
         <div className="shop-empty-state">
           <p style={{ margin: 0 }}>{t("noProducts")}</p>
         </div>
       ) : (
-        <div className="arcade-grid">
-          {gifts.map((product) => (
-            <ProductCard key={product._id} product={product} />
-          ))}
-        </div>
+        <>
+          {activeGifts.length > 0 && (
+            <div className="arcade-grid">
+              {activeGifts.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
+            </div>
+          )}
+          <SoldProductsSection products={soldGifts} />
+        </>
       )}
     </div>
   );

@@ -16,12 +16,14 @@ import type {
 } from "../types";
 import { getSalePrice, isBannerProduct } from "../utils/pricing";
 import ProductCard from "../components/ProductCard";
+import SoldProductsSection from "../components/SoldProductsSection";
 import ShopFilters from "../components/ShopFilters";
 import FaqSection from "../components/FaqSection";
 import RecentlyViewed from "../components/RecentlyViewed";
 import BestSellersSlider from "../components/BestSellersSlider";
 import PlatformCarousel from "../components/PlatformCarousel";
 import GameCovers from "../components/GameCovers";
+import { partitionByAvailability } from "../utils/productAvailability";
 import { brandKey } from "../utils/brandMatch";
 import { productPlatforms } from "../utils/productPlatforms";
 import { platformArtUrl } from "../utils/platformArt";
@@ -441,7 +443,9 @@ export default function CategoryView() {
     return true;
   });
 
-  const visible = filteredProducts.slice(0, visibleCount);
+  const { active: activeProducts, sold: soldProducts } =
+    partitionByAvailability(filteredProducts);
+  const visible = activeProducts.slice(0, visibleCount);
   const bannerTone =
     bannerColors[brand] ||
     ({
@@ -609,44 +613,52 @@ export default function CategoryView() {
 
         <div style={{ flex: 1, padding: "0 8px", minWidth: 0, background: "#fff" }}>
           <p style={{ marginBottom: 12, color: "var(--text)", fontSize: "0.95rem" }}>
-            ნაპოვნია {filteredProducts.length} პროდუქტი
+            ნაპოვნია {activeProducts.length} პროდუქტი
+            {soldProducts.length > 0
+              ? ` · გაყიდული ${soldProducts.length}`
+              : ""}
           </p>
 
           {loading ? (
             <p style={{ textAlign: "center", padding: 24, color: "var(--text)" }}>
               იტვირთება...
             </p>
-          ) : filteredProducts.length === 0 ? (
+          ) : activeProducts.length === 0 && soldProducts.length === 0 ? (
             <div className="shop-empty-state" style={{ padding: "24px 16px" }}>
               <p style={{ margin: 0 }}>ამ კატეგორიაში პროდუქტები ჯერ არ მოიძებნა.</p>
             </div>
           ) : (
             <>
-              <div className="arcade-grid">
-                {visible.map((product) => (
-                  <ProductCard key={product._id} product={product} />
-                ))}
-              </div>
-              {visibleCount < filteredProducts.length && (
-                <div style={{ textAlign: "center", marginTop: 18 }}>
-                  <button
-                    className="load-more-btn"
-                    onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
-                    style={{
-                      background: "transparent",
-                      color: "#2563eb",
-                      border: "2px solid #2563eb",
-                      padding: "8px 22px",
-                      borderRadius: 24,
-                      fontWeight: 800,
-                      cursor: "pointer",
-                      fontSize: "0.95rem",
-                    }}
-                  >
-                    მეტის ნახვა
-                  </button>
-                </div>
+              {activeProducts.length > 0 && (
+                <>
+                  <div className="arcade-grid">
+                    {visible.map((product) => (
+                      <ProductCard key={product._id} product={product} />
+                    ))}
+                  </div>
+                  {visibleCount < activeProducts.length && (
+                    <div style={{ textAlign: "center", marginTop: 18 }}>
+                      <button
+                        className="load-more-btn"
+                        onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+                        style={{
+                          background: "transparent",
+                          color: "#2563eb",
+                          border: "2px solid #2563eb",
+                          padding: "8px 22px",
+                          borderRadius: 24,
+                          fontWeight: 800,
+                          cursor: "pointer",
+                          fontSize: "0.95rem",
+                        }}
+                      >
+                        მეტის ნახვა
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
+              <SoldProductsSection products={soldProducts} />
             </>
           )}
 

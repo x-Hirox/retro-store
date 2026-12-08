@@ -30,6 +30,9 @@ export interface IProduct {
   condition?: "new" | "used" | "refurbished" | "";
   kind?: "console" | "game" | "accessory" | "other" | "";
   isBestSeller?: boolean;
+  /** ISO date when stock hit 0; null/absent when in stock. */
+  soldAt?: string | null;
+  updatedAt?: string;
 }
 
 export interface ICategory {
