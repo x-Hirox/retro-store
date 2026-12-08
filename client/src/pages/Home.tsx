@@ -62,7 +62,6 @@ export default function Home() {
         color: "var(--text)",
         paddingBottom: "40px",
         overflowX: "hidden",
-        overflowY: "hidden",
         fontFamily: "var(--font)",
       }}
     >

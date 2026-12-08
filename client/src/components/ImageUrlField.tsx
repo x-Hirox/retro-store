@@ -108,40 +108,131 @@ export function GalleryImagesField({
   onChange: (images: string[]) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
   const [hint, setHint] = useState("");
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
 
-  const onFile = async (file?: File) => {
-    if (!file) return;
-    if (images.length >= 8) {
+  const moveImage = (from: number, to: number) => {
+    if (
+      from === to ||
+      from < 0 ||
+      to < 0 ||
+      from >= images.length ||
+      to >= images.length
+    ) {
+      return;
+    }
+    const next = [...images];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    onChange(next);
+  };
+
+  const onFiles = async (fileList: FileList | null) => {
+    if (!fileList?.length) return;
+    const slotsLeft = 8 - images.length;
+    if (slotsLeft <= 0) {
       setHint("მაქსიმუმ 8 დამატებითი სურათი");
       return;
     }
+
+    const selected = Array.from(fileList);
+    const files = selected.slice(0, slotsLeft);
+    const skipped = selected.length - files.length;
+
     setBusy(true);
     setHint("");
-    try {
-      const body = new FormData();
-      body.append("image", file);
-      const { data } = await API.post("/uploads", body);
-      onChange([...images, data.url]);
-      setHint("სურათი Cloudinary-ზე აიტვირთა");
-    } catch (err: any) {
-      setHint(err.response?.data?.message || "ატვირთვა ვერ მოხდა. სცადე თავიდან.");
-    } finally {
-      setBusy(false);
+    setProgress("");
+
+    const uploaded: string[] = [];
+    let failCount = 0;
+
+    for (let i = 0; i < files.length; i++) {
+      setProgress(`იტვირთება... ${i + 1}/${files.length}`);
+      try {
+        const body = new FormData();
+        body.append("image", files[i]);
+        const { data } = await API.post("/uploads", body);
+        uploaded.push(data.url);
+      } catch {
+        failCount += 1;
+      }
     }
+
+    if (uploaded.length) {
+      onChange([...images, ...uploaded]);
+    }
+
+    const parts: string[] = [];
+    if (uploaded.length === 1) {
+      parts.push("სურათი Cloudinary-ზე აიტვირთა");
+    } else if (uploaded.length > 1) {
+      parts.push(`${uploaded.length} სურათი Cloudinary-ზე აიტვირთა`);
+    }
+    if (failCount > 0) {
+      parts.push(
+        failCount === 1
+          ? "1 სურათის ატვირთვა ვერ მოხდა"
+          : `${failCount} სურათის ატვირთვა ვერ მოხდა`,
+      );
+    }
+    if (skipped > 0) {
+      parts.push(`მაქსიმუმ 8 — ${skipped} გამოტოვდა`);
+    }
+    if (!parts.length) {
+      parts.push("ატვირთვა ვერ მოხდა. სცადე თავიდან.");
+    }
+
+    setHint(parts.join(". ") + ".");
+    setProgress("");
+    setBusy(false);
   };
 
   return (
     <div className="image-url-field">
       <p className="image-url-hint">
         დამატებითი სურათები (გვერდი, უკანა მხარე, კომპლექტი). ფაილი ადის
-        Cloudinary-ზე — პროდუქტის გვერდზე ქვემოთ thumbs-ად გამოჩნდება.
+        Cloudinary-ზე — პროდუქტის გვერდზე ქვემოთ thumbs-ად გამოჩნდება. Ctrl/Shift
+        დააწკაპუნე რამდენიმე ფაილის ერთად ასარჩევად. გადაათრიე thumbs რიგის
+        შესაცვლელად.
       </p>
       {images.length > 0 && (
         <div className="gallery-admin">
           {images.map((url, index) => (
-            <div key={`${url}-${index}`} className="gallery-admin-item">
-              <img src={url} alt="" />
+            <div
+              key={`${url}-${index}`}
+              className={`gallery-admin-item${
+                dragFrom === index ? " is-dragging" : ""
+              }${dragOver === index ? " is-drag-over" : ""}`}
+              draggable={!busy}
+              onDragStart={(e) => {
+                setDragFrom(index);
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", String(index));
+              }}
+              onDragEnd={() => {
+                setDragFrom(null);
+                setDragOver(null);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                if (dragOver !== index) setDragOver(index);
+              }}
+              onDragLeave={() => {
+                if (dragOver === index) setDragOver(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const raw = e.dataTransfer.getData("text/plain");
+                const from = Number(raw);
+                moveImage(Number.isFinite(from) ? from : (dragFrom ?? -1), index);
+                setDragFrom(null);
+                setDragOver(null);
+              }}
+            >
+              <img src={url} alt="" draggable={false} />
               <button
                 type="button"
                 onClick={() =>
@@ -155,19 +246,26 @@ export function GalleryImagesField({
         </div>
       )}
       <label className="image-file-btn">
-        {busy ? "იტვირთება..." : "კიდევ სურათის დამატება"}
+        {busy ? progress || "იტვირთება..." : "კიდევ სურათის დამატება"}
         <input
           type="file"
           accept="image/*,.png,.jpg,.jpeg,.webp,.svg,.gif,.heic,.heif"
+          multiple
           hidden
           disabled={busy || images.length >= 8}
           onChange={(e) => {
-            onFile(e.target.files?.[0]);
+            void onFiles(e.target.files);
             e.currentTarget.value = "";
           }}
         />
       </label>
-      {hint && <p className="image-url-hint">{hint}</p>}
+      {hint && (
+        <p
+          className={`image-url-hint${hint.includes("ვერ") ? " is-warn" : ""}`}
+        >
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

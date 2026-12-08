@@ -47,9 +47,10 @@ export default function GameCovers({ mode = "play" }: Props) {
   }, [mode, params, games]);
 
   useEffect(() => {
-    document.body.style.overflow = playing ? "hidden" : "";
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = playing ? "hidden" : prev;
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = prev;
     };
   }, [playing]);
 

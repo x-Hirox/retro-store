@@ -3492,6 +3492,23 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  cursor: grab;
+  border-radius: 10px;
+  padding: 2px;
+  transition: outline-color 0.12s ease, opacity 0.12s ease;
+}
+
+.gallery-admin-item:active {
+  cursor: grabbing;
+}
+
+.gallery-admin-item.is-dragging {
+  opacity: 0.4;
+}
+
+.gallery-admin-item.is-drag-over {
+  outline: 2px dashed color-mix(in srgb, var(--accent, #2563eb) 70%, transparent);
+  outline-offset: 1px;
 }
 
 .gallery-admin-item img {
@@ -3499,6 +3516,7 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   height: 72px;
   object-fit: cover;
   border-radius: 8px;
+  pointer-events: none;
 }
 
 .gallery-admin-item button {
