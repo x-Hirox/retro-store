@@ -1269,6 +1269,14 @@ body:not(.dark) .site-header.is-scrolled {
   text-decoration: none;
   color: inherit;
   margin-left: 0;
+  transition: opacity 0.15s ease;
+}
+.site-logo:hover,
+.site-logo:focus-visible {
+  outline: none;
+  box-shadow: none;
+  transform: none;
+  opacity: 0.82;
 }
 
 .site-logo img {
@@ -1485,6 +1493,17 @@ body:not(.dark) .profile-menu-logout {
   font-size: 0.95rem;
   padding: 4px 8px;
   color: color-mix(in srgb, var(--text) 55%, transparent);
+  transition: color 0.15s ease;
+}
+.search-form button:hover,
+.search-form .search-submit:hover,
+.search-form button:focus-visible,
+.search-form .search-submit:focus-visible {
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text-h);
+  transform: translateY(-50%);
 }
 
 .nav-links-wrapper {
@@ -1511,12 +1530,12 @@ body:not(.dark) .profile-menu-logout {
   gap: 5px;
   flex-shrink: 0;
   margin-left: 2px;
-  padding: 2px 6px 2px 2px;
-  border-radius: 10px;
+  padding: 2px 4px 2px 0;
+  border-radius: 0;
   height: 36px;
   box-sizing: border-box;
-  background: color-mix(in srgb, var(--code-bg) 88%, #000);
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: transparent;
+  border: none;
 }
 
 .lang-flag {
@@ -1552,6 +1571,15 @@ body:not(.dark) .profile-menu-logout {
   letter-spacing: 0.04em;
   color: color-mix(in srgb, var(--text) 55%, transparent);
   text-align: left;
+  transition: color 0.15s ease;
+}
+.lang-codes button:hover,
+.lang-codes button:focus-visible {
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  transform: none;
+  color: var(--accent);
 }
 
 .lang-codes button.on {
@@ -3572,6 +3600,7 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   position: relative;
   width: 100%;
   max-width: 300px;
+  /* Fixed stage: image ↔ video must not change box size (avoids thumb-row jump / hover flicker). */
   aspect-ratio: 1;
   height: auto;
   min-height: 0;
@@ -3595,8 +3624,7 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 }
 
 .pd-photo.is-video {
-  aspect-ratio: 16 / 9;
-  max-width: min(480px, 100%);
+  /* Keep same aspect-ratio + max-width as image slides — letterbox video inside. */
   cursor: default;
   background: #0b0b0b;
 }
@@ -3610,20 +3638,26 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 }
 
 .pd-video {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   width: 100%;
   height: 100%;
-  aspect-ratio: 16 / 9;
   background: #000;
+  /* Iframe fills the letterboxed 16:9 band; pointer stays on video once playing. */
+  pointer-events: auto;
 }
 
 .pd-video iframe {
-  position: absolute;
-  inset: 0;
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
   border: 0;
   display: block;
+  /* Avoid iframe hit-testing fighting adjacent thumbs during hover-select. */
+  pointer-events: auto;
 }
 
 .pd-thumbs button.pd-thumb-video {
@@ -3632,6 +3666,7 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 
 .pd-thumbs button.pd-thumb-video img {
   object-fit: cover;
+  pointer-events: none;
 }
 
 .pd-thumb-play {
@@ -3674,6 +3709,7 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 
 .pd-thumbs-row {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
   margin-top: 12px;
@@ -3683,12 +3719,16 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 
 .pd-thumbs {
   display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 8px;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 4px 2px;
   margin: 0;
   scroll-behavior: smooth;
   flex: 1;
+  min-width: 0;
   scrollbar-width: none;
 }
 
@@ -3700,24 +3740,24 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   height: 48px;
   padding: 0;
   border-radius: 8px;
-  /* Transparent reserve — layout never jumps when ring appears */
-  border: 1.5px solid transparent;
+  /* Ring via inset shadow — no border growth / layout shift on hover|selected */
+  border: none;
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1.5px transparent;
   background: #ffffff;
   overflow: hidden;
   cursor: pointer;
-  flex: 0 0 auto;
+  flex: 0 0 48px;
   transform: none;
-  transition: border-color 0.15s ease;
+  transition: box-shadow 0.15s ease;
 }
 
 .pd-thumbs button:hover,
 .pd-thumbs button:focus-visible,
 .pd-thumbs button.is-on {
-  border: 1.5px solid #7c3aed;
+  border: none;
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1.5px #7c3aed;
   transform: none;
 }
 
@@ -3725,6 +3765,7 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  pointer-events: none;
 }
 
 .pd-thumbs-nav {
@@ -4198,13 +4239,18 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 
 
 .retro-stage {
+  /* Full-bleed home hero: edge-to-edge under header, tall Christmas art band */
   position: relative;
   isolation: isolate;
   width: 100%;
+  max-width: none;
+  flex-shrink: 0;
   height: auto;
   aspect-ratio: 2153 / 730;
-  max-height: 48vh;
-  margin: 0 0 4px;
+  /* Undo Zoommer-compact short cap (was 48vh); keep a tall readable hero */
+  min-height: clamp(280px, 38vw, 520px);
+  max-height: min(78vh, 680px);
+  margin: 0;
   overflow: hidden;
   background: #0a0a12;
   border: 0;
@@ -4599,7 +4645,8 @@ img[src*="santa-hat"] {
 .retro-stage-banner .hero-banner img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  /* Fill the tall band; Christmas console art reads full-bleed */
+  object-fit: cover;
   object-position: center center;
   opacity: 1;
   display: block;
@@ -4608,6 +4655,7 @@ img[src*="santa-hat"] {
 
 .hero-banner {
   width: 100%;
+  height: 100%;
   cursor: pointer;
   overflow: hidden;
   transform: none;
@@ -4620,8 +4668,9 @@ img[src*="santa-hat"] {
 }
 .hero-banner img {
   width: 100%;
+  height: 100%;
   max-height: none;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center center;
   display: block;
 }
@@ -5072,7 +5121,8 @@ html.fx-cursor select {
   .arcade-title { font-size: 16px; }
   .retro-stage {
     height: auto;
-    max-height: 36vh;
+    min-height: clamp(200px, 48vw, 360px);
+    max-height: min(62vh, 480px);
     aspect-ratio: 2153 / 730;
   }
   .crt-tv { width: 118px; }
@@ -8278,22 +8328,22 @@ body.dark .pd-together-sum {
   width: 64px;
   height: 64px;
   padding: 0;
-  border: 1.5px solid transparent;
+  border: none;
   border-radius: 8px;
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1.5px transparent;
   background: #fff;
   overflow: hidden;
   cursor: pointer;
-  flex: 0 0 auto;
+  flex: 0 0 64px;
   transform: none;
 }
 .pd-lightbox-thumbs button.is-on,
 .pd-lightbox-thumbs button:hover,
 .pd-lightbox-thumbs button:focus-visible {
-  border: 1.5px solid #7c3aed;
+  border: none;
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1.5px #7c3aed;
   transform: none;
 }
 .pd-lightbox-thumbs img { width: 100%; height: 100%; object-fit: contain; }
@@ -8306,8 +8356,8 @@ body.dark .pd-together-sum {
 }
 
 :where(
-  a:not(.card-main):not(.product-card-link):not(.collection-console),
-  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart),
+  a:not(.card-main):not(.product-card-link):not(.collection-console):not(.site-logo),
+  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit),
   summary,
   select,
   [role="button"]:not(.pd-photo):not(.is-grabbing):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -8318,7 +8368,7 @@ body.dark .pd-together-sum {
   .pay-logo,
   .pay-badge,
   .checkbox-label
-):not(.main-nav-bar *):not(.pd-thumbs *):not(.pd-lightbox-thumbs *) {
+):not(.main-nav-bar *):not(.pd-thumbs *):not(.pd-lightbox-thumbs *):not(.search-form *):not(.lang-codes *) {
   transition:
     transform 0.18s ease,
     box-shadow 0.18s ease,
@@ -8329,8 +8379,8 @@ body.dark .pd-together-sum {
 
 @media (hover: hover) and (pointer: fine) {
   :where(
-    a:not(.card-main):not(.product-card-link):not(.collection-console),
-    button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart),
+    a:not(.card-main):not(.product-card-link):not(.collection-console):not(.site-logo),
+    button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit),
     summary,
     select,
     [role="button"]:not(.pd-photo):not(.is-grabbing):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -8341,7 +8391,7 @@ body.dark .pd-together-sum {
     .pay-logo,
     .pay-badge,
     .checkbox-label
-  ):not(.main-nav-bar *):not(.pd-thumbs *):not(.pd-lightbox-thumbs *):hover {
+  ):not(.main-nav-bar *):not(.pd-thumbs *):not(.pd-lightbox-thumbs *):not(.search-form *):not(.lang-codes *):hover {
     transform: translate3d(0, -3px, 0);
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -8352,8 +8402,8 @@ body.dark .pd-together-sum {
 }
 
 :where(
-  a:not(.card-main):not(.product-card-link):not(.collection-console),
-  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart),
+  a:not(.card-main):not(.product-card-link):not(.collection-console):not(.site-logo),
+  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit),
   summary,
   select,
   [role="button"]:not(.pd-photo):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -8364,13 +8414,39 @@ body.dark .pd-together-sum {
   .pay-logo,
   .pay-badge,
   .checkbox-label
-):not(.main-nav-bar *):not(.pd-thumbs *):not(.pd-lightbox-thumbs *):focus-visible {
+):not(.main-nav-bar *):not(.pd-thumbs *):not(.pd-lightbox-thumbs *):not(.search-form *):not(.lang-codes *):focus-visible {
   transform: translate3d(0, -3px, 0);
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   box-shadow:
     0 0 16px color-mix(in srgb, var(--accent) 55%, transparent),
     0 8px 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Flat header controls: logo / search icon / lang — color|opacity only, no chrome */
+.site-logo:hover,
+.site-logo:focus-visible,
+.search-form button:hover,
+.search-form .search-submit:hover,
+.search-form button:focus-visible,
+.search-form .search-submit:focus-visible,
+.lang-codes button:hover,
+.lang-codes button:focus-visible {
+  outline: none;
+  outline-offset: 0;
+  box-shadow: none;
+}
+.search-form button:hover,
+.search-form .search-submit:hover,
+.search-form button:focus-visible,
+.search-form .search-submit:focus-visible {
+  transform: translateY(-50%);
+}
+.site-logo:hover,
+.site-logo:focus-visible,
+.lang-codes button:hover,
+.lang-codes button:focus-visible {
+  transform: none;
 }
 
 /* Hard stop: shop category/product cards never take global accent hover */
@@ -8455,7 +8531,9 @@ body.dark .pd-thumbs button {
 body.dark .pd-thumbs button:hover,
 body.dark .pd-thumbs button:focus-visible,
 body.dark .pd-thumbs button.is-on {
-  border-color: #7c3aed;
+  border: none;
+  box-shadow: inset 0 0 0 1.5px #7c3aed;
+  transform: none;
 }
 
 @media (hover: none), (pointer: coarse) {
