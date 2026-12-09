@@ -3261,58 +3261,86 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 @media print {
   @page {
     size: A4;
-    margin: 10mm;
+    margin: 12mm;
   }
 
   html,
   body {
     background: #ffffff !important;
     color: #0f172a !important;
-  }
-
-  body * {
-    visibility: hidden !important;
-  }
-
-  .invoice-modal,
-  .invoice-modal-panel,
-  .invoice-modal-sheet,
-  .invoice-modal-sheet * {
-    visibility: visible !important;
-  }
-
-  .invoice-modal {
-    position: static !important;
-    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
-    display: block !important;
-    background: transparent !important;
   }
 
+  /*
+    Profile invoice print: InvoiceModal moves #invoice-print-root onto <body>
+    and sets .printing-invoice so the app shell does not create a giant canvas
+    that Chrome shrink-to-fits into the bottom corner of A4.
+  */
+  body.printing-invoice #root {
+    display: none !important;
+  }
+
+  body.printing-invoice .invoice-modal-dim,
+  body.printing-invoice .invoice-modal-actions,
+  body.printing-invoice .no-print,
   .invoice-modal-dim,
   .invoice-modal-actions,
   .no-print {
     display: none !important;
   }
 
+  /* Flatten modal chrome if sheet was not relocated (Ctrl+P race / no JS). */
+  .invoice-modal,
   .invoice-modal-panel {
-    width: auto !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    filter: none !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
     margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    place-items: unset !important;
+    z-index: auto !important;
   }
 
+  #invoice-print-root,
   .invoice-modal-sheet {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
+    position: static !important;
+    inset: auto !important;
+    left: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    padding: 0 !important;
     background: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  #invoice-print-root *,
+  .invoice-modal-sheet * {
+    visibility: visible !important;
   }
 
   .invoice-modal-table th {
@@ -3807,6 +3835,12 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   max-width: 1280px;
   margin: 0 auto;
 }
+.collection-strip .carousel-arrow--prev {
+  left: 2px;
+}
+.collection-strip .carousel-arrow--next {
+  right: 2px;
+}
 
 .collection-strip-viewport {
   overflow: hidden;
@@ -3823,7 +3857,8 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 .collection-strip-track {
   display: flex;
   width: 100%;
-  transition: transform 0.45s ease;
+  /* Match product-row ease (~420ms); keep platform strip manual-only. */
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .collection-strip-page {
@@ -7225,13 +7260,18 @@ body.dark .admin-shell {
   max-width: 230px;
   width: 210px;
   flex-shrink: 0;
+  /* Soft snap for native touch; rAF easing disables snap while animating. */
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
 }
 .bestsellers-track {
   display: flex;
   gap: 16px;
   overflow-x: auto;
   overflow-y: visible;
-  scroll-behavior: smooth;
+  /* No CSS smooth — BestSellersSlider drives ~420ms ease via rAF. */
+  scroll-behavior: auto;
+  scroll-snap-type: x proximity;
   padding: 10px 0;
   scrollbar-width: none;
   cursor: grab;
@@ -7241,33 +7281,82 @@ body.dark .admin-shell {
 .bestsellers-track::-webkit-scrollbar {
   display: none;
 }
-.bestsellers-nav {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
+
+/* Zoommer-style carousel arrows: white circles, thin grey chevrons, soft shadow */
+.carousel-rail {
+  position: relative;
+  overflow: visible;
 }
-.bestsellers-nav button {
-  background: #222;
-  color: #fff;
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 6;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
   border: none;
   border-radius: 50%;
-  width: 32px;
-  height: 32px;
+  background: #fff;
+  color: #9ca3af;
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  font-weight: 700;
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.12),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+  transform: translateY(-50%);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.bestsellers-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #555;
+.carousel-arrow svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
 }
-.bestsellers-dot.is-active {
-  width: 24px;
-  border-radius: 4px;
-  background: var(--accent);
+.carousel-arrow--prev {
+  left: -6px;
+}
+.carousel-arrow--next {
+  right: -6px;
+}
+.carousel-arrow:hover:not(:disabled),
+.carousel-arrow:focus-visible:not(:disabled) {
+  background: #fff;
+  color: #6b7280;
+  outline: none;
+  box-shadow:
+    0 4px 14px rgba(15, 23, 42, 0.16),
+    0 1px 3px rgba(15, 23, 42, 0.08);
+  transform: translateY(-50%);
+}
+.carousel-arrow:disabled,
+.carousel-arrow.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  cursor: default;
+}
+@media (max-width: 720px) {
+  .carousel-arrow {
+    width: 36px;
+    height: 36px;
+  }
+  .carousel-arrow svg {
+    width: 15px;
+    height: 15px;
+  }
+  .carousel-arrow--prev {
+    left: 2px;
+  }
+  .carousel-arrow--next {
+    right: 2px;
+  }
 }
 
 .brand-crt {
@@ -8166,7 +8255,7 @@ body.dark .pd-together-sum {
 
 :where(
   a:not(.card-main):not(.product-card-link):not(.collection-console),
-  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.card-add):not(.pd-buy-now):not(.pd-add-cart),
+  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart),
   summary,
   select,
   [role="button"]:not(.pd-photo):not(.is-grabbing):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -8189,7 +8278,7 @@ body.dark .pd-together-sum {
 @media (hover: hover) and (pointer: fine) {
   :where(
     a:not(.card-main):not(.product-card-link):not(.collection-console),
-    button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.card-add):not(.pd-buy-now):not(.pd-add-cart),
+    button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart),
     summary,
     select,
     [role="button"]:not(.pd-photo):not(.is-grabbing):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -8212,7 +8301,7 @@ body.dark .pd-together-sum {
 
 :where(
   a:not(.card-main):not(.product-card-link):not(.collection-console),
-  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.card-add):not(.pd-buy-now):not(.pd-add-cart),
+  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart),
   summary,
   select,
   [role="button"]:not(.pd-photo):not(.hero-banner):not(.holo-card):not(.product-card),

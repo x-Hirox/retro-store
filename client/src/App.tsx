@@ -13,6 +13,7 @@ import AdminRoute from "./components/AdminRoute";
 import PrivateRoute from "./components/PrivateRoute";
 import Profile from "./pages/Profile";
 import CategoryView from "./pages/CategoryView";
+import CatalogList from "./pages/CatalogList";
 import Header from "./components/Header";
 import OrderSuccess from "./pages/OrderSuccess";
 import { VerifyEmail } from "./pages/VerifyEmail";
@@ -101,6 +102,9 @@ export default function App() {
             <Route path="/play" element={<Arcade />} />
             <Route path="/sell" element={<Sell />} />
             <Route path="/gifts" element={<Gifts />} />
+            <Route path="/bestsellers" element={<CatalogList />} />
+            <Route path="/newest" element={<CatalogList />} />
+            <Route path="/catalog/:kind" element={<CatalogList />} />
             <Route path="/product/:slugId" element={<ProductDetail />} />
             <Route path="/cart" element={<Cart />} />
             <Route

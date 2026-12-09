@@ -39,6 +39,63 @@ export default function InvoiceModal({ order, onClose }: Props) {
     };
   }, [onClose]);
 
+  // Relocate the invoice sheet onto <body> for print so fixed/absolute modal
+  // ancestors and the profile layout cannot shrink it into an A4 corner.
+  useEffect(() => {
+    const sheetId = "invoice-print-root";
+    let parent: Node | null = null;
+    let nextSibling: ChildNode | null = null;
+    let moved = false;
+
+    const restore = () => {
+      const sheet = document.getElementById(sheetId);
+      document.body.classList.remove("printing-invoice");
+      if (moved && sheet && parent) {
+        parent.insertBefore(sheet, nextSibling);
+      }
+      moved = false;
+      parent = null;
+      nextSibling = null;
+    };
+
+    const prepare = () => {
+      const sheet = document.getElementById(sheetId);
+      if (!sheet || moved) return;
+      parent = sheet.parentNode;
+      nextSibling = sheet.nextSibling;
+      document.body.appendChild(sheet);
+      document.body.classList.add("printing-invoice");
+      moved = true;
+    };
+
+    const onBeforePrint = () => prepare();
+    const onAfterPrint = () => restore();
+    const onPrintMedia = (event: MediaQueryListEvent) => {
+      if (event.matches) prepare();
+      else restore();
+    };
+
+    const printMql = window.matchMedia("print");
+    window.addEventListener("beforeprint", onBeforePrint);
+    window.addEventListener("afterprint", onAfterPrint);
+    if (typeof printMql.addEventListener === "function") {
+      printMql.addEventListener("change", onPrintMedia);
+    } else {
+      printMql.addListener(onPrintMedia);
+    }
+
+    return () => {
+      restore();
+      window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener("afterprint", onAfterPrint);
+      if (typeof printMql.removeEventListener === "function") {
+        printMql.removeEventListener("change", onPrintMedia);
+      } else {
+        printMql.removeListener(onPrintMedia);
+      }
+    };
+  }, []);
+
   return (
     <div
       className="invoice-modal"

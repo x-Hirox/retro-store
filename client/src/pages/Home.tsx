@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { getProducts } from "../services/productService";
-import type { IProduct } from "../types";
+import { getCategories } from "../services/categoryService";
+import type { ICategory, IProduct } from "../types";
 
 // კომპონენტები
 import HeroBanner from "../components/HeroBanner";
@@ -9,8 +10,8 @@ import RetroStage from "../components/RetroStage";
 import BestSellersSlider from "../components/BestSellersSlider";
 import BrandsSection from "../components/BrandsSection";
 import RecentlyViewed from "../components/RecentlyViewed";
+import SoldProductsSection from "../components/SoldProductsSection";
 import LazyMount from "../components/LazyMount";
-import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
 import {
   DEFAULT_DESCRIPTION,
@@ -18,20 +19,35 @@ import {
   jsonLdGraph,
 } from "../seo/site";
 import { isBannerProduct } from "../utils/pricing";
-import { isSold } from "../utils/productAvailability";
+import { partitionByAvailability } from "../utils/productAvailability";
+import {
+  HOME_ROW_MIN,
+  chineseCategoryPath,
+  chineseConsolesPool,
+  consolesPool,
+  discsPool,
+  giftsPool,
+} from "../utils/catalogLists";
+import { useLang } from "../i18n/LanguageContext";
 
 export default function Home() {
   const [products, setProducts] = useState<IProduct[]>([]);
+  const [categories, setCategories] = useState<ICategory[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchParams] = useSearchParams();
   const selectedCategory = searchParams.get("category") || "";
   const searchQuery = searchParams.get("search")?.toLowerCase() || "";
   const navigate = useNavigate();
+  const { t } = useLang();
 
   useEffect(() => {
-    getProducts()
-      .then((data) => {
+    Promise.all([
+      getProducts(),
+      getCategories().catch(() => [] as ICategory[]),
+    ])
+      .then(([data, cats]) => {
         setProducts(data || []);
+        setCategories(cats || []);
         setLoading(false);
       })
       .catch((err) => {
@@ -45,10 +61,25 @@ export default function Home() {
   );
   const middleBanner = products?.find((p) => p.category === "banner-middle");
   const bottomBanner = products?.find((p) => p.category === "banner-bottom");
-  const newest = [...(products || [])]
-    .filter((item) => !isBannerProduct(item) && !isSold(item))
-    .sort((a, b) => String(b._id).localeCompare(String(a._id)))
-    .slice(0, 8);
+
+  const homeSold = useMemo(() => {
+    const catalog = (products || []).filter((p) => !isBannerProduct(p));
+    return partitionByAvailability(catalog).sold;
+  }, [products]);
+
+  const thematic = useMemo(() => {
+    const discs = discsPool(products, categories);
+    const consoles = consolesPool(products, categories);
+    const chinese = chineseConsolesPool(products, categories);
+    const gifts = giftsPool(products, categories);
+    return {
+      discs,
+      consoles,
+      chinese,
+      gifts,
+      chinesePath: chineseCategoryPath(categories),
+    };
+  }, [products, categories]);
 
   const homeTitle = searchQuery
     ? `ძებნა: ${searchQuery}`
@@ -81,39 +112,33 @@ export default function Home() {
       )}
       <h1 className="home-seo-h1">{DEFAULT_TITLE}</h1>
 
-      {/* 2. ყველაზე გაყიდვადი */}
+      {/* 2. ყველაზე გაყიდვადი → /bestsellers */}
       <div style={{ paddingTop: "12px", overflow: "visible" }}>
         <BestSellersSlider
           products={products}
           loading={loading}
           searchQuery={searchQuery}
           selectedCategory={selectedCategory}
+          mode="bestsellers"
+          seeAllTo="/bestsellers"
+          minItems={HOME_ROW_MIN}
         />
       </div>
 
-      {!searchQuery && newest.length > 0 && (
-        <div className="section-gutter" style={{ paddingTop: "8px" }}>
-          <h2
-            className="section-title"
-            style={{
-              color: "var(--text-h)",
-              fontWeight: 900,
-              letterSpacing: "0.8px",
-              fontFamily: "var(--font)",
-              marginBottom: "14px",
-            }}
-          >
-            ახალი დამატებული
-          </h2>
-          <div className="arcade-grid">
-            {newest.map((product) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
+      {/* 3. ახალი დამატებული → /newest */}
+      {!searchQuery && (
+        <div style={{ paddingTop: "8px", overflow: "visible" }}>
+          <BestSellersSlider
+            products={products}
+            loading={loading}
+            mode="newest"
+            seeAllTo="/newest"
+            minItems={HOME_ROW_MIN}
+          />
         </div>
       )}
 
-      {/* 3. პოპულარული ბრენდები */}
+      {/* 4. პოპულარული ბრენდები */}
       {!searchQuery && (
         <LazyMount>
           <BrandsSection />
@@ -144,6 +169,44 @@ export default function Home() {
               objectFit: "cover",
               display: "block",
             }}
+          />
+        </div>
+      )}
+
+      {/* Zoommer-like thematic category rows (manual arrows / swipe only) */}
+      {!searchQuery && !loading && (
+        <div style={{ paddingTop: "12px", overflow: "visible" }}>
+          <BestSellersSlider
+            products={thematic.discs}
+            loading={false}
+            mode="products"
+            title={t("catGames")}
+            seeAllTo="/category/games"
+            minItems={HOME_ROW_MIN}
+          />
+          <BestSellersSlider
+            products={thematic.consoles}
+            loading={false}
+            mode="products"
+            title={t("consoles")}
+            seeAllTo="/catalog/consoles"
+            minItems={HOME_ROW_MIN}
+          />
+          <BestSellersSlider
+            products={thematic.chinese}
+            loading={false}
+            mode="products"
+            title={t("catChineseConsoles")}
+            seeAllTo={thematic.chinesePath}
+            minItems={HOME_ROW_MIN}
+          />
+          <BestSellersSlider
+            products={thematic.gifts}
+            loading={false}
+            mode="products"
+            title={t("gifts")}
+            seeAllTo="/gifts"
+            minItems={HOME_ROW_MIN}
           />
         </div>
       )}
@@ -180,6 +243,13 @@ export default function Home() {
         <LazyMount>
           <RecentlyViewed />
         </LazyMount>
+      )}
+
+      {/* ბოლოს გაყიდული — bottom sold block (active lists stay in-stock only) */}
+      {!searchQuery && !loading && homeSold.length >= HOME_ROW_MIN && (
+        <div className="section-gutter" style={{ paddingTop: "8px" }}>
+          <SoldProductsSection products={homeSold} />
+        </div>
       )}
     </div>
   );

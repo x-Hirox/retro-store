@@ -680,6 +680,8 @@ export default function CategoryView() {
             loading={loading}
             searchQuery=""
             selectedCategory=""
+            mode="bestsellers"
+            seeAllTo={null}
           />
         )}
         <FaqSection />

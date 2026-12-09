@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import type { IProduct } from "../types";
 import { getRecentlyViewedProducts } from "../utils/recentlyViewed";
 import ProductCard from "./ProductCard";
+import { HOME_ROW_MIN } from "../utils/catalogLists";
 
 export default function RecentlyViewed() {
   const location = useLocation();
-  const navigate = useNavigate();
   const [items, setItems] = useState<IProduct[]>([]);
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function RecentlyViewed() {
     };
   }, [location.pathname]);
 
-  if (!items.length) return null;
+  if (items.length < HOME_ROW_MIN) return null;
 
   return (
     <div style={{ maxWidth: "var(--content-max)", margin: "28px auto", padding: "0 20px" }}>
@@ -45,13 +45,6 @@ export default function RecentlyViewed() {
         >
           ბოლოს ნანახი
         </h2>
-        <button
-          type="button"
-          className="see-all-link is-hot"
-          onClick={() => navigate("/category/PlayStation")}
-        >
-          მეტის ნახვა
-        </button>
       </div>
       <div
         style={{
