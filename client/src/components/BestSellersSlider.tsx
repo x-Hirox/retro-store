@@ -304,8 +304,8 @@ export default function BestSellersSlider({
   return (
     <div className="section-gutter" style={{ overflow: "visible" }}>
       <div
+        className="product-row-head"
         style={{
-          marginBottom: "14px",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",

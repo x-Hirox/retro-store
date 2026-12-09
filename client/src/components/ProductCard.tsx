@@ -12,7 +12,7 @@ import { useLang } from "../i18n/LanguageContext";
 
 function CartIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
         d="M6 6h15l-1.5 9h-12z"
         stroke="currentColor"

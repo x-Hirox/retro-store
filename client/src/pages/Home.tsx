@@ -113,7 +113,7 @@ export default function Home() {
       <h1 className="home-seo-h1">{DEFAULT_TITLE}</h1>
 
       {/* 2. ყველაზე გაყიდვადი → /bestsellers */}
-      <div style={{ paddingTop: "12px", overflow: "visible" }}>
+      <div style={{ overflow: "visible" }}>
         <BestSellersSlider
           products={products}
           loading={loading}
@@ -127,7 +127,7 @@ export default function Home() {
 
       {/* 3. ახალი დამატებული → /newest */}
       {!searchQuery && (
-        <div style={{ paddingTop: "8px", overflow: "visible" }}>
+        <div style={{ overflow: "visible" }}>
           <BestSellersSlider
             products={products}
             loading={loading}
@@ -148,10 +148,9 @@ export default function Home() {
       {/* შუა ბანერი */}
       {middleBanner && middleBanner.imageUrl && !searchQuery && (
         <div
-          className="is-hot"
+          className="is-hot home-promo-banner"
           role="button"
           tabIndex={0}
-          style={{ width: "100%", marginTop: "28px" }}
           onClick={() => navigate("/category/PlayStation")}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -163,19 +162,13 @@ export default function Home() {
           <img
             src={middleBanner.imageUrl}
             alt="RetroBit — რეტრო კონსოლების შუა ბანერი"
-            style={{
-              width: "100%",
-              maxHeight: "260px",
-              objectFit: "cover",
-              display: "block",
-            }}
           />
         </div>
       )}
 
       {/* Zoommer-like thematic category rows (manual arrows / swipe only) */}
       {!searchQuery && !loading && (
-        <div style={{ paddingTop: "12px", overflow: "visible" }}>
+        <div style={{ overflow: "visible" }}>
           <BestSellersSlider
             products={thematic.discs}
             loading={false}
@@ -214,10 +207,9 @@ export default function Home() {
       {/* ქვედა ბანერი */}
       {bottomBanner && bottomBanner.imageUrl && !searchQuery && (
         <div
-          className="is-hot"
+          className="is-hot home-promo-banner"
           role="button"
           tabIndex={0}
-          style={{ width: "100%", marginTop: "28px" }}
           onClick={() => navigate("/category/PlayStation")}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -229,12 +221,6 @@ export default function Home() {
           <img
             src={bottomBanner.imageUrl}
             alt="RetroBit — რეტრო კონსოლების ქვედა ბანერი"
-            style={{
-              width: "100%",
-              maxHeight: "260px",
-              objectFit: "cover",
-              display: "block",
-            }}
           />
         </div>
       )}
