@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { getProducts } from "../services/productService";
+import { getProducts, subscribeProducts } from "../services/productService";
 import { getCategories } from "../services/categoryService";
 import type { ICategory, IProduct } from "../types";
 
@@ -41,19 +41,28 @@ export default function Home() {
   const { t } = useLang();
 
   useEffect(() => {
+    let cancelled = false;
     Promise.all([
       getProducts(),
       getCategories().catch(() => [] as ICategory[]),
     ])
       .then(([data, cats]) => {
+        if (cancelled) return;
         setProducts(data || []);
         setCategories(cats || []);
         setLoading(false);
       })
       .catch((err) => {
         console.error("პროდუქტების წამოღების შეცდომა:", err);
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       });
+    const unsub = subscribeProducts((list) => {
+      if (!cancelled) setProducts(list);
+    });
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, []);
 
   const heroBanner = products?.find(

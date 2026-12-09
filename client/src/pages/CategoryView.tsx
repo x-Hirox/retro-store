@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getProducts, peekProducts } from "../services/productService";
+import {
+  getProducts,
+  peekProducts,
+  subscribeProducts,
+} from "../services/productService";
 import {
   getCollectionPage,
   getPlatformCards,
@@ -354,8 +358,13 @@ export default function CategoryView() {
         if (!cancelled) setLoading(false);
       });
 
+    const unsub = subscribeProducts((list) => {
+      if (!cancelled) setProducts(list);
+    });
+
     return () => {
       cancelled = true;
+      unsub();
     };
   }, [brand]);
 

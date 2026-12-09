@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { getProducts } from "../services/productService";
+import { getProducts, subscribeProducts } from "../services/productService";
 import { getCategories } from "../services/categoryService";
 import type { ICategory, IProduct } from "../types";
 import ProductCard from "../components/ProductCard";
@@ -34,20 +34,32 @@ export default function CatalogList() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     Promise.all([
       getProducts(),
       getCategories().catch(() => [] as ICategory[]),
     ])
       .then(([data, cats]) => {
+        if (cancelled) return;
         setProducts(data || []);
         setCategories(cats || []);
       })
       .catch(() => {
+        if (cancelled) return;
         setProducts([]);
         setCategories([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    const unsub = subscribeProducts((list) => {
+      if (!cancelled) setProducts(list);
+    });
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, [kind]);
 
   const list = useMemo(() => {

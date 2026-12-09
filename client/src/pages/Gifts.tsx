@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   getProducts,
   invalidateProducts,
+  subscribeProducts,
 } from "../services/productService";
 import { getCategories } from "../services/categoryService";
 import type { ICategory, IProduct } from "../types";
@@ -30,21 +31,33 @@ export default function Gifts() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     // Always refetch — sessionStorage can keep old tags (e.g. mistaken საჩუქარი).
     invalidateProducts();
     Promise.all([
-      getProducts(),
+      getProducts({ force: true }),
       getCategories().catch(() => [] as ICategory[]),
     ])
       .then(([data, cats]) => {
+        if (cancelled) return;
         setProducts(data || []);
         setCategories(cats || []);
       })
       .catch(() => {
+        if (cancelled) return;
         setProducts([]);
         setCategories([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    const unsub = subscribeProducts((list) => {
+      if (!cancelled) setProducts(list);
+    });
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, []);
 
   const giftCategoryIds = useMemo(() => {
