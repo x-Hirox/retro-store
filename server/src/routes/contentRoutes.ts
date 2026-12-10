@@ -25,6 +25,8 @@ import {
   askChat,
   submitSellQuote,
   listSellQuotes,
+  navItems,
+  reorderNavItems,
 } from "../controllers/contentController.js";
 
 const router = Router();
@@ -40,6 +42,7 @@ router.get("/arcade-games", arcadeGames.list);
 router.get("/collections", collections.list);
 router.get("/collections/brand/:brand", getCollectionByBrand);
 router.get("/settings", getSettings);
+router.get("/nav-items", navItems.list);
 
 router.post("/newsletter", publicFormRateLimit, subscribeNewsletter);
 router.post("/chat/ask", rateLimit(5 * 60 * 1000, 20), askChat);
@@ -81,5 +84,10 @@ router.delete("/collections/:id", requireAuth, requireAdmin, collections.remove)
 router.put("/settings", requireAuth, requireAdmin, updateSettings);
 router.get("/newsletter", requireAuth, requireAdmin, listSubscribers);
 router.get("/sell-quotes", requireAuth, requireAdmin, listSellQuotes);
+
+router.post("/nav-items", requireAuth, requireAdmin, navItems.create);
+router.put("/nav-items/reorder", requireAuth, requireAdmin, reorderNavItems);
+router.put("/nav-items/:id", requireAuth, requireAdmin, navItems.update);
+router.delete("/nav-items/:id", requireAuth, requireAdmin, navItems.remove);
 
 export default router;

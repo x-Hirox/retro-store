@@ -260,15 +260,15 @@ svg {
    ========================================== */
 .main-nav-bar a {
   font-family: var(--font) !important;
-  font-size: 0.84rem !important;
+  font-size: clamp(0.62rem, 0.52rem + 0.55cqi, 0.84rem) !important;
   font-weight: 800 !important;
   letter-spacing: 0.03em !important;
   text-transform: uppercase !important;
   color: var(--text-h) !important;
   display: inline-block;
   flex-shrink: 0;
-  /* Tighter pad — dense scan row, no stretch */
-  padding: 5px 8px;
+  /* Tighter pad — dense scan row, no stretch; scales with container */
+  padding: clamp(3px, 0.35cqi, 5px) clamp(4px, 0.55cqi, 8px);
   border-radius: 6px;
   transition:
     color 0.2s ease,
@@ -2151,12 +2151,14 @@ body:not(.dark) .profile-menu-logout {
   align-items: center;
   justify-content: flex-start;
   flex-wrap: nowrap;
-  gap: 16px;
+  gap: clamp(4px, 0.9cqi, 16px);
   width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
+  container-type: inline-size;
+  container-name: main-nav;
 }
 
 /* In-flow category strip under the sticky top bar — scrolls away with the page */
@@ -2164,7 +2166,7 @@ body:not(.dark) .profile-menu-logout {
   position: relative;
   z-index: 10;
   min-height: 40px;
-  gap: 4px;
+  gap: clamp(2px, 0.45cqi, 6px);
   justify-content: flex-start;
   /* Match logo inset so categories line up under wordmark */
   padding: 6px 28px 6px 96px;
@@ -2172,6 +2174,8 @@ body:not(.dark) .profile-menu-logout {
   border-top: 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   box-sizing: border-box;
+  container-type: inline-size;
+  container-name: main-nav;
 }
 body.dark .site-category-bar.main-nav-bar {
   background: #16082f;
@@ -7044,6 +7048,14 @@ body.dark .admin-shell {
   font-size: 0.95rem;
 }
 .admin-platform-group .admin-product-info img,
+.admin-content-row.is-dragging {
+  opacity: 0.55;
+}
+.admin-content-row.is-drag-over {
+  outline: 2px dashed #38bdf8;
+  outline-offset: 2px;
+}
+
 .admin-content-row .admin-product-info img {
   object-fit: contain;
   background: var(--admin-surface-2);

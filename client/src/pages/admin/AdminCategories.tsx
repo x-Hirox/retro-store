@@ -102,7 +102,7 @@ export default function AdminCategories() {
       </div>
       <p className="admin-muted" style={{ margin: "0 0 12px" }}>
         აქ დაამატე ახალი კატეგორია (მაგ. ტექნიკა) — გამოჩნდება პროდუქტის
-        ჩეკბოქსებში და ჰედერის ზოლში კოდის ცვლილების გარეშე. სლაგი უნდა
+        სელექტში. ჰედერის ზოლი ცალკეა: კონტენტი → ნავიგაცია. სლაგი უნდა
         ემთხვეოდეს URL-ს: /category/Nintendo, /category/games, /gifts.
       </p>
       <form onSubmit={handleSubmit} style={{ display: "grid", gap: 10 }}>

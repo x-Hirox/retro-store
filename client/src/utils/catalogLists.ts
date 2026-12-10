@@ -49,13 +49,23 @@ function isChineseConsole(
   return productMatchesCategory(product, "Chinese Consoles", categories);
 }
 
-/** დისკები — games route membership (active only). */
+/** დისკები — game/disc kind via games route membership (active only). */
 export function discsPool(
   products: IProduct[],
   categories: ICategory[],
 ): IProduct[] {
   return activeCatalog(products).filter((p) =>
     productMatchesCategory(p, "games", categories),
+  );
+}
+
+/** აქსესუარები — accessory kind via accessories route membership (active only). */
+export function accessoriesPool(
+  products: IProduct[],
+  categories: ICategory[],
+): IProduct[] {
+  return activeCatalog(products).filter((p) =>
+    productMatchesCategory(p, "accessories", categories),
   );
 }
 

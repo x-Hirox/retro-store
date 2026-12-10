@@ -12,11 +12,13 @@ import { inboxMail, sendEmail } from "../utils/sendEmail.js";
 import PageMedia from "../models/PageMedia.js";
 import Brand from "../models/Brand.js";
 import ArcadeGame from "../models/ArcadeGame.js";
+import HeaderNavItem from "../models/HeaderNavItem.js";
 import {
   ensurePlatformCatalog,
   ensurePageMedia,
   ensureBrandLogos,
   ensureArcadeGames,
+  ensureHeaderNavItems,
 } from "../utils/seedContent.js";
 import { clampText } from "../utils/security.js";
 import { normalizeHttpUrl } from "../utils/httpUrl.js";
@@ -57,6 +59,9 @@ function crud(Model: any) {
         }
         if (Model.modelName === "ArcadeGame") {
           await ensureArcadeGames();
+        }
+        if (Model.modelName === "HeaderNavItem") {
+          await ensureHeaderNavItems();
         }
         const sort = Model.schema.path("order") ? { order: 1 } : { createdAt: -1 };
         const filter =
@@ -110,6 +115,26 @@ function crud(Model: any) {
           req.body.description = String(req.body?.description || "").trim();
           if (req.body.enabled == null) req.body.enabled = true;
         }
+        if (Model.modelName === "HeaderNavItem") {
+          const cleaned = cleanNavBody(req.body || {});
+          if (!cleaned.key || !cleaned.labelKa || !cleaned.href) {
+            res.status(400).json({
+              message: "key, labelKa და href სავალდებულოა",
+            });
+            return;
+          }
+          const exists = await Model.findOne({ key: cleaned.key });
+          if (exists) {
+            res.status(409).json({ message: "ეს ნავიგაციის key უკვე არსებობს." });
+            return;
+          }
+          if (cleaned.order == null) {
+            cleaned.order = await Model.countDocuments();
+          }
+          const item = await Model.create(cleaned);
+          res.status(201).json(item);
+          return;
+        }
         const item = await Model.create(req.body);
         res.status(201).json(item);
       } catch (error) {
@@ -154,6 +179,26 @@ function crud(Model: any) {
             req.body.slug = normalizeArcadeSlug(req.body.slug);
           }
         }
+        if (Model.modelName === "HeaderNavItem") {
+          const cleaned = cleanNavBody(req.body || {}, true);
+          if (cleaned.key) {
+            const clash = await Model.findOne({
+              key: cleaned.key,
+              _id: { $ne: req.params.id },
+            });
+            if (clash) {
+              res.status(409).json({ message: "ეს ნავიგაციის key უკვე არსებობს." });
+              return;
+            }
+          }
+          const item = await Model.findByIdAndUpdate(req.params.id, cleaned, {
+            new: true,
+            runValidators: true,
+          });
+          if (!item) return res.status(404).json({ message: "ვერ მოიძებნა" });
+          res.json(item);
+          return;
+        }
         const item = await Model.findByIdAndUpdate(req.params.id, req.body, {
           new: true,
           runValidators: true,
@@ -180,6 +225,60 @@ function crud(Model: any) {
   };
 }
 
+function cleanNavChildren(raw: unknown): { name: string; slug: string }[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((row) => {
+      if (!row || typeof row !== "object") return null;
+      const name = String((row as { name?: unknown }).name || "").trim().slice(0, 80);
+      const slug = String((row as { slug?: unknown }).slug || "").trim().slice(0, 80);
+      if (!name || !slug) return null;
+      return { name, slug };
+    })
+    .filter(Boolean) as { name: string; slug: string }[];
+}
+
+function cleanNavBody(body: Record<string, unknown>, partial = false) {
+  const out: Record<string, unknown> = {};
+  if (!partial || body.key != null) {
+    const key = String(body.key || "")
+      .trim()
+      .slice(0, 80);
+    if (key) out.key = key;
+  }
+  if (!partial || body.labelKa != null) {
+    out.labelKa = String(body.labelKa || "").trim().slice(0, 80);
+  }
+  if (!partial || body.labelEn != null) {
+    out.labelEn = String(body.labelEn || "").trim().slice(0, 80);
+  }
+  if (!partial || body.href != null) {
+    let href = String(body.href || "").trim().slice(0, 200);
+    if (href && !href.startsWith("/")) href = `/${href}`;
+    if (href) out.href = href;
+  }
+  if (!partial || body.order != null) {
+    const n = Math.floor(Number(body.order));
+    out.order = Number.isFinite(n) ? Math.max(0, Math.min(999, n)) : 0;
+  }
+  if (!partial || body.visible != null) {
+    out.visible = body.visible !== false && body.visible !== "false";
+  }
+  if (!partial || body.flyoutBrand != null) {
+    out.flyoutBrand = String(body.flyoutBrand || "").trim().slice(0, 80);
+  }
+  if (!partial || body.linkClass != null) {
+    out.linkClass = String(body.linkClass || "").trim().slice(0, 40);
+  }
+  if (!partial || body.children != null) {
+    out.children = cleanNavChildren(body.children);
+  }
+  if (!partial && !out.labelEn && out.labelKa) {
+    out.labelEn = out.labelKa;
+  }
+  return out;
+}
+
 export const reviews = crud(Review);
 export const faqs = crud(Faq);
 export const chatReplies = crud(ChatQuickReply);
@@ -189,6 +288,32 @@ export const brands = crud(Brand);
 export const arcadeGames = crud(ArcadeGame);
 export const collections = crud(CollectionPage);
 export const chatMessages = crud(ChatMessage);
+export const navItems = crud(HeaderNavItem);
+
+/** Batch reorder: [{ id, order }, ...] */
+export const reorderNavItems = async (req: Request, res: Response) => {
+  try {
+    const rows = Array.isArray(req.body) ? req.body : req.body?.items;
+    if (!Array.isArray(rows) || !rows.length) {
+      res.status(400).json({ message: "items მასივი სავალდებულოა" });
+      return;
+    }
+    await Promise.all(
+      rows.map(async (row: { id?: string; _id?: string; order?: number }) => {
+        const id = String(row.id || row._id || "").trim();
+        if (!id) return;
+        const n = Math.floor(Number(row.order));
+        const order = Number.isFinite(n) ? Math.max(0, Math.min(999, n)) : 0;
+        await HeaderNavItem.findByIdAndUpdate(id, { order });
+      }),
+    );
+    await ensureHeaderNavItems();
+    const items = await HeaderNavItem.find().sort({ order: 1 });
+    res.json(items);
+  } catch {
+    res.status(500).json({ message: "რიგის შენახვა ვერ მოხერხდა" });
+  }
+};
 
 export const listPlatformCardsByBrand = async (req: Request, res: Response) => {
   try {

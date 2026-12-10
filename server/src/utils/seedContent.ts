@@ -8,12 +8,14 @@ import PageMedia from "../models/PageMedia.js";
 import Brand from "../models/Brand.js";
 import ArcadeGame from "../models/ArcadeGame.js";
 import Category from "../models/Category.js";
+import HeaderNavItem from "../models/HeaderNavItem.js";
 import Product from "../models/Product.js";
 import { PLATFORM_SEED, isGenericBrandLogo } from "./platformSeed.js";
 import { HOME_PAGE_MEDIA_KEYS, PAGE_MEDIA_SEED } from "./pageMediaSeed.js";
 import { BRAND_SEED } from "./brandSeed.js";
 import { ARCADE_GAME_SEED } from "./arcadeGameSeed.js";
 import { CATEGORY_SEED, isGiftCategory } from "./categorySeed.js";
+import { HEADER_NAV_SEED } from "./navSeed.js";
 import { parseKind } from "../seo/productKind.js";
 
 export async function seedContentIfEmpty() {
@@ -211,6 +213,7 @@ export async function seedContentIfEmpty() {
   // Categories before page-media: older PageMedia $in queries can throw under
   // sanitizeFilter; header/admin still need Category docs on boot.
   await ensureCategories();
+  await ensureHeaderNavItems();
   await ensureBrandLogos();
   await ensureArcadeGames();
   try {
@@ -415,6 +418,21 @@ export async function ensureCategories() {
   }
 
   categoriesReady = true;
+}
+
+let headerNavReady = false;
+
+/** Insert missing header nav rows; do not overwrite admin edits. */
+export async function ensureHeaderNavItems() {
+  if (headerNavReady) return;
+
+  for (const item of HEADER_NAV_SEED) {
+    const existing = await HeaderNavItem.findOne({ key: item.key });
+    if (existing) continue;
+    await HeaderNavItem.create(item);
+  }
+
+  headerNavReady = true;
 }
 
 function hasGiftTag(tags: unknown) {

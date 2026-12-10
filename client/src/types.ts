@@ -48,6 +48,25 @@ export interface ICategory {
   isGift?: boolean;
 }
 
+export interface IHeaderNavChild {
+  name: string;
+  slug: string;
+}
+
+/** Admin-managed top category strip (ყველა … გაყიდე კონსოლი). */
+export interface IHeaderNavItem {
+  _id: string;
+  key: string;
+  labelKa: string;
+  labelEn?: string;
+  href: string;
+  order: number;
+  visible: boolean;
+  flyoutBrand?: string;
+  children?: IHeaderNavChild[];
+  linkClass?: string;
+}
+
 export interface IReview {
   _id: string;
   name: string;

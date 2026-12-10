@@ -22,6 +22,7 @@ import { isBannerProduct } from "../utils/pricing";
 import { partitionByAvailability } from "../utils/productAvailability";
 import {
   HOME_ROW_MIN,
+  accessoriesPool,
   chineseCategoryPath,
   chineseConsolesPool,
   consolesPool,
@@ -78,11 +79,13 @@ export default function Home() {
 
   const thematic = useMemo(() => {
     const discs = discsPool(products, categories);
+    const accessories = accessoriesPool(products, categories);
     const consoles = consolesPool(products, categories);
     const chinese = chineseConsolesPool(products, categories);
     const gifts = giftsPool(products, categories);
     return {
       discs,
+      accessories,
       consoles,
       chinese,
       gifts,
@@ -175,17 +178,10 @@ export default function Home() {
         </div>
       )}
 
-      {/* Zoommer-like thematic category rows (manual arrows / swipe only) */}
+      {/* Zoommer-like thematic category rows (manual arrows / swipe only).
+          Priority: consoles → Chinese → gifts → discs → accessories. */}
       {!searchQuery && !loading && (
         <div style={{ overflow: "visible" }}>
-          <BestSellersSlider
-            products={thematic.discs}
-            loading={false}
-            mode="products"
-            title={t("catGames")}
-            seeAllTo="/category/games"
-            minItems={HOME_ROW_MIN}
-          />
           <BestSellersSlider
             products={thematic.consoles}
             loading={false}
@@ -208,6 +204,22 @@ export default function Home() {
             mode="products"
             title={t("gifts")}
             seeAllTo="/gifts"
+            minItems={HOME_ROW_MIN}
+          />
+          <BestSellersSlider
+            products={thematic.discs}
+            loading={false}
+            mode="products"
+            title={t("catGames")}
+            seeAllTo="/category/games"
+            minItems={HOME_ROW_MIN}
+          />
+          <BestSellersSlider
+            products={thematic.accessories}
+            loading={false}
+            mode="products"
+            title={t("catAcc")}
+            seeAllTo="/category/accessories"
             minItems={HOME_ROW_MIN}
           />
         </div>

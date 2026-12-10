@@ -5,6 +5,7 @@ import { useLang } from "../i18n/LanguageContext";
 import { useAuthModal } from "../context/AuthModalContext";
 import { getPlatformCards } from "../services/contentService";
 import { getCategories } from "../services/categoryService";
+import { getNavItems } from "../services/navService";
 import { getProducts } from "../services/productService";
 import {
   comparePlatformNames,
@@ -19,7 +20,8 @@ import {
   FALLBACK_BRAND_NAV,
   FALLBACK_HEADER_CATEGORIES,
 } from "../data/fallbackCategories";
-import type { ICategory, IPlatformCard } from "../types";
+import { FALLBACK_NAV_ITEMS } from "../data/fallbackNavItems";
+import type { ICategory, IHeaderNavItem, IPlatformCard } from "../types";
 import CartPopover from "./CartPopover";
 
 interface HeaderProps {
@@ -38,8 +40,71 @@ type NavCat = {
   label: string;
   href: string;
   sub: Array<{ name: string; slug: string }>;
+  linkClass?: string;
 };
 
+function brandSubMap(
+  cards: IPlatformCard[],
+  brandFallback: Array<{ name: string; sub: string[] }>,
+) {
+  const brandNav = groupPlatformNav(
+    cards,
+    brandFallback.length ? brandFallback : FALLBACK_BRAND_NAV,
+  );
+  return new Map(
+    brandNav.map((item) => [item.name.toLowerCase(), item.sub] as const),
+  );
+}
+
+function resolveFlyoutSubs(
+  item: Pick<IHeaderNavItem, "flyoutBrand" | "children" | "key">,
+  brandSubs: Map<string, Array<{ name: string; slug: string }>>,
+) {
+  if (item.children?.length) {
+    return item.children
+      .slice()
+      .sort((a, b) => comparePlatformNames(a.name, b.name));
+  }
+  const brand = String(item.flyoutBrand || item.key || "")
+    .trim()
+    .toLowerCase();
+  if (!brand || brand === "all" || brand === "sell" || brand === "gifts") {
+    return [] as Array<{ name: string; slug: string }>;
+  }
+  if (brand === "games" || brand === "accessories") return [];
+  return (brandSubs.get(brand) || [])
+    .slice()
+    .sort((a, b) => comparePlatformNames(a.name, b.name));
+}
+
+/** Preferred path: admin-managed HeaderNavItem rows. */
+function buildNavFromItems(
+  items: IHeaderNavItem[],
+  cards: IPlatformCard[],
+  brandFallback: Array<{ name: string; sub: string[] }>,
+  lang: "ka" | "en",
+): NavCat[] {
+  const brandSubs = brandSubMap(cards, brandFallback);
+  return items
+    .filter((item) => item.visible !== false)
+    .slice()
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((item) => {
+      const label =
+        lang === "en"
+          ? String(item.labelEn || item.labelKa || item.key).trim()
+          : String(item.labelKa || item.labelEn || item.key).trim();
+      return {
+        key: String(item.key || item.href || item._id).trim(),
+        label,
+        href: String(item.href || "/").trim() || "/",
+        sub: resolveFlyoutSubs(item, brandSubs),
+        linkClass: String(item.linkClass || "").trim() || undefined,
+      };
+    });
+}
+
+/** Legacy fallback when nav-items API is empty/offline — categories + sell. */
 function buildHeaderNav(
   categories: ICategory[],
   cards: IPlatformCard[],
@@ -54,13 +119,7 @@ function buildHeaderNav(
     .slice()
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-  const brandNav = groupPlatformNav(
-    cards,
-    brandFallback.length ? brandFallback : FALLBACK_BRAND_NAV,
-  );
-  const brandSubs = new Map(
-    brandNav.map((item) => [item.name.toLowerCase(), item.sub] as const),
-  );
+  const brandSubs = brandSubMap(cards, brandFallback);
 
   const all: NavCat = {
     key: "All",
@@ -97,10 +156,21 @@ function buildHeaderNav(
       sub: sub
         .slice()
         .sort((a, b) => comparePlatformNames(a.name, b.name)),
+      linkClass: isGiftCategory(cat) ? "gifts-nav-link" : undefined,
     };
   });
 
-  return [all, ...rest];
+  return [
+    all,
+    ...rest,
+    {
+      key: "sell",
+      label: lang === "ka" ? "გაყიდე კონსოლი" : "Sell console",
+      href: "/sell",
+      sub: [],
+      linkClass: "sell-nav-link",
+    },
+  ];
 }
 
 type FlyoutPos = { top: number; left: number };
@@ -179,7 +249,7 @@ export default function Header({
   const [navScrolled, setNavScrolled] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(0);
   const [navCats, setNavCats] = useState<NavCat[]>(() =>
-    buildHeaderNav([], [], brandFallback, lang, t),
+    buildNavFromItems(FALLBACK_NAV_ITEMS, [], brandFallback, lang),
   );
 
   const cartPopoverOpen = cartHover || cartPinned;
@@ -244,16 +314,28 @@ export default function Header({
   useEffect(() => {
     let cancelled = false;
     Promise.all([
+      getNavItems().catch(() => [] as IHeaderNavItem[]),
       getCategories().catch(() => [] as ICategory[]),
       getPlatformCards().catch(() => [] as IPlatformCard[]),
     ])
-      .then(([categories, cards]) => {
+      .then(([navItems, categories, cards]) => {
         if (cancelled) return;
+        const visibleNav = (navItems.length ? navItems : FALLBACK_NAV_ITEMS).filter(
+          (item) => item.visible !== false,
+        );
+        if (visibleNav.length) {
+          setNavCats(
+            buildNavFromItems(visibleNav, cards, brandFallback, lang),
+          );
+          return;
+        }
         setNavCats(buildHeaderNav(categories, cards, brandFallback, lang, t));
       })
       .catch(() => {
         if (cancelled) return;
-        setNavCats(buildHeaderNav([], [], brandFallback, lang, t));
+        setNavCats(
+          buildNavFromItems(FALLBACK_NAV_ITEMS, [], brandFallback, lang),
+        );
       });
     getProducts().catch(() => undefined);
     return () => {
@@ -687,6 +769,10 @@ export default function Header({
       >
         {navCats.map((cat) => {
           const isOpen = openNav === cat.key;
+          const linkClass =
+            cat.linkClass ||
+            (cat.href === "/gifts" ? "gifts-nav-link" : undefined) ||
+            (cat.href === "/sell" ? "sell-nav-link" : undefined);
           return (
             <div
               key={cat.key}
@@ -709,7 +795,7 @@ export default function Header({
             >
               <Link
                 to={cat.href}
-                className={cat.href === "/gifts" ? "gifts-nav-link" : undefined}
+                className={linkClass}
                 aria-expanded={cat.sub.length > 0 ? isOpen : undefined}
                 aria-haspopup={cat.sub.length > 0 ? "menu" : undefined}
                 onClick={() => {
@@ -733,9 +819,6 @@ export default function Header({
             </div>
           );
         })}
-        <Link to="/sell" className="sell-nav-link">
-          {t("sellNav")}
-        </Link>
       </nav>
 
       {activeFlyout && activeFlyout.sub.length > 0 ? (
