@@ -40,6 +40,7 @@ import {
 import {
   KIND_ROUTES,
   productKind,
+  sortProductsByKindPriority,
   type ProductKind,
 } from "../utils/productKind";
 import {
@@ -452,8 +453,14 @@ export default function CategoryView() {
     return true;
   });
 
+  // Brand pages mix kinds — consoles, then accessories, then discs.
+  // Dedicated /category/games|/accessories keep API/filter order via kindRoute.
+  const orderedProducts = kindRoute
+    ? filteredProducts
+    : sortProductsByKindPriority(filteredProducts);
+
   const { active: activeProducts, sold: soldProducts } =
-    partitionByAvailability(filteredProducts);
+    partitionByAvailability(orderedProducts);
   const visible = activeProducts.slice(0, visibleCount);
   const bannerTone =
     bannerColors[brand] ||

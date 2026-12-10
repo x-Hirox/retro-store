@@ -77,3 +77,47 @@ export function isAccessoryProduct(product: Parameters<typeof productKind>[0]) {
 export function isOtherProduct(product: Parameters<typeof productKind>[0]) {
   return productKind(product) === "other";
 }
+
+/** Brand grids: console → accessory → game → other. */
+export function kindSortPriority(kind: ProductKind | ""): number {
+  switch (kind) {
+    case "console":
+      return 0;
+    case "accessory":
+      return 1;
+    case "game":
+      return 2;
+    case "other":
+      return 3;
+    default:
+      return 4;
+  }
+}
+
+export function compareByKindPriority(
+  a: Parameters<typeof productKind>[0],
+  b: Parameters<typeof productKind>[0],
+): number {
+  return kindSortPriority(productKind(a)) - kindSortPriority(productKind(b));
+}
+
+/**
+ * Brand-category ordering helper.
+ * - Default / relevance: kind priority dominates (consoles float up).
+ * - User primary sort (newest, price, …): keep that order; kind is secondary.
+ */
+export function sortProductsByKindPriority<
+  T extends Parameters<typeof productKind>[0],
+>(
+  products: T[],
+  primaryCompare?: (a: T, b: T) => number,
+): T[] {
+  return [...products].sort((a, b) => {
+    if (primaryCompare) {
+      const primary = primaryCompare(a, b);
+      if (primary !== 0) return primary;
+      return compareByKindPriority(a, b);
+    }
+    return compareByKindPriority(a, b);
+  });
+}
