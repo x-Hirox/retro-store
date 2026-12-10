@@ -646,7 +646,14 @@ function ProductPhotos({
   onSelect: (index: number) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const drag = useRef({ x: 0, moved: false, down: false });
+  /* axis: null until locked; "x" = swipe slides; "y" = page scroll (never capture). */
+  const drag = useRef({
+    x: 0,
+    y: 0,
+    moved: false,
+    down: false,
+    axis: null as null | "x" | "y",
+  });
   const [open, setOpen] = useState(false);
   /** Lightbox image scale only — open at 1; Ctrl+wheel clamps to 1.25. */
   const [zoom, setZoom] = useState(1);
@@ -691,19 +698,26 @@ function ProductPhotos({
     scroller.current?.scrollBy({ left: dir * 140, behavior: "smooth" });
   };
 
-  const endDrag = (clientX: number) => {
+  const resetDrag = () => {
+    drag.current = { x: 0, y: 0, moved: false, down: false, axis: null };
+    setGrabbing(false);
+    setDragX(0);
+  };
+
+  const endDrag = (clientX: number, opts?: { openOnTap?: boolean }) => {
     if (!drag.current.down) return;
     const dx = clientX - drag.current.x;
     const moved = drag.current.moved;
-    drag.current.down = false;
-    drag.current.moved = false;
-    setGrabbing(false);
-    setDragX(0);
+    const axis = drag.current.axis;
+    const openOnTap = opts?.openOnTap !== false;
+    resetDrag();
+    /* Vertical pans must never open lightbox or steal the gesture. */
+    if (axis === "y") return;
     if (moved && Math.abs(dx) > 42 && multi) {
       go(dx < 0 ? 1 : -1);
       return;
     }
-    if (!moved && current) setOpen(true);
+    if (openOnTap && !moved && axis !== "x" && current) setOpen(true);
   };
 
   useEffect(() => {
@@ -737,7 +751,7 @@ function ProductPhotos({
     window.addEventListener("keydown", onKey);
     window.addEventListener("wheel", onWheel, { passive: false });
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.overflow = prev || "";
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("wheel", onWheel);
     };
@@ -767,23 +781,46 @@ function ProductPhotos({
           ) {
             return;
           }
-          drag.current = { x: event.clientX, moved: false, down: true };
-          setGrabbing(true);
+          drag.current = {
+            x: event.clientX,
+            y: event.clientY,
+            moved: false,
+            down: true,
+            axis: null,
+          };
         }}
         onPointerMove={(event) => {
-          if (!drag.current.down) return;
+          if (!drag.current.down || drag.current.axis === "y") return;
           const dx = event.clientX - drag.current.x;
-          if (!drag.current.moved && Math.abs(dx) > 8) {
+          const dy = event.clientY - drag.current.y;
+          if (drag.current.axis === null) {
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            /* Dominant vertical → release for native page scroll (touch-action: pan-y). */
+            if (Math.abs(dy) >= Math.abs(dx)) {
+              drag.current.axis = "y";
+              drag.current.down = false;
+              setGrabbing(false);
+              setDragX(0);
+              return;
+            }
+            drag.current.axis = "x";
             drag.current.moved = true;
-            event.currentTarget.setPointerCapture(event.pointerId);
+            setGrabbing(true);
+            /* Capture only after horizontal intent — never on vertical pans. */
+            try {
+              event.currentTarget.setPointerCapture(event.pointerId);
+            } catch {
+              /* ignore: capture unsupported / already released */
+            }
           }
-          if (drag.current.moved) setDragX(dx);
+          if (drag.current.axis === "x") setDragX(dx);
         }}
         onPointerUp={(event) => {
-          endDrag(event.clientX);
+          endDrag(event.clientX, { openOnTap: true });
         }}
-        onPointerCancel={(event) => {
-          endDrag(event.clientX);
+        onPointerCancel={() => {
+          /* Browser took the gesture (scroll) — do not open lightbox. */
+          endDrag(drag.current.x, { openOnTap: false });
         }}
       >
         <FavoriteHeart variant="pdp" productId={productId} />

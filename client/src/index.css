@@ -3841,6 +3841,7 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   overflow: visible;
   padding: 0;
   margin: 0;
+  touch-action: pan-y;
 }
 
 .pd-photo {
@@ -3862,8 +3863,10 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   box-shadow: none;
   cursor: grab;
   user-select: none;
+  /* Vertical page scroll always wins; JS only captures after horizontal axis lock. */
   touch-action: pan-y;
   transform: none;
+  -webkit-user-drag: none;
 }
 
 .pd-photo.is-grabbing {
@@ -3995,6 +3998,9 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   flex: 1;
   min-width: 0;
   scrollbar-width: none;
+  /* Allow vertical page pan; horizontal still scrolls the strip. */
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
 }
 
 .pd-thumbs::-webkit-scrollbar { display: none; }
@@ -5424,6 +5430,9 @@ html.fx-cursor select {
   grid-template-columns: minmax(260px, 440px) minmax(200px, 1fr) 280px;
   gap: 14px 16px;
   align-items: start;
+  /* Product column must never trap vertical page scroll (mobile / PWA). */
+  touch-action: pan-y;
+  overscroll-behavior: auto;
 }
 .pd-buy h1 {
   margin: 0 0 6px;
@@ -5496,6 +5505,7 @@ html.fx-cursor select {
 .pd-facts-slot {
   min-width: 0;
   align-self: start;
+  touch-action: pan-y;
 }
 .pd-facts {
   /* Full middle-column width — Zoommer key/value list, not a tiny capped strip */
@@ -5504,6 +5514,7 @@ html.fx-cursor select {
   padding: 0;
   border-radius: 0;
   background: var(--bg);
+  touch-action: pan-y;
 }
 .pd-facts > .pd-desc {
   margin: 10px 0 0;
@@ -7632,7 +7643,8 @@ body.dark .admin-shell {
   scrollbar-width: none;
   cursor: grab;
   user-select: none;
-  touch-action: pan-x;
+  /* pan-x alone trapped vertical page scroll on PDP similar rails. */
+  touch-action: pan-x pan-y;
 }
 .slider-card {
   box-sizing: border-box;
@@ -8138,6 +8150,7 @@ body:not(.dark) .collection-console span {
 .pd-buy-slot {
   min-width: 0;
   align-self: start;
+  touch-action: pan-y;
 }
 .pd-buy {
   /* Static in the top product layout — scrolls away with the page (no sticky/pin). */
@@ -8147,6 +8160,7 @@ body:not(.dark) .collection-console span {
   border-radius: 14px;
   padding: 12px;
   box-shadow: none;
+  touch-action: pan-y;
 }
 body.dark .pd-buy {
   background: color-mix(in srgb, #14081f 72%, var(--code-bg));
