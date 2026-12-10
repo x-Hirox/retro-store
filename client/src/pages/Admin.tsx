@@ -73,43 +73,6 @@ type Tab =
   | "content"
   | "customers";
 
-const PLATFORM_OPTIONS = [
-  "Nintendo DS Lite",
-  "Nintendo DSi",
-  "Nintendo 3DS",
-  "Nintendo DS",
-  "Game Boy Advance",
-  "Nintendo Switch",
-  "Nintendo NES",
-  "Super Nintendo (SNES)",
-  "Nintendo 64",
-  "Nintendo GameCube",
-  "Nintendo Wii",
-  "Nintendo Wii U",
-  "PlayStation 1",
-  "PlayStation 2",
-  "PlayStation 3",
-  "PlayStation 4",
-  "PlayStation 5",
-  "PlayStation Portable",
-  "PlayStation Vita",
-  "Original Xbox",
-  "Xbox 360",
-  "Xbox One",
-  "Xbox Series S",
-  "Xbox Series X",
-  "Sega Genesis",
-  "Sega Saturn",
-  "Sega Dreamcast",
-  "R36S",
-  "M15 Pro",
-  "SUP",
-  "Anbernic",
-  "Miyoo Mini",
-  "PowKiddy",
-  "Retroid Pocket",
-];
-
 export default function Admin() {
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [orderFilter, setOrderFilter] = useState("all");
@@ -239,6 +202,7 @@ export default function Admin() {
     if (fromPlatforms) setCategory(fromPlatforms);
   }, [platforms, selectedCatalogCategory]);
 
+  /** Product platform picker is driven by Admin → Platform Cards (not a hard-coded list). */
   const platformGroups = useMemo(() => {
     const byBrand = new Map<string, string[]>();
     const add = (brand: string, name: string) => {
@@ -252,9 +216,7 @@ export default function Admin() {
     for (const card of platformCards) {
       add(card.brand, card.name);
     }
-    if (!byBrand.size) {
-      for (const name of PLATFORM_OPTIONS) add(category, name);
-    }
+    // Keep already-selected product platforms visible even if the card was deleted.
     for (const name of platforms) {
       const known = [...byBrand.values()].some((list) =>
         list.some((item) => item.toLowerCase() === name.toLowerCase()),

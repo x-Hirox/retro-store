@@ -106,6 +106,8 @@ const PLATFORM_BRAND_LABELS: Record<string, string> = {
   xbox: "Xbox",
   sega: "Sega",
   "chinese consoles": "Chinese Consoles",
+  atari: "Atari",
+  "atari & more": "Atari",
 };
 
 /** Canonical brand label (Xbox / PlayStation / …) from platforms, else legacy category. */

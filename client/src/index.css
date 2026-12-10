@@ -5505,14 +5505,6 @@ html.fx-cursor select {
   border-radius: 0;
   background: var(--bg);
 }
-.pd-facts.is-pinned {
-  position: fixed;
-  z-index: 6;
-  max-height: calc(100svh - 100px);
-  overflow: auto;
-  padding: 0 2px 8px;
-  box-shadow: none;
-}
 .pd-facts > .pd-desc {
   margin: 10px 0 0;
   font-size: 0.92rem;
@@ -6692,31 +6684,12 @@ body.dark .city-picker {
   .pd-gallery { order: 1; }
   .pd-buy-slot { order: 2; }
   .pd-facts-slot { grid-column: 1 / -1; order: 3; }
-  .pd-facts.is-pinned {
-    position: static;
-    left: auto !important;
-    width: auto !important;
-    top: auto !important;
-    max-height: none;
-  }
-  .pd-facts-slot { min-height: 0 !important; }
 }
 @media (max-width: 800px) {
   .pd-layout, .pd-cta { grid-template-columns: 1fr; }
   .pd-facts-slot { grid-column: auto; }
   .pd-gallery { position: static; }
   .pd-photo { min-height: 0; height: auto; max-width: min(480px, 100%); }
-  .pd-buy.is-pinned,
-  .pd-facts.is-pinned {
-    position: static;
-    left: auto !important;
-    width: auto !important;
-    top: auto !important;
-    max-height: none;
-    box-shadow: none;
-  }
-  .pd-buy-slot,
-  .pd-facts-slot { min-height: 0 !important; }
   .pd-page.has-sticky { padding-bottom: 148px; }
   .pd-sticky {
     flex-wrap: wrap;
@@ -8164,27 +8137,20 @@ body:not(.dark) .collection-console span {
 }
 .pd-buy-slot {
   min-width: 0;
+  align-self: start;
 }
 .pd-buy {
-  position: sticky;
-  top: 88px;
+  /* Static in the top product layout — scrolls away with the page (no sticky/pin). */
+  position: static;
   border: 1px solid var(--border);
   background: var(--bg);
   border-radius: 14px;
   padding: 12px;
-  z-index: 5;
   box-shadow: none;
 }
 body.dark .pd-buy {
   background: color-mix(in srgb, #14081f 72%, var(--code-bg));
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-}
-.pd-buy.is-pinned {
-  position: fixed;
-  z-index: 40;
-  max-height: calc(100svh - 100px);
-  overflow: auto;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
 }
 .pd-buy .pd-price { margin-top: 0; }
 .pd-buy .pd-cta {

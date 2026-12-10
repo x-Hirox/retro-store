@@ -66,17 +66,9 @@ export default function ProductDetail() {
   /** Gallery follows a color only after the shopper clicks a swatch (initial hero = main). */
   const [colorPicked, setColorPicked] = useState(false);
   const [sticky, setSticky] = useState(false);
-  const [buyPinned, setBuyPinned] = useState(false);
-  const [buyPinBox, setBuyPinBox] = useState({ width: 0, left: 0, height: 0 });
-  const [factsPinned, setFactsPinned] = useState(false);
-  const [factsPinBox, setFactsPinBox] = useState({ width: 0, left: 0, height: 0 });
   const [bundleOn, setBundleOn] = useState(true);
   const [tab, setTab] = useState<ShopTab>("similar");
   const ctaRef = useRef<HTMLDivElement>(null);
-  const buySlotRef = useRef<HTMLDivElement>(null);
-  const buyCardRef = useRef<HTMLElement>(null);
-  const factsSlotRef = useRef<HTMLDivElement>(null);
-  const factsCardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!slugId) {
@@ -96,7 +88,6 @@ export default function ProductDetail() {
     setColorName("");
     setColorPicked(false);
     setSticky(false);
-    setBuyPinned(false);
     setBundleOn(true);
     setTab("similar");
     getProductById(slugId)
@@ -190,72 +181,6 @@ export default function ProductDetail() {
     return merged;
   }, [copy.specs, product]);
   const groups = useMemo(() => specGroups(facts), [facts]);
-
-  /* html/#root use overflow-x:clip, which breaks CSS position:sticky.
-     Pin buy + facts with fixed geometry through the PDP (Zoommer: purchase +
-     specs stay while scrolling bundle / similar), releasing before the footer. */
-  useEffect(() => {
-    const buySlot = buySlotRef.current;
-    const factsSlot = factsSlotRef.current;
-    if (!buySlot || !product) return;
-
-    const topGap = 88;
-    const pinStopBottom = () => {
-      const footer =
-        document.querySelector(".site-footer") ||
-        document.querySelector("footer");
-      if (footer) return footer.getBoundingClientRect().top;
-      const page = buySlot.closest(".pd-page");
-      return page?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY;
-    };
-
-    const syncOne = (
-      slot: HTMLElement,
-      card: HTMLElement | null,
-      setBox: (b: { width: number; left: number; height: number }) => void,
-      setPinned: (v: boolean) => void,
-      disableBelow: number,
-    ) => {
-      if (window.matchMedia(`(max-width: ${disableBelow}px)`).matches) {
-        setPinned(false);
-        return;
-      }
-      const rect = slot.getBoundingClientRect();
-      const nativeH = card?.offsetHeight || rect.height;
-      const cardH = Math.min(nativeH, window.innerHeight - topGap - 12);
-      const maxTop = pinStopBottom() - cardH - 16;
-      const shouldPin = rect.top < topGap && maxTop > topGap;
-      setBox({
-        width: Math.round(rect.width),
-        left: Math.round(rect.left),
-        height: Math.round(nativeH),
-      });
-      setPinned(shouldPin);
-    };
-
-    const sync = () => {
-      syncOne(buySlot, buyCardRef.current, setBuyPinBox, setBuyPinned, 800);
-      if (factsSlot) {
-        syncOne(
-          factsSlot,
-          factsCardRef.current,
-          setFactsPinBox,
-          setFactsPinned,
-          1100,
-        );
-      } else {
-        setFactsPinned(false);
-      }
-    };
-
-    sync();
-    window.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
-    return () => {
-      window.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
-    };
-  }, [product?._id, product?.stock, colorName, qty, facts.length, copy.intro]);
 
   if (loading) {
     return (
@@ -363,28 +288,8 @@ export default function ProductDetail() {
           onSelect={setPhoto}
         />
 
-        <div
-          className="pd-facts-slot"
-          ref={factsSlotRef}
-          style={
-            factsPinned
-              ? { minHeight: factsPinBox.height || undefined }
-              : undefined
-          }
-        >
-          <div
-            className={`pd-facts${factsPinned ? " is-pinned" : ""}`}
-            ref={factsCardRef}
-            style={
-              factsPinned
-                ? {
-                    width: factsPinBox.width,
-                    left: factsPinBox.left,
-                    top: 88,
-                  }
-                : undefined
-            }
-          >
+        <div className="pd-facts-slot">
+          <div className="pd-facts">
             {facts.length > 0 ? (
               <dl className="pd-spec-table">
                 {facts.slice(0, 7).map((row) => (
@@ -402,28 +307,8 @@ export default function ProductDetail() {
           </div>
         </div>
 
-        <div
-          className="pd-buy-slot"
-          ref={buySlotRef}
-          style={
-            buyPinned
-              ? { minHeight: buyPinBox.height || undefined }
-              : undefined
-          }
-        >
-          <aside
-            className={`pd-buy${buyPinned ? " is-pinned" : ""}`}
-            ref={buyCardRef}
-            style={
-              buyPinned
-                ? {
-                    width: buyPinBox.width,
-                    left: buyPinBox.left,
-                    top: 88,
-                  }
-                : undefined
-            }
-          >
+        <div className="pd-buy-slot">
+          <aside className="pd-buy">
             <div className={`pd-price${sale.onSale ? " is-sale" : ""}`}>
               <strong>{formatGel(sale.final)}</strong>
               {sale.onSale && (

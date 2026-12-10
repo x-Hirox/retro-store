@@ -280,11 +280,22 @@ function cardsFromProducts(
   return out;
 }
 
+function samePlatformBrand(cardBrand: string, routeBrand: string) {
+  const card = brandKey(cardBrand);
+  const route = brandKey(routeBrand);
+  if (!card || !route) return false;
+  if (card === route) return true;
+  // Admin cards store "atari"; legacy category URLs may be "atari & more".
+  const normalize = (value: string) =>
+    value.replace(/\s*&\s*more$/, "").trim();
+  return normalize(card) === normalize(route);
+}
+
 function catalogForRoute(platformCards: IPlatformCard[], brand: string) {
   // Accessories/games chips are built from product platforms across brands —
   // keep the full Platform Card catalog so uploaded console art can resolve.
   if (KIND_ROUTES[brand]) return platformCards;
-  return platformCards.filter((card) => brandKey(card.brand) === brand);
+  return platformCards.filter((card) => samePlatformBrand(card.brand, brand));
 }
 
 function matchesSub(

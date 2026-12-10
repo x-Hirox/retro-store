@@ -13,6 +13,7 @@ import { saveErrorMessage, type AdminSaveStatus } from "../../utils/adminSave";
 import {
   PLATFORM_BRANDS,
   brandLabel,
+  brandOptionsFromCards,
   slugFromName,
 } from "../../utils/platformCatalog";
 
@@ -28,13 +29,17 @@ const inputStyle: CSSProperties = {
 
 type FormState = {
   brand: string;
+  customBrand: string;
   name: string;
   slug: string;
   imageUrl: string;
 };
 
+const CUSTOM_BRAND = "__custom__";
+
 const emptyForm: FormState = {
   brand: "playstation",
+  customBrand: "",
   name: "",
   slug: "",
   imageUrl: "",
@@ -64,6 +69,8 @@ export default function AdminPlatformCards() {
   useEffect(() => {
     load();
   }, []);
+
+  const brandChoices = useMemo(() => brandOptionsFromCards(items), [items]);
 
   const grouped = useMemo(() => {
     const list =
@@ -102,13 +109,24 @@ export default function AdminPlatformCards() {
     }));
   };
 
+  const resolveBrand = () => {
+    if (form.brand === CUSTOM_BRAND) {
+      return form.customBrand.trim().toLowerCase();
+    }
+    return form.brand.trim().toLowerCase();
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const name = form.name.trim();
     const slug = (form.slug || slugFromName(name)).trim().toLowerCase();
-    const brand = form.brand.trim().toLowerCase();
+    const brand = resolveBrand();
     if (!name) {
       setStatus({ kind: "err", text: "ჩაწერე პლატფორმის დასახელება." });
+      return;
+    }
+    if (!brand) {
+      setStatus({ kind: "err", text: "აირჩიე ან ჩაწერე ბრენდი (მაგ. Atari)." });
       return;
     }
     if (!slug) {
@@ -153,8 +171,11 @@ export default function AdminPlatformCards() {
   const handleEdit = (item: IPlatformCard) => {
     setEditingId(item._id);
     setSlugTouched(true);
+    const brand = item.brand.toLowerCase();
+    const known = brandChoices.some((choice) => choice.value === brand);
     setForm({
-      brand: item.brand.toLowerCase(),
+      brand: known ? brand : CUSTOM_BRAND,
+      customBrand: known ? "" : item.brand,
       name: item.name,
       slug: item.slug,
       imageUrl: item.imageUrl,
@@ -179,24 +200,46 @@ export default function AdminPlatformCards() {
     <>
       <form onSubmit={handleSubmit} className="admin-form-grid" noValidate>
         <p className="admin-muted" style={{ margin: 0 }}>
-          ერთადერთი ადგილი პლატფორმის სურათებისთვის. ჩანს მენიუში, კატეგორიის გვერდზე და ფილტრში.
-          URL რჩება /category/PlayStation/{form.slug || "ps4"}.
+          აქ ამატებ პლატფორმის ბარათს (Xbox Series, Atari 2600 და სხვა). იგივე სია
+          ჩანს პროდუქტის ფორმის პლატფორმების არჩევაში და ბრენდის კატეგორიის სტრიპზე.
+          Header ნავში ახალი ბრენდი ავტომატურად არ ემატება — მხოლოდ Admin → ნავი.
+          URL მაგ.: /category/Xbox/{form.slug || "xbox-series-s"}.
         </p>
         <select
           value={form.brand}
-          onChange={(e) => setForm((prev) => ({ ...prev, brand: e.target.value }))}
+          onChange={(e) =>
+            setForm((prev) => ({
+              ...prev,
+              brand: e.target.value,
+              customBrand:
+                e.target.value === CUSTOM_BRAND ? prev.customBrand : "",
+            }))
+          }
           required
           style={inputStyle}
         >
-          {PLATFORM_BRANDS.map((item) => (
+          {brandChoices.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
             </option>
           ))}
+          <option value={CUSTOM_BRAND}>სხვა ბრენდი…</option>
         </select>
+        {form.brand === CUSTOM_BRAND && (
+          <input
+            type="text"
+            placeholder="ბრენდი (მაგ. Coleco, Neo Geo)"
+            value={form.customBrand}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, customBrand: e.target.value }))
+            }
+            required
+            style={inputStyle}
+          />
+        )}
         <input
           type="text"
-          placeholder="პლატფორმის დასახელება (მაგ. Nintendo Switch)"
+          placeholder="პლატფორმის დასახელება (მაგ. Nintendo Switch, Atari 2600)"
           value={form.name}
           onChange={(e) => onName(e.target.value)}
           required
@@ -245,7 +288,7 @@ export default function AdminPlatformCards() {
           style={{ ...inputStyle, width: 220 }}
         >
           <option value="all">ყველა კატეგორია</option>
-          {PLATFORM_BRANDS.map((item) => (
+          {brandChoices.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
             </option>

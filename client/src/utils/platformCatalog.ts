@@ -6,7 +6,34 @@ export const PLATFORM_BRANDS = [
   { label: "Xbox", value: "xbox" },
   { label: "Sega", value: "sega" },
   { label: "Chinese Consoles", value: "chinese consoles" },
+  { label: "Atari", value: "atari" },
 ] as const;
+
+/** Extra brand values already stored on cards (custom / legacy). */
+export function brandOptionsFromCards(
+  cards: Array<{ brand?: string | null }>,
+): Array<{ label: string; value: string }> {
+  const known = new Map<string, string>(
+    PLATFORM_BRANDS.map((item) => [item.value, item.label]),
+  );
+  const out: Array<{ label: string; value: string }> = [
+    ...PLATFORM_BRANDS.map((item) => ({
+      label: item.label,
+      value: item.value,
+    })),
+  ];
+  for (const card of cards) {
+    const value = String(card.brand || "")
+      .trim()
+      .toLowerCase();
+    if (!value || known.has(value)) continue;
+    // Title-case unknown brands for the admin select (known ones use labels above).
+    const label = value.replace(/\b\w/g, (ch) => ch.toUpperCase());
+    known.set(value, label);
+    out.push({ label, value });
+  }
+  return out;
+}
 
 const SLUG_ALIASES: Record<string, string> = {
   "playstation 1": "ps1",
