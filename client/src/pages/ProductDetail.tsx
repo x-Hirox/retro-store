@@ -646,6 +646,7 @@ function ProductPhotos({
   onSelect: (index: number) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   /* axis: null until locked; "x" = swipe slides; "y" = page scroll (never capture). */
   const drag = useRef({
     x: 0,
@@ -653,14 +654,27 @@ function ProductPhotos({
     moved: false,
     down: false,
     axis: null as null | "x" | "y",
+    lastX: 0,
+    lastT: 0,
+    velocity: 0,
   });
+  const snapTimer = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
   /** Lightbox image scale only — open at 1; Ctrl+wheel clamps to 1.25. */
   const [zoom, setZoom] = useState(1);
   const [dragX, setDragX] = useState(0);
   const [grabbing, setGrabbing] = useState(false);
+  /** Short CSS snap after finger lift — not during live drag. */
+  const [snapping, setSnapping] = useState(false);
   const ZOOM_MIN = 1;
   const ZOOM_MAX = 1.25;
+  /** Earlier than old 8px so horizontal intent locks without a stuck dead-zone. */
+  const AXIS_LOCK_PX = 4;
+  /** Commit next/prev slide once past this (or velocity). */
+  const COMMIT_PX = 48;
+  const COMMIT_RATIO = 0.16;
+  const VELOCITY_COMMIT = 0.55; /* px/ms */
+  const SNAP_MS = 180;
   const clampZoom = (z: number) =>
     Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(z.toFixed(2))));
 
@@ -698,25 +712,75 @@ function ProductPhotos({
     scroller.current?.scrollBy({ left: dir * 140, behavior: "smooth" });
   };
 
-  const resetDrag = () => {
-    drag.current = { x: 0, y: 0, moved: false, down: false, axis: null };
-    setGrabbing(false);
-    setDragX(0);
+  const clearSnapTimer = () => {
+    if (snapTimer.current != null) {
+      window.clearTimeout(snapTimer.current);
+      snapTimer.current = null;
+    }
   };
+
+  const resetDragTracking = () => {
+    drag.current = {
+      x: 0,
+      y: 0,
+      moved: false,
+      down: false,
+      axis: null,
+      lastX: 0,
+      lastT: 0,
+      velocity: 0,
+    };
+    setGrabbing(false);
+  };
+
+  useEffect(() => () => clearSnapTimer(), []);
 
   const endDrag = (clientX: number, opts?: { openOnTap?: boolean }) => {
     if (!drag.current.down) return;
     const dx = clientX - drag.current.x;
     const moved = drag.current.moved;
     const axis = drag.current.axis;
+    const velocity = drag.current.velocity;
     const openOnTap = opts?.openOnTap !== false;
-    resetDrag();
+    resetDragTracking();
     /* Vertical pans must never open lightbox or steal the gesture. */
-    if (axis === "y") return;
-    if (moved && Math.abs(dx) > 42 && multi) {
-      go(dx < 0 ? 1 : -1);
+    if (axis === "y") {
+      setDragX(0);
+      setSnapping(false);
       return;
     }
+    if (moved && axis === "x" && multi) {
+      const width = stageRef.current?.offsetWidth || 320;
+      const commitAt = Math.max(COMMIT_PX, width * COMMIT_RATIO);
+      const commit =
+        Math.abs(dx) >= commitAt || Math.abs(velocity) >= VELOCITY_COMMIT;
+      if (commit) {
+        const dir = dx < 0 || (dx === 0 && velocity < 0) ? 1 : -1;
+        const target = dir > 0 ? -width : width;
+        clearSnapTimer();
+        setSnapping(true);
+        setDragX(target);
+        snapTimer.current = window.setTimeout(() => {
+          snapTimer.current = null;
+          go(dir);
+          /* Instant reset under the new slide — no reverse fly-back. */
+          setSnapping(false);
+          setDragX(0);
+        }, SNAP_MS);
+        return;
+      }
+      /* Cancel: spring back to center. */
+      clearSnapTimer();
+      setSnapping(true);
+      setDragX(0);
+      snapTimer.current = window.setTimeout(() => {
+        snapTimer.current = null;
+        setSnapping(false);
+      }, SNAP_MS);
+      return;
+    }
+    setDragX(0);
+    setSnapping(false);
     if (openOnTap && !moved && axis !== "x" && current) setOpen(true);
   };
 
@@ -757,10 +821,14 @@ function ProductPhotos({
     };
   }, [open, index, count, lightboxImage]);
 
+  const slideTransform =
+    dragX !== 0 ? `translate3d(${Math.round(dragX)}px,0,0)` : undefined;
+
   return (
     <div className="pd-gallery">
       <div
-        className={`pd-photo${isVideo ? " is-video" : ""}${grabbing ? " is-grabbing" : ""}`}
+        ref={stageRef}
+        className={`pd-photo${isVideo ? " is-video" : ""}${grabbing ? " is-grabbing" : ""}${snapping ? " is-snapping" : ""}`}
         role="button"
         tabIndex={0}
         aria-label={
@@ -777,24 +845,38 @@ function ProductPhotos({
         onPointerDown={(event) => {
           if (
             event.button !== 0 ||
-            (event.target as HTMLElement).closest(".pd-photo-nav, .fav-heart")
+            (event.target as HTMLElement).closest(".pd-photo-nav, .fav-heart") ||
+            snapping
           ) {
             return;
           }
+          clearSnapTimer();
+          setSnapping(false);
+          const now = performance.now();
           drag.current = {
             x: event.clientX,
             y: event.clientY,
             moved: false,
             down: true,
             axis: null,
+            lastX: event.clientX,
+            lastT: now,
+            velocity: 0,
           };
         }}
         onPointerMove={(event) => {
           if (!drag.current.down || drag.current.axis === "y") return;
           const dx = event.clientX - drag.current.x;
           const dy = event.clientY - drag.current.y;
+          const now = performance.now();
+          const dt = Math.max(1, now - drag.current.lastT);
+          drag.current.velocity = (event.clientX - drag.current.lastX) / dt;
+          drag.current.lastX = event.clientX;
+          drag.current.lastT = now;
           if (drag.current.axis === null) {
-            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            if (Math.abs(dx) < AXIS_LOCK_PX && Math.abs(dy) < AXIS_LOCK_PX) {
+              return;
+            }
             /* Dominant vertical → release for native page scroll (touch-action: pan-y). */
             if (Math.abs(dy) >= Math.abs(dx)) {
               drag.current.axis = "y";
@@ -806,6 +888,7 @@ function ProductPhotos({
             drag.current.axis = "x";
             drag.current.moved = true;
             setGrabbing(true);
+            setSnapping(false);
             /* Capture only after horizontal intent — never on vertical pans. */
             try {
               event.currentTarget.setPointerCapture(event.pointerId);
@@ -813,7 +896,13 @@ function ProductPhotos({
               /* ignore: capture unsupported / already released */
             }
           }
-          if (drag.current.axis === "x") setDragX(dx);
+          if (drag.current.axis === "x") {
+            /* 1:1 finger follow (no 0.35 dead rubber-band). Soft clamp past stage. */
+            const width = stageRef.current?.offsetWidth || 320;
+            const max = width * 1.05;
+            const next = Math.max(-max, Math.min(max, dx));
+            setDragX(next);
+          }
         }}
         onPointerUp={(event) => {
           endDrag(event.clientX, { openOnTap: true });
@@ -837,11 +926,7 @@ function ProductPhotos({
         {isVideo && current?.kind === "video" ? (
           <div
             className="pd-video-preview"
-            style={{
-              transform: dragX
-                ? `translateX(${Math.round(dragX * 0.35)}px)`
-                : undefined,
-            }}
+            style={{ transform: slideTransform }}
           >
             {/* Stage stays preview-only; real YouTube iframe mounts in the lightbox. */}
             <img
@@ -858,9 +943,7 @@ function ProductPhotos({
             src={optimizedImage(currentImage, 900)}
             alt={productImageAlt({ title })}
             draggable={false}
-            style={{
-              transform: dragX ? `translateX(${Math.round(dragX * 0.35)}px)` : undefined,
-            }}
+            style={{ transform: slideTransform }}
           />
         ) : (
           <span style={{ fontSize: "3rem" }}>🕹️</span>

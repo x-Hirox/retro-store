@@ -3871,6 +3871,8 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 
 .pd-photo.is-grabbing {
   cursor: grabbing;
+  /* Own the gesture once horizontal axis locked — vertical still free before lock. */
+  touch-action: none;
 }
 
 .pd-photo.is-video {
@@ -3885,6 +3887,17 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   object-fit: contain;
   pointer-events: none;
   filter: none;
+  will-change: transform;
+}
+
+.pd-photo.is-snapping img,
+.pd-photo.is-snapping .pd-video-preview {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pd-photo.is-grabbing img,
+.pd-photo.is-grabbing .pd-video-preview {
+  transition: none;
 }
 
 .pd-video-preview {
@@ -3896,6 +3909,7 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   height: 100%;
   background: #000;
   pointer-events: none;
+  will-change: transform;
 }
 
 .pd-video-preview img {
