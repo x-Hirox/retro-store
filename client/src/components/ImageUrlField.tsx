@@ -272,10 +272,12 @@ export function GalleryImagesField({
 
 const COLOR_PRESETS: IProductColor[] = [
   { name: "შავი", hex: "#111111" },
+  { name: "ლურჯი", hex: "#2563eb" },
+  { name: "მწვანე", hex: "#16a34a" },
+  { name: "ოქროსფერი", hex: "#d4a017" },
+  { name: "წითელი", hex: "#dc2626" },
   { name: "იასამნისფერი", hex: "#7c3aed" },
   { name: "თეთრი", hex: "#f4f4f5" },
-  { name: "ლურჯი", hex: "#2563eb" },
-  { name: "წითელი", hex: "#dc2626" },
 ];
 
 export function ProductColorsField({
@@ -308,9 +310,11 @@ export function ProductColorsField({
 
   return (
     <div className="color-admin">
+      <h4 className="color-admin-title">ფერები</h4>
       <p className="image-url-hint">
-        ერთი მოდელი, სხვადასხვა ფერი. თითო ფერზე ჩაწერე რამდენი ცალი გაქვს —
-        მაგ. იასამნისფერი 3, შავი 2.
+        ერთი პროდუქტი, რამდენიმე ფერი — მაგ. PSP 3000: ლურჯი + მწვანე +
+        ოქროსფერი. თითო ფერზე ცალი, ფოტო და სურვილისამებრ ფასი. მყიდველი
+        აირჩევს ფერს იმავე გვერდზე (2+ ფერი).
       </p>
       {colors.length > 0 && (
         <p className="color-admin-total">

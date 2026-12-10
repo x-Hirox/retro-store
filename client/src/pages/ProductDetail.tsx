@@ -382,7 +382,7 @@ export default function ProductDetail() {
               <span>თბილისი</span>
             </div>
 
-            {colors.length > 0 && (
+            {colors.length > 1 && (
               <div className="pd-colors">
                 <p className="pd-color-label">
                   {t("colorLabel")}:{" "}

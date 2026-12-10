@@ -5,7 +5,12 @@ import { productPath } from "../seo/productUrl";
 import { formatGel, getSalePrice, saleRange } from "../utils/pricing";
 import HoloCard from "./HoloCard";
 import { productImageAlt } from "../utils/imageAlt";
-import { colorStock, productPhotos, totalStock } from "../utils/productColors";
+import {
+  colorStock,
+  productColors,
+  productPhotos,
+  totalStock,
+} from "../utils/productColors";
 import { useCart } from "../context/CartContext";
 import { optimizedImage } from "../utils/optimizedImage";
 import { useLang } from "../i18n/LanguageContext";
@@ -55,6 +60,7 @@ function ProductCard({ product }: { product: IProduct }) {
   const sold = left <= 0;
   const low = !sold && left <= 3;
   const fromPrice = range.min !== range.max;
+  const colors = productColors(product);
   // At rest: admin მთავარი ფოტო. After swatch click: that color's photo (or main).
   const [previewColor, setPreviewColor] = useState<string | undefined>();
   const primary =
@@ -98,9 +104,9 @@ function ProductCard({ product }: { product: IProduct }) {
 
         <h3>{product.title}</h3>
 
-        {!!product.colors?.length && (
+        {colors.length > 1 && (
           <div className="card-colors" aria-label="ფერები">
-            {product.colors.slice(0, 5).map((item) => {
+            {colors.slice(0, 5).map((item) => {
               const on = previewColor === item.name;
               return (
                 <button

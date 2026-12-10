@@ -3461,6 +3461,12 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   border-radius: 10px;
   background: var(--admin-surface, #ffffff);
 }
+.color-admin-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--admin-text, #111827);
+}
 
 .color-admin-presets {
   display: flex;
