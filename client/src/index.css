@@ -3875,6 +3875,18 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   touch-action: none;
 }
 
+.pd-photo.is-zoomed,
+.pd-photo.is-pinching {
+  /* Pinch / pan the shot — block browser page & text zoom over the frame. */
+  touch-action: none;
+  cursor: grab;
+}
+
+.pd-photo.is-zoomed.is-grabbing,
+.pd-photo.is-pinching {
+  cursor: grabbing;
+}
+
 .pd-photo.is-video {
   /* Same 1:1 / max-width as image slides — large preview, click opens lightbox player. */
   cursor: zoom-in;
@@ -3896,7 +3908,9 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
 }
 
 .pd-photo.is-grabbing img,
-.pd-photo.is-grabbing .pd-video-preview {
+.pd-photo.is-grabbing .pd-video-preview,
+.pd-photo.is-pinching img,
+.pd-photo.is-zoomed.is-grabbing img {
   transition: none;
 }
 
@@ -8631,6 +8645,12 @@ body.dark .pd-together-sum {
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  touch-action: pan-x pan-y;
+}
+.pd-lightbox-stage.is-zoomed {
+  /* Pinch / zoomed: own the gesture so Safari/Chrome don't page-zoom. */
+  touch-action: none;
+  overflow: hidden;
 }
 .pd-lightbox-stage img,
 .pd-lightbox img {
@@ -8648,10 +8668,12 @@ body.dark .pd-together-sum {
   transform-origin: center center;
   transition: transform 0.16s ease;
   user-select: none;
+  touch-action: none;
 }
 .pd-lightbox-stage img.is-zoomed {
   cursor: zoom-out;
-  /* Keep contain box; only CSS transform scale grows the bitmap (capped in JS at 1.25). */
+  /* Keep contain box; transform scale grows the bitmap (wheel ≤1.25, pinch ≤2.5). */
+  transition: none;
 }
 .pd-lightbox.is-video {
   /* Tight chrome so the 16:9 pane can fill without extra vertical letterbox. */

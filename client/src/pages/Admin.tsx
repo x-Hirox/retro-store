@@ -23,7 +23,7 @@ import AdminOrders from "./admin/AdminOrders";
 import AdminCustomers from "./admin/AdminCustomers";
 import { getPlatformCards } from "../services/contentService";
 import { getCategories } from "../services/categoryService";
-import { comparePlatformNames } from "../utils/platformCatalog";
+import { comparePlatformCards } from "../utils/platformCatalog";
 import { isBannerProduct } from "../utils/pricing";
 import PlatformMultiSelect from "../components/PlatformMultiSelect";
 import { productPlatforms } from "../utils/productPlatforms";
@@ -204,30 +204,32 @@ export default function Admin() {
 
   /** Product platform picker is driven by Admin → Platform Cards (not a hard-coded list). */
   const platformGroups = useMemo(() => {
-    const byBrand = new Map<string, string[]>();
-    const add = (brand: string, name: string) => {
+    const byBrand = new Map<string, Array<{ name: string; order: number }>>();
+    const add = (brand: string, name: string, order = 9999) => {
       const key = brand.toLowerCase();
       const list = byBrand.get(key) || [];
-      if (!list.some((item) => item.toLowerCase() === name.toLowerCase())) {
-        list.push(name);
+      if (!list.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+        list.push({ name, order });
         byBrand.set(key, list);
       }
     };
     for (const card of platformCards) {
-      add(card.brand, card.name);
+      add(card.brand, card.name, card.order ?? 9999);
     }
     // Keep already-selected product platforms visible even if the card was deleted.
     for (const name of platforms) {
       const known = [...byBrand.values()].some((list) =>
-        list.some((item) => item.toLowerCase() === name.toLowerCase()),
+        list.some((item) => item.name.toLowerCase() === name.toLowerCase()),
       );
       if (!known) add(category, name);
     }
     const current = category.toLowerCase();
     return [...byBrand.entries()]
-      .map(([brand, names]) => ({
+      .map(([brand, items]) => ({
         brand,
-        names: [...names].sort(comparePlatformNames),
+        names: [...items]
+          .sort(comparePlatformCards)
+          .map((item) => item.name),
       }))
       .sort((a, b) => {
         if (a.brand === current) return -1;

@@ -101,7 +101,7 @@ export const FALLBACK_BRAND_NAV = [
   {
     name: "Xbox",
     sub: [
-      "Original Xbox",
+      "Xbox Classic",
       "Xbox 360",
       "Xbox One",
       "Xbox Series S",

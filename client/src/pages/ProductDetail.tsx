@@ -647,6 +647,7 @@ function ProductPhotos({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const lightboxStageRef = useRef<HTMLDivElement>(null);
   /* axis: null until locked; "x" = swipe slides; "y" = page scroll (never capture). */
   const drag = useRef({
     x: 0,
@@ -660,14 +661,25 @@ function ProductPhotos({
   });
   const snapTimer = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
-  /** Lightbox image scale only — open at 1; Ctrl+wheel clamps to 1.25. */
+  /** Lightbox image scale — open at 1; Ctrl+wheel / +/- / click clamp to 1.25. */
   const [zoom, setZoom] = useState(1);
   const [dragX, setDragX] = useState(0);
   const [grabbing, setGrabbing] = useState(false);
   /** Short CSS snap after finger lift — not during live drag. */
   const [snapping, setSnapping] = useState(false);
+  /** Gallery pinch zoom (image frame), separate from lightbox Ctrl+wheel cap. */
+  const [stageScale, setStageScale] = useState(1);
+  const [stagePan, setStagePan] = useState({ x: 0, y: 0 });
+  const [stageOrigin, setStageOrigin] = useState({ x: 50, y: 50 });
+  const [pinching, setPinching] = useState(false);
+  const [zoomSnapping, setZoomSnapping] = useState(false);
+  const [lightboxOrigin, setLightboxOrigin] = useState({ x: 50, y: 50 });
   const ZOOM_MIN = 1;
+  /** Ctrl+wheel / keyboard / click — keep RSLS-118 mild cap. */
   const ZOOM_MAX = 1.25;
+  /** Two-finger pinch on gallery (and lightbox) — phone-scale of the shot. */
+  const PINCH_MAX = 2.5;
+  const PINCH_SNAP = 1.03;
   /** Earlier than old 8px so horizontal intent locks without a stuck dead-zone. */
   const AXIS_LOCK_PX = 4;
   /** Commit next/prev slide once past this (or velocity). */
@@ -677,6 +689,87 @@ function ProductPhotos({
   const SNAP_MS = 180;
   const clampZoom = (z: number) =>
     Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(z.toFixed(2))));
+  const clampPinch = (z: number) =>
+    Math.min(PINCH_MAX, Math.max(ZOOM_MIN, Number(z.toFixed(3))));
+
+  const stageScaleRef = useRef(1);
+  const stagePanRef = useRef({ x: 0, y: 0 });
+  const zoomRef = useRef(1);
+  const pinch = useRef({
+    active: false,
+    startDist: 0,
+    startScale: 1,
+  });
+  const lightboxPinch = useRef({
+    active: false,
+    startDist: 0,
+    startScale: 1,
+  });
+  const panZoom = useRef({
+    active: false,
+    startX: 0,
+    startY: 0,
+    baseX: 0,
+    baseY: 0,
+  });
+
+  useEffect(() => {
+    stageScaleRef.current = stageScale;
+  }, [stageScale]);
+  useEffect(() => {
+    stagePanRef.current = stagePan;
+  }, [stagePan]);
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+
+  const touchDist = (a: Touch, b: Touch) =>
+    Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const touchMid = (a: Touch, b: Touch) => ({
+    x: (a.clientX + b.clientX) / 2,
+    y: (a.clientY + b.clientY) / 2,
+  });
+  const originFromMid = (
+    el: HTMLElement,
+    mid: { x: number; y: number },
+  ) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return { x: 50, y: 50 };
+    return {
+      x: Math.max(0, Math.min(100, ((mid.x - rect.left) / rect.width) * 100)),
+      y: Math.max(0, Math.min(100, ((mid.y - rect.top) / rect.height) * 100)),
+    };
+  };
+  const clampStagePan = (x: number, y: number, scale: number) => {
+    if (scale <= 1) return { x: 0, y: 0 };
+    const w = stageRef.current?.offsetWidth || 320;
+    const h = stageRef.current?.offsetHeight || 320;
+    const maxX = ((scale - 1) * w) / 2 + 8;
+    const maxY = ((scale - 1) * h) / 2 + 8;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y)),
+    };
+  };
+  const resetStageZoom = (opts?: { animate?: boolean }) => {
+    pinch.current.active = false;
+    panZoom.current.active = false;
+    setPinching(false);
+    if (opts?.animate && stageScaleRef.current > 1) {
+      setZoomSnapping(true);
+      setStageScale(1);
+      setStagePan({ x: 0, y: 0 });
+      window.setTimeout(() => {
+        setZoomSnapping(false);
+        setStageOrigin({ x: 50, y: 50 });
+      }, SNAP_MS);
+      return;
+    }
+    setZoomSnapping(false);
+    setStageScale(1);
+    setStagePan({ x: 0, y: 0 });
+    setStageOrigin({ x: 50, y: 50 });
+  };
 
   const slides = useMemo((): GallerySlide[] => {
     const list: GallerySlide[] = photos
@@ -705,6 +798,8 @@ function ProductPhotos({
   const go = (dir: number) => {
     if (count < 2) return;
     setZoom(1);
+    setLightboxOrigin({ x: 50, y: 50 });
+    resetStageZoom();
     onSelect((index + dir + count) % count);
   };
 
@@ -735,7 +830,164 @@ function ProductPhotos({
 
   useEffect(() => () => clearSnapTimer(), []);
 
+  /* Reset gallery pinch when the active slide changes (thumbs / nav). */
+  useEffect(() => {
+    resetStageZoom();
+  }, [index]);
+
+  /* Non-passive touch / iOS gesture listeners: pinch the frame, block page text zoom. */
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || isVideo) return;
+
+    const endPinch = () => {
+      if (!pinch.current.active) return;
+      pinch.current.active = false;
+      setPinching(false);
+      const live = stageScaleRef.current;
+      if (live <= PINCH_SNAP) {
+        resetStageZoom({ animate: true });
+        return;
+      }
+      setStageScale(clampPinch(live));
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length < 2) return;
+      event.preventDefault();
+      resetDragTracking();
+      setDragX(0);
+      setSnapping(false);
+      panZoom.current.active = false;
+      const a = event.touches[0];
+      const b = event.touches[1];
+      const mid = touchMid(a, b);
+      setStageOrigin(originFromMid(el, mid));
+      pinch.current = {
+        active: true,
+        startDist: Math.max(8, touchDist(a, b)),
+        startScale: stageScaleRef.current,
+      };
+      setPinching(true);
+      setZoomSnapping(false);
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (!pinch.current.active || event.touches.length < 2) return;
+      event.preventDefault();
+      const a = event.touches[0];
+      const b = event.touches[1];
+      const ratio = touchDist(a, b) / pinch.current.startDist;
+      const next = clampPinch(pinch.current.startScale * ratio);
+      setStageScale(next);
+      if (next <= 1) {
+        setStagePan({ x: 0, y: 0 });
+      } else {
+        setStagePan((pan) => clampStagePan(pan.x, pan.y, next));
+      }
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length < 2) endPinch();
+    };
+
+    const blockSafariGesture = (event: Event) => {
+      event.preventDefault();
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
+    el.addEventListener("gesturestart", blockSafariGesture);
+    el.addEventListener("gesturechange", blockSafariGesture);
+    el.addEventListener("gestureend", blockSafariGesture);
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+      el.removeEventListener("gesturestart", blockSafariGesture);
+      el.removeEventListener("gesturechange", blockSafariGesture);
+      el.removeEventListener("gestureend", blockSafariGesture);
+    };
+  }, [isVideo, currentImage]);
+
+  /* Lightbox pinch — same idea; Ctrl+wheel still capped at ZOOM_MAX separately. */
+  useEffect(() => {
+    if (!open || !lightboxImage) return;
+    const el = lightboxStageRef.current;
+    if (!el) return;
+
+    const endPinch = () => {
+      if (!lightboxPinch.current.active) return;
+      lightboxPinch.current.active = false;
+      const live = zoomRef.current;
+      if (live <= PINCH_SNAP) {
+        setZoom(1);
+        setLightboxOrigin({ x: 50, y: 50 });
+        return;
+      }
+      setZoom(clampPinch(live));
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length < 2) return;
+      event.preventDefault();
+      const a = event.touches[0];
+      const b = event.touches[1];
+      setLightboxOrigin(originFromMid(el, touchMid(a, b)));
+      lightboxPinch.current = {
+        active: true,
+        startDist: Math.max(8, touchDist(a, b)),
+        startScale: zoomRef.current,
+      };
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (!lightboxPinch.current.active || event.touches.length < 2) return;
+      event.preventDefault();
+      const ratio =
+        touchDist(event.touches[0], event.touches[1]) /
+        lightboxPinch.current.startDist;
+      setZoom(clampPinch(lightboxPinch.current.startScale * ratio));
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length < 2) endPinch();
+    };
+
+    const blockSafariGesture = (event: Event) => {
+      event.preventDefault();
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
+    el.addEventListener("gesturestart", blockSafariGesture);
+    el.addEventListener("gesturechange", blockSafariGesture);
+    el.addEventListener("gestureend", blockSafariGesture);
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+      el.removeEventListener("gesturestart", blockSafariGesture);
+      el.removeEventListener("gesturechange", blockSafariGesture);
+      el.removeEventListener("gestureend", blockSafariGesture);
+    };
+  }, [open, lightboxImage, index]);
+
   const endDrag = (clientX: number, opts?: { openOnTap?: boolean }) => {
+    if (panZoom.current.active) {
+      panZoom.current.active = false;
+      setGrabbing(false);
+      setStagePan((pan) =>
+        clampStagePan(pan.x, pan.y, stageScaleRef.current),
+      );
+      return;
+    }
     if (!drag.current.down) return;
     const dx = clientX - drag.current.x;
     const moved = drag.current.moved;
@@ -781,14 +1033,26 @@ function ProductPhotos({
     }
     setDragX(0);
     setSnapping(false);
-    if (openOnTap && !moved && axis !== "x" && current) setOpen(true);
+    /* Tap-to-lightbox only at scale 1 — zoomed stage keeps the shot in-app. */
+    if (
+      openOnTap &&
+      !moved &&
+      axis !== "x" &&
+      current &&
+      stageScaleRef.current <= 1
+    ) {
+      setOpen(true);
+    }
   };
 
   useEffect(() => {
     if (!open) {
       setZoom(1);
+      setLightboxOrigin({ x: 50, y: 50 });
       return;
     }
+    /* Opening lightbox: drop in-gallery pinch so close returns a calm stage. */
+    resetStageZoom();
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
@@ -798,9 +1062,11 @@ function ProductPhotos({
       if (!lightboxImage) return;
       if (event.key === "+" || event.key === "=") {
         setZoom((z) => clampZoom(z + 0.05));
+        setLightboxOrigin({ x: 50, y: 50 });
       }
       if (event.key === "-" || event.key === "_") {
         setZoom((z) => clampZoom(z - 0.05));
+        setLightboxOrigin({ x: 50, y: 50 });
       }
     };
     const onWheel = (event: WheelEvent) => {
@@ -810,6 +1076,7 @@ function ProductPhotos({
       /* Ctrl/Cmd+wheel: zoom the lightbox image only — block browser page zoom. */
       event.preventDefault();
       const delta = event.deltaY < 0 ? 0.05 : -0.05;
+      setLightboxOrigin({ x: 50, y: 50 });
       setZoom((z) => clampZoom(z + delta));
     };
     window.addEventListener("keydown", onKey);
@@ -821,20 +1088,27 @@ function ProductPhotos({
     };
   }, [open, index, count, lightboxImage]);
 
-  const slideTransform =
-    dragX !== 0 ? `translate3d(${Math.round(dragX)}px,0,0)` : undefined;
+  const stageZoomed = stageScale > 1 || pinching;
+  const slideTransform = stageZoomed
+    ? `translate3d(${Math.round(stagePan.x)}px,${Math.round(stagePan.y)}px,0) scale(${stageScale})`
+    : dragX !== 0
+      ? `translate3d(${Math.round(dragX)}px,0,0)`
+      : stageScale !== 1
+        ? `scale(${stageScale})`
+        : undefined;
+  const slideOrigin = `${stageOrigin.x}% ${stageOrigin.y}%`;
 
   return (
     <div className="pd-gallery">
       <div
         ref={stageRef}
-        className={`pd-photo${isVideo ? " is-video" : ""}${grabbing ? " is-grabbing" : ""}${snapping ? " is-snapping" : ""}`}
+        className={`pd-photo${isVideo ? " is-video" : ""}${grabbing ? " is-grabbing" : ""}${snapping || zoomSnapping ? " is-snapping" : ""}${stageZoomed ? " is-zoomed" : ""}${pinching ? " is-pinching" : ""}`}
         role="button"
         tabIndex={0}
         aria-label={
           isVideo
             ? "ვიდეოს გადიდება და დაკვრა. გადაადგილე ან გაიყვანე სხვა სლაიდზე."
-            : "სურათის გადიდება. გადაადგილე ან გაიყვანე სხვა ფოტოზე."
+            : "სურათის გადიდება. ორი თითით გაადიდე; გადაადგილე ან გაიყვანე სხვა ფოტოზე."
         }
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -846,12 +1120,31 @@ function ProductPhotos({
           if (
             event.button !== 0 ||
             (event.target as HTMLElement).closest(".pd-photo-nav, .fav-heart") ||
-            snapping
+            snapping ||
+            pinching
           ) {
             return;
           }
           clearSnapTimer();
           setSnapping(false);
+          /* Zoomed: one-finger pan of the shot (not slide swipe / page scroll). */
+          if (stageScaleRef.current > 1) {
+            panZoom.current = {
+              active: true,
+              startX: event.clientX,
+              startY: event.clientY,
+              baseX: stagePanRef.current.x,
+              baseY: stagePanRef.current.y,
+            };
+            drag.current.down = false;
+            setGrabbing(true);
+            try {
+              event.currentTarget.setPointerCapture(event.pointerId);
+            } catch {
+              /* ignore */
+            }
+            return;
+          }
           const now = performance.now();
           drag.current = {
             x: event.clientX,
@@ -865,6 +1158,18 @@ function ProductPhotos({
           };
         }}
         onPointerMove={(event) => {
+          if (panZoom.current.active && stageScaleRef.current > 1) {
+            const dx = event.clientX - panZoom.current.startX;
+            const dy = event.clientY - panZoom.current.startY;
+            setStagePan(
+              clampStagePan(
+                panZoom.current.baseX + dx,
+                panZoom.current.baseY + dy,
+                stageScaleRef.current,
+              ),
+            );
+            return;
+          }
           if (!drag.current.down || drag.current.axis === "y") return;
           const dx = event.clientX - drag.current.x;
           const dy = event.clientY - drag.current.y;
@@ -943,7 +1248,10 @@ function ProductPhotos({
             src={optimizedImage(currentImage, 900)}
             alt={productImageAlt({ title })}
             draggable={false}
-            style={{ transform: slideTransform }}
+            style={{
+              transform: slideTransform,
+              transformOrigin: slideOrigin,
+            }}
           />
         ) : (
           <span style={{ fontSize: "3rem" }}>🕹️</span>
@@ -1056,15 +1364,22 @@ function ProductPhotos({
                 />
               </div>
             ) : lightboxImage ? (
-              <div className="pd-lightbox-stage">
+              <div
+                ref={lightboxStageRef}
+                className={`pd-lightbox-stage${zoom > 1 ? " is-zoomed" : ""}`}
+              >
                 <img
                   src={lightboxImage}
                   alt={productImageAlt({ title })}
                   className={zoom > 1 ? "is-zoomed" : ""}
-                  style={{ transform: `scale(${zoom})` }}
+                  style={{
+                    transform: `scale(${zoom})`,
+                    transformOrigin: `${lightboxOrigin.x}% ${lightboxOrigin.y}%`,
+                  }}
                   onClick={(event) => {
                     event.stopPropagation();
                     /* Mild toggle only — never jump past ZOOM_MAX (Ctrl+wheel is primary). */
+                    setLightboxOrigin({ x: 50, y: 50 });
                     setZoom((z) => (z > ZOOM_MIN ? ZOOM_MIN : ZOOM_MAX));
                   }}
                 />

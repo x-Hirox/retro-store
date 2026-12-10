@@ -79,6 +79,8 @@ const SLUG_ALIASES: Record<string, string> = {
   "wii u": "wii-u",
   "wii-u": "wii-u",
   "original xbox": "xbox",
+  "xbox classic": "xbox",
+  xboxclassic: "xbox",
   xbox: "xbox",
   "xbox 360": "xbox360",
   xbox360: "xbox360",
@@ -116,6 +118,17 @@ export function brandLabel(value?: string) {
 /** Locale-aware, case-insensitive sort for platform display names. */
 export function comparePlatformNames(a: string, b: string) {
   return a.localeCompare(b, undefined, { sensitivity: "base" });
+}
+
+/** Prefer seed/admin `order`, then name — keeps Classic → 360 → One → Series. */
+export function comparePlatformCards(
+  a: { order?: number; name?: string },
+  b: { order?: number; name?: string },
+) {
+  const ao = Number.isFinite(a.order) ? Number(a.order) : 9999;
+  const bo = Number.isFinite(b.order) ? Number(b.order) : 9999;
+  if (ao !== bo) return ao - bo;
+  return comparePlatformNames(String(a.name || ""), String(b.name || ""));
 }
 
 export function slugFromName(name: string) {
@@ -218,9 +231,8 @@ export function groupPlatformNav(
   if (!cards.length) {
     return fallback.map((cat) => ({
       name: cat.name,
-      sub: [...cat.sub]
-        .sort(comparePlatformNames)
-        .map((item) => ({ name: item, slug: item })),
+      // Fallback lists are already in historical order — keep that sequence.
+      sub: cat.sub.map((item) => ({ name: item, slug: item })),
     }));
   }
   return fallback.map((cat) => {
@@ -230,7 +242,7 @@ export function groupPlatformNav(
     const brand = cat.name.toLowerCase();
     const sub = cards
       .filter((card) => card.brand.toLowerCase() === brand)
-      .sort((a, b) => comparePlatformNames(a.name, b.name))
+      .sort(comparePlatformCards)
       .map((card) => ({ name: card.name, slug: card.slug }));
     return { name: cat.name, sub };
   });

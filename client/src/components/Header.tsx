@@ -74,9 +74,8 @@ function resolveFlyoutSubs(
     return [] as Array<{ name: string; slug: string }>;
   }
   if (brand === "games" || brand === "accessories") return [];
-  return (brandSubs.get(brand) || [])
-    .slice()
-    .sort((a, b) => comparePlatformNames(a.name, b.name));
+  // brandSubs already sorted by Platform Card order (Classic → 360 → …).
+  return (brandSubs.get(brand) || []).slice();
 }
 
 /** Preferred path: admin-managed HeaderNavItem rows. */
@@ -155,9 +154,8 @@ function buildHeaderNav(
       key: slugKey,
       label,
       href: categoryHref(cat),
-      sub: sub
-        .slice()
-        .sort((a, b) => comparePlatformNames(a.name, b.name)),
+      // fromCards / brandSubs already use Platform Card order.
+      sub: sub.slice(),
       linkClass: isGiftCategory(cat) ? "gifts-nav-link" : undefined,
     };
   });

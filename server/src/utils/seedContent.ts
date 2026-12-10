@@ -251,7 +251,7 @@ export async function seedContentIfEmpty() {
         subtitle: "Microsoft-ის კონსოლები",
         bannerColor: "#107c10",
         description:
-          "Original Xbox, Xbox 360, Xbox One, Series S და Series X — შემოწმებული კონსოლები და თამაშები.",
+          "Xbox Classic, Xbox 360, Xbox One, Series S და Series X — შემოწმებული კონსოლები და თამაშები.",
       },
       {
         brand: "sega",
@@ -307,6 +307,20 @@ export async function ensurePlatformCatalog() {
     const $set: Record<string, unknown> = {};
     if (isGenericBrandLogo(existing.imageUrl) && card.imageUrl) {
       $set.imageUrl = card.imageUrl;
+    }
+    // Keep strip/nav in seed order (Classic → 360 → One → Series…).
+    if (typeof card.order === "number" && existing.order !== card.order) {
+      $set.order = card.order;
+    }
+    // Original Xbox → Xbox Classic rename (same slug `xbox`); do not clobber
+    // unrelated admin renames on other platforms.
+    const prevName = String(existing.name || "").trim().toLowerCase();
+    if (
+      card.slug === "xbox" &&
+      card.brand === "xbox" &&
+      (prevName === "original xbox" || prevName === "xbox" || !prevName)
+    ) {
+      $set.name = card.name;
     }
     if (Object.keys($set).length) {
       await PlatformCard.updateOne({ _id: existing._id }, { $set });

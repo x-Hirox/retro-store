@@ -43,7 +43,7 @@ export const SELL_BRANDS: SellBrand[] = [
     name: "Xbox",
     color: "#107c10",
     items: [
-      "Original Xbox",
+      "Xbox Classic",
       "Xbox 360",
       "Xbox One",
       "Xbox Series S",

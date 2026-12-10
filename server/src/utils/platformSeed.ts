@@ -30,7 +30,8 @@ export const PLATFORM_SEED: PlatformSeed[] = [
   { brand: "nintendo", name: "Nintendo Wii", slug: "wii", imageUrl: "/images/platforms/wii.png", year: "2006", order: 10 },
   { brand: "nintendo", name: "Nintendo Wii U", slug: "wii-u", imageUrl: "/images/platforms/wii-u.png", year: "2012", order: 11 },
 
-  { brand: "xbox", name: "Original Xbox", slug: "xbox", imageUrl: "/xbox.svg", year: "2001", order: 0 },
+  // Display name "Xbox Classic" (aka Original Xbox). Slug stays `xbox` for /category/Xbox/xbox.
+  { brand: "xbox", name: "Xbox Classic", slug: "xbox", imageUrl: "/xbox.svg", year: "2001", order: 0 },
   { brand: "xbox", name: "Xbox 360", slug: "xbox360", imageUrl: "/xbox360.svg", year: "2005", order: 1 },
   { brand: "xbox", name: "Xbox One", slug: "xboxone", imageUrl: "/xboxone.svg", year: "2013", order: 2 },
   { brand: "xbox", name: "Xbox Series S", slug: "xbox-series-s", imageUrl: "/xbox.svg", year: "2020", order: 3 },

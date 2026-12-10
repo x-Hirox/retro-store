@@ -32,7 +32,7 @@ import { brandKey } from "../utils/brandMatch";
 import { productPlatforms } from "../utils/productPlatforms";
 import { platformArtUrl } from "../utils/platformArt";
 import {
-  comparePlatformNames,
+  comparePlatformCards,
   findPlatformCard,
   platformLabelMatchesCard,
   slugFromName,
@@ -126,9 +126,9 @@ const fallbackCards: Record<
     },
   ],
   xbox: [
-    { name: "Xbox", slug: "xbox", image: "/xbox.svg" },
-    { name: "Xbox 360", slug: "xbox360", image: "/xbox360.svg" },
-    { name: "Xbox One", slug: "xboxone", image: "/xboxone.svg" },
+    { name: "Xbox Classic", slug: "xbox", image: "/xbox.svg", year: "2001" },
+    { name: "Xbox 360", slug: "xbox360", image: "/xbox360.svg", year: "2005" },
+    { name: "Xbox One", slug: "xboxone", image: "/xboxone.svg", year: "2013" },
     { name: "Xbox Series S", slug: "xbox-series-s", image: "/xbox.svg", year: "2020" },
     { name: "Xbox Series X", slug: "xbox-series-x", image: "/xbox.svg", year: "2020" },
   ],
@@ -401,7 +401,7 @@ export default function CategoryView() {
             year: item.year,
             order: index,
           }));
-    return list.sort((a, b) => comparePlatformNames(a.name, b.name));
+    return list.sort(comparePlatformCards);
   }, [brand, brandProducts, cards, kindRoute]);
 
   const genres = useMemo(() => {
