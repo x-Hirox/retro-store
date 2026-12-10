@@ -92,7 +92,7 @@ export default function CatalogList() {
       className="shop-page"
       style={{
         padding: "18px 16px 48px",
-        background: "#fff",
+        background: "var(--surface)",
         minHeight: "60vh",
       }}
     >
@@ -108,7 +108,7 @@ export default function CatalogList() {
         ])}
       />
       <div className="shop-title-row">
-        <h1 className="collection-title" style={{ color: "#111827" }}>
+        <h1 className="collection-title" style={{ color: "var(--text-h)" }}>
           {title}
         </h1>
       </div>

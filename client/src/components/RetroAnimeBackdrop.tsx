@@ -35,13 +35,12 @@ export default function RetroAnimeBackdrop() {
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const dark = document.body.classList.contains("dark");
-      ctx.globalAlpha = dark ? 0.42 : 0.14;
+      ctx.globalAlpha = 0.14;
       const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, dark ? "#12101f" : "#f3e8ff");
-      sky.addColorStop(0.42, dark ? "#0b1020" : "#e0f2fe");
-      sky.addColorStop(0.62, dark ? "#080814" : "#f1f5f9");
-      sky.addColorStop(1, dark ? "#05060d" : "#f8f7f9");
+      sky.addColorStop(0, "#f3e8ff");
+      sky.addColorStop(0.42, "#e0f2fe");
+      sky.addColorStop(0.62, "#f1f5f9");
+      sky.addColorStop(1, "#f8f7f9");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
       ctx.globalAlpha = 1;

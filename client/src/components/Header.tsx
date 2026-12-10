@@ -490,20 +490,6 @@ export default function Header({
     };
   }, []);
 
-  const [isDark, setIsDark] = useState(() => {
-    return localStorage.getItem("theme") === "dark";
-  });
-
-  useEffect(() => {
-    if (isDark) {
-      document.body.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.body.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
-  }, [isDark]);
-
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
@@ -591,15 +577,6 @@ export default function Header({
                 <span aria-hidden>🎮</span>
                 <span className="btn-label">{t("games")}</span>
               </Link>
-
-              <button
-                type="button"
-                onClick={() => setIsDark((prev) => !prev)}
-                className="neon-btn icon-btn"
-                title={isDark ? t("lightMode") : t("darkMode")}
-              >
-                {isDark ? "☀️" : "🌙"}
-              </button>
 
               <Link
                 to="/favorites"

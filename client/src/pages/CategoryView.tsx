@@ -567,7 +567,7 @@ export default function CategoryView() {
     setVisibleCount(PAGE_SIZE);
   };
 
-  const titleColor = "#111827";
+  const titleColor = "var(--text-h)";
 
   return (
     <div
@@ -640,7 +640,7 @@ export default function CategoryView() {
           canClear={canClear}
         />
 
-        <div style={{ flex: 1, padding: "0 8px", minWidth: 0, background: "#fff" }}>
+        <div style={{ flex: 1, padding: "0 8px", minWidth: 0, background: "var(--surface)" }}>
           <p style={{ marginBottom: 12, color: "var(--text)", fontSize: "0.95rem" }}>
             ნაპოვნია {activeProducts.length} პროდუქტი
             {soldProducts.length > 0

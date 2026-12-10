@@ -88,7 +88,7 @@ export default function Gifts() {
         ["--banner-start" as string]: "#1F2937",
         ["--banner-end" as string]: "#3B0764",
         ["--banner-accent" as string]: "#6D28D9",
-        background: "#fff",
+        background: "var(--surface)",
       }}
     >
       <SeoHead
@@ -103,7 +103,7 @@ export default function Gifts() {
         ])}
       />
       <div className="shop-title-row">
-        <h1 className="collection-title" style={{ color: "#111827" }}>
+        <h1 className="collection-title" style={{ color: "var(--text-h)" }}>
           {title}
         </h1>
       </div>

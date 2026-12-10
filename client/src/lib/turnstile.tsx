@@ -26,10 +26,9 @@ export function isTurnstileEnabled(): boolean {
   return Boolean(getTurnstileSiteKey());
 }
 
-/** Match AuthPanel / site theme (`body.dark` ↔ light #FFFFFF panel). */
+/** Site appearance is light-only for now. */
 export function readTurnstileTheme(): "light" | "dark" {
-  if (typeof document === "undefined") return "light";
-  return document.body.classList.contains("dark") ? "dark" : "light";
+  return "light";
 }
 
 export function useTurnstileTheme(): "light" | "dark" {

@@ -48,9 +48,9 @@ type Tab =
 const inputStyle: CSSProperties = {
   padding: "10px",
   borderRadius: "6px",
-  border: "1px solid #d1d5db",
-  background: "#ffffff",
-  color: "#111827",
+  border: "1px solid var(--admin-border-strong, var(--border-strong))",
+  background: "var(--admin-input-bg, var(--surface))",
+  color: "var(--admin-text, var(--text-h))",
   width: "100%",
   boxSizing: "border-box",
 };
@@ -60,7 +60,7 @@ export default function AdminContent() {
 
   return (
     <div>
-      <p style={{ margin: "0 0 14px", fontSize: 13, color: "#4b5563" }}>
+      <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--admin-muted, var(--text))" }}>
         ნავიგაცია = ჰედერის ზოლი (რიგი, GEO/ENG, ლინკები). კატეგორიები =
         პროდუქტის სელექტი. კონსოლების ბარათები = კატეგორიის სურათები.
         ბრენდები = მთავარი გვერდის ლოგოები. სოციალური = ფუტერის ლინკები.
@@ -338,7 +338,7 @@ function BrandsAdmin() {
         load();
       }}
     >
-      <p style={{ margin: 0, fontSize: 13, color: "#4b5563" }}>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--admin-muted, var(--text))" }}>
         მთავარი გვერდის „მოძებნე ბრენდის მიხედვით“ ზოლი. PNG, JPG, WebP, SVG ან
         GIF — ატვირთე Cloudinary-ზე ან ჩასვი ლინკი. ბმული: /category/Nintendo.
       </p>
@@ -548,7 +548,7 @@ function SocialsAdmin() {
       className="admin-panel-card"
     >
       <h3>სოციალური ქსელები</h3>
-      <p style={{ margin: 0, fontSize: 13, color: "#4b5563" }}>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--admin-muted, var(--text))" }}>
         ცარიელი ველი ფუტერში არ გამოჩნდება. თუ https:// გამოტოვე, შენახვისას დაემატება.
       </p>
       <AdminSaveBanner status={status} scroll={false} />
@@ -561,7 +561,7 @@ function SocialsAdmin() {
           ["socialX", "X / Twitter", "https://x.com/..."],
         ] as const
       ).map(([key, label, placeholder]) => (
-        <label key={key} style={{ display: "grid", gap: 4, fontSize: 13, color: "#374151" }}>
+        <label key={key} style={{ display: "grid", gap: 4, fontSize: 13, color: "var(--admin-muted, var(--text))" }}>
           {label}
           <input
             style={inputStyle}
@@ -577,7 +577,7 @@ function SocialsAdmin() {
           />
         </label>
       ))}
-      <p style={{ margin: "8px 0 0", fontSize: 13, color: "#4b5563" }}>სხვა არხები</p>
+      <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--admin-muted, var(--text))" }}>სხვა არხები</p>
       {(form.extraSocials || []).map((row, index) => (
         <div key={index} style={{ display: "grid", gridTemplateColumns: "1fr 2fr auto", gap: 8 }}>
           <input
@@ -715,7 +715,7 @@ function SettingsAdmin() {
         />
       ))}
       <h3>დაბრუნების წესები</h3>
-      <p style={{ margin: 0, fontSize: 13, color: "#4b5563" }}>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--admin-muted, var(--text))" }}>
         ჩანს /returns გვერდზე და checkout-ის ჩექბოქსზე. ფუტერში მხოლოდ პატარა იურიდიული ბმულია — ნავიგაციაში არა.
         ცარიელი რომ დატოვო, საიტი ნაგულისხმევ ტექსტს აჩვენებს.
       </p>

@@ -15,9 +15,9 @@ import { categoryHref } from "../../utils/categoryMatch";
 const inputStyle: CSSProperties = {
   padding: "10px",
   borderRadius: "6px",
-  border: "1px solid #d1d5db",
-  background: "#ffffff",
-  color: "#111827",
+  border: "1px solid var(--admin-border-strong, var(--border-strong))",
+  background: "var(--admin-input-bg, var(--surface))",
+  color: "var(--admin-text, var(--text-h))",
   width: "100%",
   boxSizing: "border-box",
 };
@@ -188,7 +188,7 @@ export default function AdminNav() {
   };
 
   return (
-    <div className="admin-form" style={{ borderColor: "#e5e7eb" }}>
+    <div className="admin-form" style={{ borderColor: "var(--admin-border, var(--border))" }}>
       <div className="admin-form-head">
         <h3 style={{ color: "#38bdf8" }}>
           {editingId ? "ნავიგაციის რედაქტირება" : "ახალი ნავიგაციის პუნქტი"}

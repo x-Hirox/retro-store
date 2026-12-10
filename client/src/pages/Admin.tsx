@@ -755,7 +755,7 @@ export default function Admin() {
                     />
                   ) : (
                     <details className="admin-optional-platforms">
-                      <summary style={{ cursor: "pointer", color: "#374151" }}>
+                      <summary style={{ cursor: "pointer", color: "var(--admin-muted, var(--text))" }}>
                         პლატფორმები (არასავალდებულო)
                       </summary>
                       <p className="admin-muted" style={{ margin: "8px 0" }}>
@@ -933,9 +933,9 @@ export default function Admin() {
 const inputStyle: CSSProperties = {
   padding: "10px",
   borderRadius: "6px",
-  border: "1px solid #d1d5db",
-  background: "#ffffff",
-  color: "#111827",
+  border: "1px solid var(--admin-border-strong, var(--border-strong))",
+  background: "var(--admin-input-bg, var(--surface))",
+  color: "var(--admin-text, var(--text-h))",
   width: "100%",
   boxSizing: "border-box",
 };

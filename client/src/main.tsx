@@ -13,11 +13,10 @@ window.alert = (message?: string) => {
 
 registerServiceWorker();
 
-// Theme bootstrap: first visit is always light; ignore system color scheme.
-const savedTheme = localStorage.getItem("theme");
-const bootTheme = savedTheme === "dark" ? "dark" : "light";
-if (!savedTheme) localStorage.setItem("theme", "light");
-document.body.classList.toggle("dark", bootTheme === "dark");
+// Light theme only. Dark mode is disabled; ignore saved preference and system scheme.
+localStorage.setItem("theme", "light");
+document.body.classList.remove("dark");
+document.documentElement.style.colorScheme = "light";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <LanguageProvider>

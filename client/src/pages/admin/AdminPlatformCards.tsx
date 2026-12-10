@@ -20,9 +20,9 @@ import {
 const inputStyle: CSSProperties = {
   padding: "10px",
   borderRadius: "6px",
-  border: "1px solid #d1d5db",
-  background: "#ffffff",
-  color: "#111827",
+  border: "1px solid var(--admin-border-strong, var(--border-strong))",
+  background: "var(--admin-input-bg, var(--surface))",
+  color: "var(--admin-text, var(--text-h))",
   width: "100%",
   boxSizing: "border-box",
 };
