@@ -96,6 +96,8 @@ const PLATFORM_OPTIONS = [
   "Original Xbox",
   "Xbox 360",
   "Xbox One",
+  "Xbox Series S",
+  "Xbox Series X",
   "Sega Genesis",
   "Sega Saturn",
   "Sega Dreamcast",

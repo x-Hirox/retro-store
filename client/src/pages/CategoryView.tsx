@@ -129,6 +129,8 @@ const fallbackCards: Record<
     { name: "Xbox", slug: "xbox", image: "/xbox.svg" },
     { name: "Xbox 360", slug: "xbox360", image: "/xbox360.svg" },
     { name: "Xbox One", slug: "xboxone", image: "/xboxone.svg" },
+    { name: "Xbox Series S", slug: "xbox-series-s", image: "/xbox.svg", year: "2020" },
+    { name: "Xbox Series X", slug: "xbox-series-x", image: "/xbox.svg", year: "2020" },
   ],
   sega: [{ name: "Sega Genesis", slug: "sega-genesis", image: "/sega.svg" }],
   "chinese consoles": [

@@ -251,7 +251,7 @@ export async function seedContentIfEmpty() {
         subtitle: "Microsoft-ის კონსოლები",
         bannerColor: "#107c10",
         description:
-          "Original Xbox, Xbox 360 და Xbox One — შემოწმებული კონსოლები და თამაშები.",
+          "Original Xbox, Xbox 360, Xbox One, Series S და Series X — შემოწმებული კონსოლები და თამაშები.",
       },
       {
         brand: "sega",

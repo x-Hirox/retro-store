@@ -5488,27 +5488,45 @@ html.fx-cursor select {
 }
 .pd-desc {
   font-family: var(--font);
-  line-height: 1.6;
-  color: var(--text-h);
+  line-height: 1.55;
+  color: #111827;
   opacity: 1;
+  font-weight: 500;
+}
+.pd-facts-slot {
+  min-width: 0;
+  align-self: start;
 }
 .pd-facts {
-  /* Dense middle column: content-sized block, subtle wash (not a heavy card) */
-  align-self: start;
+  /* Full middle-column width — Zoommer key/value list, not a tiny capped strip */
   width: 100%;
   min-width: 0;
-  padding: 2px 2px 4px;
+  padding: 0;
   border-radius: 0;
-  background: transparent;
+  background: var(--bg);
+}
+.pd-facts.is-pinned {
+  position: fixed;
+  z-index: 6;
+  max-height: calc(100svh - 100px);
+  overflow: auto;
+  padding: 0 2px 8px;
+  box-shadow: none;
 }
 .pd-facts > .pd-desc {
-  margin: 8px 0 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
+  margin: 10px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #111827;
+  font-weight: 600;
   display: -webkit-box;
-  -webkit-line-clamp: 5;
+  -webkit-line-clamp: 8;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+body.dark .pd-desc,
+body.dark .pd-facts > .pd-desc {
+  color: #f1f5f9;
 }
 .pd-tags {
   display: flex;
@@ -6672,15 +6690,24 @@ body.dark .city-picker {
     grid-template-columns: minmax(0, 1fr) 300px;
   }
   .pd-gallery { order: 1; }
-  .pd-buy { order: 2; }
-  .pd-facts { grid-column: 1 / -1; order: 3; }
+  .pd-buy-slot { order: 2; }
+  .pd-facts-slot { grid-column: 1 / -1; order: 3; }
+  .pd-facts.is-pinned {
+    position: static;
+    left: auto !important;
+    width: auto !important;
+    top: auto !important;
+    max-height: none;
+  }
+  .pd-facts-slot { min-height: 0 !important; }
 }
 @media (max-width: 800px) {
   .pd-layout, .pd-cta { grid-template-columns: 1fr; }
-  .pd-facts { grid-column: auto; }
+  .pd-facts-slot { grid-column: auto; }
   .pd-gallery { position: static; }
   .pd-photo { min-height: 0; height: auto; max-width: min(480px, 100%); }
-  .pd-buy.is-pinned {
+  .pd-buy.is-pinned,
+  .pd-facts.is-pinned {
     position: static;
     left: auto !important;
     width: auto !important;
@@ -6688,7 +6715,8 @@ body.dark .city-picker {
     max-height: none;
     box-shadow: none;
   }
-  .pd-buy-slot { min-height: 0 !important; }
+  .pd-buy-slot,
+  .pd-facts-slot { min-height: 0 !important; }
   .pd-page.has-sticky { padding-bottom: 148px; }
   .pd-sticky {
     flex-wrap: wrap;
@@ -8370,20 +8398,19 @@ body.dark .pd-sold {
   object-fit: contain;
   display: block;
 }
-/* Zoommer-like compact key/value rows: muted label left, bold value right, hairlines */
+/* Zoommer-like full-width key/value: darker labels left, bold values right */
 .pd-spec-table {
   margin: 0;
   width: 100%;
 }
 .pd-spec-table > div {
   display: grid;
-  /* Hug label text — no 38% reserved track creating an empty mid-band */
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: 16px;
+  grid-template-columns: minmax(6.5rem, 34%) minmax(0, 1fr);
+  column-gap: 12px;
   align-items: baseline;
-  padding: 6px 0;
+  padding: 8px 0;
   border-bottom: 1px solid #e5e7eb;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 .pd-spec-table > div:last-child {
@@ -8391,14 +8418,13 @@ body.dark .pd-sold {
 }
 .pd-spec-table dt {
   margin: 0;
-  color: #4b5563;
+  color: #1f2937;
   font-weight: 500;
-  max-width: 11rem;
   min-width: 0;
 }
 .pd-spec-table dd {
   margin: 0;
-  color: var(--text-h);
+  color: #111827;
   font-weight: 700;
   text-align: right;
   min-width: 0;
@@ -8409,26 +8435,10 @@ body.dark .pd-spec-table > div:last-child {
   border-bottom-color: #2f3340;
 }
 body.dark .pd-spec-table dt {
-  color: #94a3b8;
+  color: #cbd5e1;
 }
 body.dark .pd-spec-table dd {
-  color: var(--text-h);
-}
-.pd-facts .pd-spec-table {
-  /*
-   * Cap measure so short disc/accessory rows keep a Zoommer-tight gutter
-   * instead of stretching label↔value across the full middle column.
-   * Soft wash = denser presence without heavy card chrome.
-   */
-  max-width: 22.5rem;
-  padding: 2px 10px 0;
-  border-radius: 8px;
-  background: #f7f8fa;
-  border: 1px solid #eceef2;
-}
-body.dark .pd-facts .pd-spec-table {
-  background: color-mix(in srgb, var(--code-bg) 78%, transparent);
-  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+  color: #f8fafc;
 }
 .pd-together {
   margin: 24px 0 8px;
@@ -8600,7 +8610,7 @@ body.dark .pd-together-sum {
   z-index: 5000;
   display: grid;
   place-items: center;
-  padding: 16px 12px 100px;
+  padding: 24px 16px 108px;
   /* Keep page visible underneath — Zoommer-style dim, not a blank opaque sheet */
   background: transparent;
 }
@@ -8608,36 +8618,37 @@ body.dark .pd-together-sum {
   position: absolute;
   inset: 0;
   border: 0;
-  background: color-mix(in srgb, #12061f 72%, transparent);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: color-mix(in srgb, #12061f 58%, transparent);
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
   cursor: zoom-out;
 }
+/* Moderate Zoommer-like white frame — not full-viewport blowup (pre RSLS-116 enlarge). */
 .pd-lightbox-stage {
   position: relative;
   z-index: 1;
-  width: min(1400px, 96vw);
-  height: min(88vh, 960px);
-  max-width: 96vw;
-  max-height: 88vh;
+  width: auto;
+  height: auto;
+  max-width: min(920px, 92vw);
+  max-height: 74vh;
   display: grid;
   place-items: center;
   overflow: auto;
   border-radius: 12px;
-  background: #0b0b0b;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 .pd-lightbox-stage img,
 .pd-lightbox img {
   position: relative;
   z-index: 1;
-  max-width: 100%;
-  max-height: 100%;
+  max-width: min(920px, 92vw);
+  max-height: 74vh;
   width: auto;
   height: auto;
   object-fit: contain;
-  background: transparent;
-  border-radius: 0;
+  background: #fff;
+  border-radius: 12px;
   box-shadow: none;
   cursor: zoom-in;
   transform-origin: center center;
@@ -8646,10 +8657,7 @@ body.dark .pd-together-sum {
 }
 .pd-lightbox-stage img.is-zoomed {
   cursor: zoom-out;
-  max-width: none;
-  max-height: none;
-  width: auto;
-  height: auto;
+  /* Keep contain box; only CSS transform scale grows the bitmap (capped in JS at 1.25). */
 }
 .pd-lightbox.is-video {
   /* Tight chrome so the 16:9 pane can fill without extra vertical letterbox. */
@@ -8895,8 +8903,11 @@ body.dark .main-nav-bar a:focus-visible {
   box-shadow: none;
   transform: none;
 }
-.pd-photo:hover:not(.is-grabbing) img {
+/* No gallery hover-zoom — RSLS-116 enlarge made wheel/open feel aggressive; keep stage calm. */
+.pd-photo:hover:not(.is-grabbing) img,
+.pd-photo:hover:not(.is-grabbing) .pd-video-preview {
   filter: none;
+  transform: none;
 }
 
 .pd-photo-nav:hover,

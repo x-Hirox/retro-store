@@ -33,6 +33,8 @@ export const PLATFORM_SEED: PlatformSeed[] = [
   { brand: "xbox", name: "Original Xbox", slug: "xbox", imageUrl: "/xbox.svg", year: "2001", order: 0 },
   { brand: "xbox", name: "Xbox 360", slug: "xbox360", imageUrl: "/xbox360.svg", year: "2005", order: 1 },
   { brand: "xbox", name: "Xbox One", slug: "xboxone", imageUrl: "/xboxone.svg", year: "2013", order: 2 },
+  { brand: "xbox", name: "Xbox Series S", slug: "xbox-series-s", imageUrl: "/xbox.svg", year: "2020", order: 3 },
+  { brand: "xbox", name: "Xbox Series X", slug: "xbox-series-x", imageUrl: "/xbox.svg", year: "2020", order: 4 },
 
   { brand: "sega", name: "Master System", slug: "master-system", imageUrl: "/sega.svg", year: "1986", order: 0 },
   { brand: "sega", name: "Sega Genesis", slug: "sega-genesis", imageUrl: "/sega.svg", year: "1988", order: 1 },

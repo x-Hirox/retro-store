@@ -68,11 +68,15 @@ export default function ProductDetail() {
   const [sticky, setSticky] = useState(false);
   const [buyPinned, setBuyPinned] = useState(false);
   const [buyPinBox, setBuyPinBox] = useState({ width: 0, left: 0, height: 0 });
+  const [factsPinned, setFactsPinned] = useState(false);
+  const [factsPinBox, setFactsPinBox] = useState({ width: 0, left: 0, height: 0 });
   const [bundleOn, setBundleOn] = useState(true);
   const [tab, setTab] = useState<ShopTab>("similar");
   const ctaRef = useRef<HTMLDivElement>(null);
   const buySlotRef = useRef<HTMLDivElement>(null);
   const buyCardRef = useRef<HTMLElement>(null);
+  const factsSlotRef = useRef<HTMLDivElement>(null);
+  const factsCardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!slugId) {
@@ -160,42 +164,6 @@ export default function ProductDetail() {
     return () => io.disconnect();
   }, [product?._id, product?.stock]);
 
-  /* html/#root use overflow-x:clip, which breaks CSS position:sticky.
-     Pin the buy card with fixed geometry on desktop so it stays like Zoommer. */
-  useEffect(() => {
-    const slot = buySlotRef.current;
-    if (!slot || !product) return;
-
-    const topGap = 88;
-    const sync = () => {
-      if (window.matchMedia("(max-width: 800px)").matches) {
-        setBuyPinned(false);
-        return;
-      }
-      const rect = slot.getBoundingClientRect();
-      const cardH = buyCardRef.current?.offsetHeight || rect.height;
-      const layoutBottom =
-        slot.parentElement?.getBoundingClientRect().bottom ??
-        Number.POSITIVE_INFINITY;
-      const maxTop = layoutBottom - cardH - 12;
-      const shouldPin = rect.top < topGap && maxTop > topGap;
-      setBuyPinBox({
-        width: Math.round(rect.width),
-        left: Math.round(rect.left),
-        height: Math.round(cardH),
-      });
-      setBuyPinned(shouldPin);
-    };
-
-    sync();
-    window.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
-    return () => {
-      window.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
-    };
-  }, [product?._id, product?.stock, colorName, qty]);
-
   const copy = useMemo(
     () => splitProductCopy(product?.description || ""),
     [product?.description],
@@ -222,6 +190,72 @@ export default function ProductDetail() {
     return merged;
   }, [copy.specs, product]);
   const groups = useMemo(() => specGroups(facts), [facts]);
+
+  /* html/#root use overflow-x:clip, which breaks CSS position:sticky.
+     Pin buy + facts with fixed geometry through the PDP (Zoommer: purchase +
+     specs stay while scrolling bundle / similar), releasing before the footer. */
+  useEffect(() => {
+    const buySlot = buySlotRef.current;
+    const factsSlot = factsSlotRef.current;
+    if (!buySlot || !product) return;
+
+    const topGap = 88;
+    const pinStopBottom = () => {
+      const footer =
+        document.querySelector(".site-footer") ||
+        document.querySelector("footer");
+      if (footer) return footer.getBoundingClientRect().top;
+      const page = buySlot.closest(".pd-page");
+      return page?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY;
+    };
+
+    const syncOne = (
+      slot: HTMLElement,
+      card: HTMLElement | null,
+      setBox: (b: { width: number; left: number; height: number }) => void,
+      setPinned: (v: boolean) => void,
+      disableBelow: number,
+    ) => {
+      if (window.matchMedia(`(max-width: ${disableBelow}px)`).matches) {
+        setPinned(false);
+        return;
+      }
+      const rect = slot.getBoundingClientRect();
+      const nativeH = card?.offsetHeight || rect.height;
+      const cardH = Math.min(nativeH, window.innerHeight - topGap - 12);
+      const maxTop = pinStopBottom() - cardH - 16;
+      const shouldPin = rect.top < topGap && maxTop > topGap;
+      setBox({
+        width: Math.round(rect.width),
+        left: Math.round(rect.left),
+        height: Math.round(nativeH),
+      });
+      setPinned(shouldPin);
+    };
+
+    const sync = () => {
+      syncOne(buySlot, buyCardRef.current, setBuyPinBox, setBuyPinned, 800);
+      if (factsSlot) {
+        syncOne(
+          factsSlot,
+          factsCardRef.current,
+          setFactsPinBox,
+          setFactsPinned,
+          1100,
+        );
+      } else {
+        setFactsPinned(false);
+      }
+    };
+
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [product?._id, product?.stock, colorName, qty, facts.length, copy.intro]);
 
   if (loading) {
     return (
@@ -329,21 +363,43 @@ export default function ProductDetail() {
           onSelect={setPhoto}
         />
 
-        <div className="pd-facts">
-          {facts.length > 0 ? (
-            <dl className="pd-spec-table">
-              {facts.slice(0, 7).map((row) => (
-                <div key={row.label}>
-                  <dt>{row.label}</dt>
-                  <dd>{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          {copy.intro ? <p className="pd-desc">{copy.intro}</p> : null}
-          {!facts.length && !copy.intro ? (
-            <p className="pd-desc">{product.description}</p>
-          ) : null}
+        <div
+          className="pd-facts-slot"
+          ref={factsSlotRef}
+          style={
+            factsPinned
+              ? { minHeight: factsPinBox.height || undefined }
+              : undefined
+          }
+        >
+          <div
+            className={`pd-facts${factsPinned ? " is-pinned" : ""}`}
+            ref={factsCardRef}
+            style={
+              factsPinned
+                ? {
+                    width: factsPinBox.width,
+                    left: factsPinBox.left,
+                    top: 88,
+                  }
+                : undefined
+            }
+          >
+            {facts.length > 0 ? (
+              <dl className="pd-spec-table">
+                {facts.slice(0, 7).map((row) => (
+                  <div key={row.label}>
+                    <dt>{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {copy.intro ? <p className="pd-desc">{copy.intro}</p> : null}
+            {!facts.length && !copy.intro ? (
+              <p className="pd-desc">{product.description}</p>
+            ) : null}
+          </div>
         </div>
 
         <div
@@ -707,9 +763,14 @@ function ProductPhotos({
   const scroller = useRef<HTMLDivElement>(null);
   const drag = useRef({ x: 0, moved: false, down: false });
   const [open, setOpen] = useState(false);
+  /** Lightbox image scale only — open at 1; Ctrl+wheel clamps to 1.25. */
   const [zoom, setZoom] = useState(1);
   const [dragX, setDragX] = useState(0);
   const [grabbing, setGrabbing] = useState(false);
+  const ZOOM_MIN = 1;
+  const ZOOM_MAX = 1.25;
+  const clampZoom = (z: number) =>
+    Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(z.toFixed(2))));
 
   const slides = useMemo((): GallerySlide[] => {
     const list: GallerySlide[] = photos
@@ -771,20 +832,22 @@ function ProductPhotos({
       if (event.key === "Escape") setOpen(false);
       if (event.key === "ArrowLeft") go(-1);
       if (event.key === "ArrowRight") go(1);
+      if (!lightboxImage) return;
       if (event.key === "+" || event.key === "=") {
-        setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))));
+        setZoom((z) => clampZoom(z + 0.05));
       }
       if (event.key === "-" || event.key === "_") {
-        setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))));
+        setZoom((z) => clampZoom(z - 0.05));
       }
     };
     const onWheel = (event: WheelEvent) => {
       if (!lightboxImage) return;
+      /* Plain wheel: no image zoom (prefer page scroll / no-op under overflow:hidden). */
+      if (!(event.ctrlKey || event.metaKey)) return;
+      /* Ctrl/Cmd+wheel: zoom the lightbox image only — block browser page zoom. */
       event.preventDefault();
-      const delta = event.deltaY < 0 ? 0.2 : -0.2;
-      setZoom((z) =>
-        Math.min(3, Math.max(1, Number((z + delta).toFixed(2)))),
-      );
+      const delta = event.deltaY < 0 ? 0.05 : -0.05;
+      setZoom((z) => clampZoom(z + delta));
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("wheel", onWheel, { passive: false });
@@ -996,7 +1059,8 @@ function ProductPhotos({
                   style={{ transform: `scale(${zoom})` }}
                   onClick={(event) => {
                     event.stopPropagation();
-                    setZoom((z) => (z > 1 ? 1 : 2));
+                    /* Mild toggle only — never jump past ZOOM_MAX (Ctrl+wheel is primary). */
+                    setZoom((z) => (z > ZOOM_MIN ? ZOOM_MIN : ZOOM_MAX));
                   }}
                 />
               </div>

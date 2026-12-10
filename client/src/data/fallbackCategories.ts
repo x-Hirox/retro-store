@@ -98,7 +98,16 @@ export const FALLBACK_BRAND_NAV = [
       "PlayStation Vita",
     ],
   },
-  { name: "Xbox", sub: ["Original Xbox", "Xbox 360", "Xbox One"] },
+  {
+    name: "Xbox",
+    sub: [
+      "Original Xbox",
+      "Xbox 360",
+      "Xbox One",
+      "Xbox Series S",
+      "Xbox Series X",
+    ],
+  },
   {
     name: "Sega",
     sub: ["Master System", "Sega Genesis", "Sega Saturn", "Sega Dreamcast"],
