@@ -21,6 +21,7 @@ import {
   productSeller,
 } from "./offerCommerce";
 import { productPath } from "./productUrl";
+import { inferProductBrand } from "../utils/brandMatch";
 
 export { parseProductParam, productPath, slugifyProductTitle } from "./productUrl";
 
@@ -125,8 +126,10 @@ export function productJsonLd(product: IProduct, extraSameAs: string[] = []) {
       breadcrumbGraph([
         { name: "მთავარი", path: "/" },
         {
-          name: product.category || "კატეგორია",
-          path: `/category/${encodeURIComponent(product.category || "Nintendo")}`,
+          name: inferProductBrand(product) || product.category || "კატეგორია",
+          path: `/category/${encodeURIComponent(
+            inferProductBrand(product) || product.category || "Nintendo",
+          )}`,
         },
         { name, path },
       ]),

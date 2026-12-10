@@ -37,10 +37,12 @@ import {
   syncGiftTags,
 } from "../utils/tags";
 import {
+  findCategoryByRoute,
   inferCategoryIds,
   isGiftCategory,
   platformsRequiredForProduct,
 } from "../utils/categoryMatch";
+import { brandKey, inferProductBrand } from "../utils/brandMatch";
 import {
   CONDITION_OPTIONS,
   conditionLabel,
@@ -189,9 +191,7 @@ export default function Admin() {
     setSelectedCategoryId(id);
     const cat = catalogCategories.find((item) => String(item._id) === id);
     if (!cat) return;
-    const slug = String(cat.slug || "")
-      .trim()
-      .toLowerCase();
+    const slug = brandKey(cat.slug);
     // Gifts/tech-style picks must not keep the form default "PlayStation"
     // (that leftover brand leaked gift products onto /category/PlayStation).
     if (isGiftCategory(cat)) {
@@ -204,7 +204,13 @@ export default function Admin() {
       setKind((prev) => prev || "other");
       return;
     }
-    if (slug === "games" || slug === "accessories") return;
+    // დისკები / აქსესუარები: keep brand from platforms when known; do not leave
+    // the form default PlayStation attached to an Xbox disc.
+    if (slug === "games" || slug === "accessories") {
+      const fromPlatforms = inferProductBrand({ platforms, platform: platforms[0] });
+      if (fromPlatforms) setCategory(fromPlatforms);
+      return;
+    }
     setCategory(String(cat.nameEn || cat.slug || cat.name || "").trim() || category);
   };
 
@@ -219,6 +225,17 @@ export default function Admin() {
     if (!primary) return;
     setSelectedCategoryId(primary);
   }, [catalogCategories, editingId, products, selectedCategoryId]);
+
+  // Disc/accessory catalog pick: keep legacy brand in sync with platforms.
+  useEffect(() => {
+    const slug = brandKey(selectedCatalogCategory?.slug);
+    if (slug !== "games" && slug !== "accessories") return;
+    const fromPlatforms = inferProductBrand({
+      platforms,
+      platform: platforms[0],
+    });
+    if (fromPlatforms) setCategory(fromPlatforms);
+  }, [platforms, selectedCatalogCategory]);
 
   const platformGroups = useMemo(() => {
     const byBrand = new Map<string, string[]>();
@@ -307,6 +324,12 @@ export default function Admin() {
         : "banner-hero";
       // Never persist a console brand on gift-only products (admin default is PlayStation).
       // Mongoose requires non-empty `category` — use Gifts label, not "".
+      const selectedSlug = brandKey(selectedCatalogCategory?.slug);
+      const brandFromPlatforms = inferProductBrand({
+        platforms,
+        platform: platforms[0],
+        category,
+      });
       const legacyCategory = isBannerEditor
         ? bannerCategory
         : giftsCategorySelected
@@ -316,7 +339,34 @@ export default function Admin() {
                 selectedCatalogCategory?.name ||
                 "Gifts",
             ).trim() || "Gifts"
-          : category;
+          : selectedSlug === "games" || selectedSlug === "accessories"
+            ? brandFromPlatforms || category
+            : category;
+      // Kind routes + brand: discs need both games and Xbox (etc.), like accessories.
+      const nextCategoryIds = (() => {
+        if (isBannerEditor) return [] as string[];
+        const ids = new Set<string>();
+        if (selectedCategoryId) ids.add(selectedCategoryId);
+        if (resolvedKind === "game") {
+          const games = findCategoryByRoute(catalogCategories, "games");
+          if (games) ids.add(String(games._id));
+        }
+        if (resolvedKind === "accessory") {
+          const accessories = findCategoryByRoute(
+            catalogCategories,
+            "accessories",
+          );
+          if (accessories) ids.add(String(accessories._id));
+        }
+        if (!giftsCategorySelected && brandFromPlatforms) {
+          const brandCat = findCategoryByRoute(
+            catalogCategories,
+            brandFromPlatforms,
+          );
+          if (brandCat) ids.add(String(brandCat._id));
+        }
+        return [...ids];
+      })();
       const productData = {
         title,
         description: isBannerEditor ? description.trim() || title : description,
@@ -332,11 +382,7 @@ export default function Admin() {
         colorName: isBannerEditor ? "" : colorPayload.colorName,
         colorHex: isBannerEditor ? "" : colorPayload.colorHex,
         category: legacyCategory,
-        categoryIds: isBannerEditor
-          ? []
-          : selectedCategoryId
-            ? [selectedCategoryId]
-            : [],
+        categoryIds: nextCategoryIds,
         isHeroBanner: isBannerEditor
           ? bannerCategory !== "banner-middle" &&
             bannerCategory !== "banner-bottom"

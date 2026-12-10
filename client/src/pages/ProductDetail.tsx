@@ -45,6 +45,7 @@ import {
   youtubeThumbUrl,
 } from "../utils/youtube";
 import FavoriteHeart from "../components/FavoriteHeart";
+import { inferProductBrand } from "../utils/brandMatch";
 
 type ShopTab = "accessories" | "similar" | "specs";
 
@@ -257,7 +258,9 @@ export default function ProductDetail() {
     cart.find((item) => cartLineKey(item) === cartLineKey(line))?.quantity ?? 0;
   const maxQty = Math.max(1, stock);
   const photos = productPhotos(product, colorPicked ? colorName : undefined);
-  const categoryPath = `/category/${encodeURIComponent(product.category || "Nintendo")}`;
+  const brandCrumb =
+    inferProductBrand(product) || product.category || "კატეგორია";
+  const categoryPath = `/category/${encodeURIComponent(brandCrumb)}`;
   const bundleMate =
     similar.find((item) => totalStock(item) > 0) || addons[0] || null;
   const bundleSale = bundleMate ? getSalePrice(bundleMate) : null;
@@ -305,7 +308,7 @@ export default function ProductDetail() {
       <nav className="pd-crumbs" aria-label="გზა">
         <Link to="/">მთავარი</Link>
         <span>/</span>
-        <Link to={categoryPath}>{product.category || "კატეგორია"}</Link>
+        <Link to={categoryPath}>{brandCrumb}</Link>
       </nav>
 
       <div className="pd-heading">
@@ -704,6 +707,7 @@ function ProductPhotos({
   const scroller = useRef<HTMLDivElement>(null);
   const drag = useRef({ x: 0, moved: false, down: false });
   const [open, setOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const [dragX, setDragX] = useState(0);
   const [grabbing, setGrabbing] = useState(false);
 
@@ -733,6 +737,7 @@ function ProductPhotos({
 
   const go = (dir: number) => {
     if (count < 2) return;
+    setZoom(1);
     onSelect((index + dir + count) % count);
   };
 
@@ -756,20 +761,39 @@ function ProductPhotos({
   };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setZoom(1);
+      return;
+    }
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
       if (event.key === "ArrowLeft") go(-1);
       if (event.key === "ArrowRight") go(1);
+      if (event.key === "+" || event.key === "=") {
+        setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))));
+      }
+      if (event.key === "-" || event.key === "_") {
+        setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))));
+      }
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (!lightboxImage) return;
+      event.preventDefault();
+      const delta = event.deltaY < 0 ? 0.2 : -0.2;
+      setZoom((z) =>
+        Math.min(3, Math.max(1, Number((z + delta).toFixed(2)))),
+      );
     };
     window.addEventListener("keydown", onKey);
+    window.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("wheel", onWheel);
     };
-  }, [open, index, count]);
+  }, [open, index, count, lightboxImage]);
 
   return (
     <div className="pd-gallery">
@@ -964,7 +988,18 @@ function ProductPhotos({
                 />
               </div>
             ) : lightboxImage ? (
-              <img src={lightboxImage} alt={productImageAlt({ title })} />
+              <div className="pd-lightbox-stage">
+                <img
+                  src={lightboxImage}
+                  alt={productImageAlt({ title })}
+                  className={zoom > 1 ? "is-zoomed" : ""}
+                  style={{ transform: `scale(${zoom})` }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setZoom((z) => (z > 1 ? 1 : 2));
+                  }}
+                />
+              </div>
             ) : null}
             {multi && (
               <button

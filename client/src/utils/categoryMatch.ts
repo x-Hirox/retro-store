@@ -154,8 +154,25 @@ export function productMatchesCategory(
 
   if (cat && ids.has(String(cat._id))) return true;
 
-  // Explicit categoryIds that omit this route → no kind / brand fallback.
-  if (ids.size > 0) return false;
+  // Explicit categoryIds that omit this route → no kind / brand fallback,
+  // except games/accessories-only membership: still allow brand pages via platforms
+  // (admin often picks დისკები alone and leaves a stale legacy brand category).
+  if (ids.size > 0) {
+    const onlyKindRoutes = [...ids].every((id) => {
+      const hit = categories.find((item) => String(item._id) === id);
+      const slug = brandKey(hit?.slug);
+      return (
+        slug === "games" ||
+        slug === "დისკები" ||
+        slug === "accessories" ||
+        slug === "აქსესუარები"
+      );
+    });
+    if (onlyKindRoutes && isConsoleBrandCategory(cat)) {
+      return productPlatformsMatchBrand(product, route);
+    }
+    return false;
+  }
 
   if (route === "games" || route === "დისკები") {
     return productKind(product) === "game";
@@ -165,6 +182,23 @@ export function productMatchesCategory(
   }
 
   return matchesBrand(product, platform);
+}
+
+/** Brand match using platforms only (ignores a stale legacy product.category). */
+function productPlatformsMatchBrand(
+  product: IProduct,
+  route: string,
+): boolean {
+  return matchesBrand(
+    {
+      platforms: product.platforms,
+      platform: product.platform,
+      title: product.title,
+      // Empty category so a leftover PlayStation label cannot override Xbox 360.
+      category: "",
+    },
+    route,
+  );
 }
 
 /** Infer checkbox ids for older products that only have category/kind/tags. */

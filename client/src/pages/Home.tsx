@@ -212,7 +212,8 @@ export default function Home() {
             mode="products"
             title={t("catGames")}
             seeAllTo="/category/games"
-            minItems={HOME_ROW_MIN}
+            /* First disc should still appear — do not wait for HOME_ROW_MIN. */
+            minItems={1}
           />
           <BestSellersSlider
             products={thematic.accessories}

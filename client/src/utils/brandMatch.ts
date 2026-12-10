@@ -81,7 +81,7 @@ function aliasHits(haystack: string, alias: string) {
   );
 }
 
-function brandFromPlatformName(name: string) {
+export function brandFromPlatformName(name: string) {
   const n = name.toLowerCase().trim();
   if (!n) return "";
   // Prefer the longest matching alias so short keys like "nes" do not steal
@@ -98,6 +98,46 @@ function brandFromPlatformName(name: string) {
     }
   }
   return bestBrand;
+}
+
+const PLATFORM_BRAND_LABELS: Record<string, string> = {
+  playstation: "PlayStation",
+  nintendo: "Nintendo",
+  xbox: "Xbox",
+  sega: "Sega",
+  "chinese consoles": "Chinese Consoles",
+};
+
+/** Canonical brand label (Xbox / PlayStation / …) from platforms, else legacy category. */
+export function inferProductBrand(product: {
+  title?: string;
+  category?: string;
+  platform?: string;
+  platforms?: string[];
+}): string {
+  for (const name of productPlatforms(product)) {
+    const key = brandFromPlatformName(name);
+    if (!key || key === "accessories" || key === "bundles") continue;
+    const hit = PLATFORM_BRAND_LABELS[key];
+    if (hit) return hit;
+  }
+  const cat = String(product.category || "").trim();
+  const catKey = brandFromPlatformName(cat) || brandKey(cat);
+  if (catKey && PLATFORM_BRAND_LABELS[catKey]) {
+    return PLATFORM_BRAND_LABELS[catKey];
+  }
+  if (
+    cat &&
+    catKey !== "games" &&
+    catKey !== "დისკები" &&
+    catKey !== "accessories" &&
+    catKey !== "აქსესუარები" &&
+    catKey !== "gifts" &&
+    catKey !== "საჩუქრები"
+  ) {
+    return cat;
+  }
+  return "";
 }
 
 export function matchesBrand(
