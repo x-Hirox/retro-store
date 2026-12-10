@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import ProductDetail from "./pages/ProductDetail";
 import Cart from "./pages/Cart";
+import Favorites from "./pages/Favorites";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import { useCart } from "./context/CartContext";
@@ -30,6 +31,7 @@ import AnalyticsRouteTracker from "./components/AnalyticsRouteTracker";
 import ScrollToTop from "./components/ScrollToTop";
 import InstallPrompt from "./pwa/InstallPrompt";
 import { FALLBACK_BRAND_NAV } from "./data/fallbackCategories";
+import { notifyAuthChanged } from "./lib/authSession";
 
 export default function App() {
   const { cart } = useCart();
@@ -48,6 +50,7 @@ export default function App() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     setToken(null);
+    notifyAuthChanged();
     alert("თქვენ წარმატებით გამოხვედით სისტემიდან.");
     window.location.href = "/";
   };
@@ -107,6 +110,7 @@ export default function App() {
             <Route path="/catalog/:kind" element={<CatalogList />} />
             <Route path="/product/:slugId" element={<ProductDetail />} />
             <Route path="/cart" element={<Cart />} />
+            <Route path="/favorites" element={<Favorites />} />
             <Route
               path="/profile"
               element={

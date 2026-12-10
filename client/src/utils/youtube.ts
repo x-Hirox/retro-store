@@ -64,6 +64,21 @@ export function toYoutubeEmbedUrl(input: string): string | null {
   return id ? `https://www.youtube.com/embed/${id}?rel=0` : null;
 }
 
+/**
+ * Lightbox / modal embed: real youtube.com player with JS API + autoplay on open
+ * so a view can register when the shopper plays.
+ */
+export function toYoutubeLightboxEmbedUrl(input: string): string | null {
+  const id = extractYoutubeId(input);
+  if (!id) return null;
+  const q = new URLSearchParams({
+    rel: "0",
+    enablejsapi: "1",
+    autoplay: "1",
+  });
+  return `https://www.youtube.com/embed/${id}?${q.toString()}`;
+}
+
 export function youtubeThumbUrl(idOrUrl: string): string | null {
   const id = extractYoutubeId(idOrUrl);
   return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;

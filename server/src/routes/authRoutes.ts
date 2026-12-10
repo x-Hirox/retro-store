@@ -13,6 +13,11 @@ import {
   testMail,
 } from "../controllers/authController.js";
 import {
+  getFavorites,
+  putFavorites,
+  toggleFavorite,
+} from "../controllers/favoritesController.js";
+import {
   authRateLimit,
   requireAdmin,
   requireAuth,
@@ -33,6 +38,9 @@ router.post("/forgot-password", authRateLimit, forgotPassword);
 router.post("/reset-password", authRateLimit, resetPassword);
 router.get("/me", requireAuth, getMe);
 router.put("/me", requireAuth, updateProfile);
+router.get("/favorites", requireAuth, getFavorites);
+router.put("/favorites", requireAuth, putFavorites);
+router.post("/favorites/toggle", requireAuth, toggleFavorite);
 router.get("/users", requireAuth, requireAdmin, listUsers);
 router.post("/test-mail", requireAuth, requireAdmin, testMail);
 

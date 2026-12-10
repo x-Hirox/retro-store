@@ -14,6 +14,8 @@ export interface IUser extends Document {
   role: "customer" | "admin";
   authProvider: AuthProvider;
   isVerified: boolean;
+  /** Product ObjectIds the shopper favorited (wishlist). */
+  favorites: mongoose.Types.ObjectId[];
   verificationToken?: string | null;
   verificationCode?: string | null;
   verificationExpires?: Date | null;
@@ -60,6 +62,12 @@ const userSchema = new Schema<IUser>(
       type: Boolean,
       default: false,
     },
+    favorites: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Product",
+      },
+    ],
     verificationToken: { type: String, default: null },
     verificationCode: { type: String, default: null },
     verificationExpires: { type: Date, default: null },

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { useFavorites } from "../context/FavoritesContext";
 import { useLang } from "../i18n/LanguageContext";
 import { useAuthModal } from "../context/AuthModalContext";
 import { getPlatformCards } from "../services/contentService";
@@ -23,6 +24,7 @@ import {
 import { FALLBACK_NAV_ITEMS } from "../data/fallbackNavItems";
 import type { ICategory, IHeaderNavItem, IPlatformCard } from "../types";
 import CartPopover from "./CartPopover";
+import FavoriteHeart from "./FavoriteHeart";
 
 interface HeaderProps {
   /** @deprecated Prefer API categories; kept as flyout brand fallback seed. */
@@ -227,6 +229,7 @@ export default function Header({
 }: HeaderProps) {
   const { t, lang, setLang } = useLang();
   const { openCartDrawer, popoverPulse } = useCart();
+  const { count: favoriteCount } = useFavorites();
   const authModal = useAuthModal();
   const location = useLocation();
   const navigate = useNavigate();
@@ -599,6 +602,15 @@ export default function Header({
               >
                 {isDark ? "☀️" : "🌙"}
               </button>
+
+              <Link
+                to="/favorites"
+                className="neon-btn icon-btn fav-header-link"
+                title={t("favorites")}
+                aria-label={t("favorites")}
+              >
+                <FavoriteHeart variant="header" count={favoriteCount} />
+              </Link>
 
               <div
                 className={`cart-control${cartPopoverOpen ? " is-open" : ""}`}

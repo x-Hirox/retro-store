@@ -6,6 +6,14 @@ export function getGoogleClientId(): string {
   return GOOGLE_CLIENT_ID;
 }
 
+export function notifyAuthChanged() {
+  try {
+    window.dispatchEvent(new Event("rb-auth"));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function saveAuthSession(data: {
   token: string;
   user?: {
@@ -25,6 +33,7 @@ export function saveAuthSession(data: {
   if (data.user) {
     localStorage.setItem("user", JSON.stringify(data.user));
   }
+  notifyAuthChanged();
 }
 
 /** Matches setup banner / after-login redirect: first + last + phone. */

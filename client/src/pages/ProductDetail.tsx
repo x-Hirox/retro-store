@@ -41,8 +41,10 @@ import { trackViewContent } from "../lib/analytics";
 import {
   extractYoutubeId,
   toYoutubeEmbedUrl,
+  toYoutubeLightboxEmbedUrl,
   youtubeThumbUrl,
 } from "../utils/youtube";
+import FavoriteHeart from "../components/FavoriteHeart";
 
 type ShopTab = "accessories" | "similar" | "specs";
 
@@ -316,6 +318,7 @@ export default function ProductDetail() {
 
       <div className="pd-layout">
         <ProductPhotos
+          productId={String(product._id)}
           title={product.title}
           photos={photos}
           youtubeUrl={product.youtubeUrl}
@@ -681,15 +684,17 @@ export default function ProductDetail() {
 
 type GallerySlide =
   | { kind: "image"; url: string }
-  | { kind: "video"; id: string; embed: string; thumb: string };
+  | { kind: "video"; id: string; embed: string; playEmbed: string; thumb: string };
 
 function ProductPhotos({
+  productId,
   title,
   photos,
   youtubeUrl,
   active,
   onSelect,
 }: {
+  productId: string;
   title: string;
   photos: string[];
   youtubeUrl?: string;
@@ -709,9 +714,10 @@ function ProductPhotos({
       .map((url) => ({ kind: "image" as const, url }));
     const id = extractYoutubeId(youtubeUrl || "");
     const embed = id ? toYoutubeEmbedUrl(id) : null;
+    const playEmbed = id ? toYoutubeLightboxEmbedUrl(id) : null;
     const thumb = id ? youtubeThumbUrl(id) : null;
-    if (id && embed && thumb) {
-      list.push({ kind: "video", id, embed, thumb });
+    if (id && embed && playEmbed && thumb) {
+      list.push({ kind: "video", id, embed, playEmbed, thumb });
     }
     return list;
   }, [photos, youtubeUrl]);
@@ -722,6 +728,8 @@ function ProductPhotos({
   const isVideo = current?.kind === "video";
   const currentImage = current?.kind === "image" ? current.url : null;
   const multi = count > 1;
+  const lightboxVideo = open && current?.kind === "video" ? current : null;
+  const lightboxImage = open && current?.kind === "image" ? current.url : null;
 
   const go = (dir: number) => {
     if (count < 2) return;
@@ -744,16 +752,11 @@ function ProductPhotos({
       go(dx < 0 ? 1 : -1);
       return;
     }
-    // No lightbox for video slides.
-    if (!moved && currentImage) setOpen(true);
+    if (!moved && current) setOpen(true);
   };
 
   useEffect(() => {
-    if (isVideo && open) setOpen(false);
-  }, [isVideo, open]);
-
-  useEffect(() => {
-    if (!open || isVideo) return;
+    if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
@@ -766,36 +769,37 @@ function ProductPhotos({
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, index, count, isVideo]);
+  }, [open, index, count]);
 
   return (
     <div className="pd-gallery">
       <div
         className={`pd-photo${isVideo ? " is-video" : ""}${grabbing ? " is-grabbing" : ""}`}
-        role={isVideo ? "group" : "button"}
-        tabIndex={isVideo ? undefined : 0}
+        role="button"
+        tabIndex={0}
         aria-label={
           isVideo
-            ? "პროდუქტის ვიდეო"
+            ? "ვიდეოს გადიდება და დაკვრა. გადაადგილე ან გაიყვანე სხვა სლაიდზე."
             : "სურათის გადიდება. გადაადგილე ან გაიყვანე სხვა ფოტოზე."
         }
         onKeyDown={(event) => {
-          if (isVideo) return;
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            if (currentImage) setOpen(true);
+            if (current) setOpen(true);
           }
         }}
         onPointerDown={(event) => {
-          if (isVideo) return;
-          if (event.button !== 0 || (event.target as HTMLElement).closest(".pd-photo-nav")) {
+          if (
+            event.button !== 0 ||
+            (event.target as HTMLElement).closest(".pd-photo-nav, .fav-heart")
+          ) {
             return;
           }
           drag.current = { x: event.clientX, moved: false, down: true };
           setGrabbing(true);
         }}
         onPointerMove={(event) => {
-          if (isVideo || !drag.current.down) return;
+          if (!drag.current.down) return;
           const dx = event.clientX - drag.current.x;
           if (!drag.current.moved && Math.abs(dx) > 8) {
             drag.current.moved = true;
@@ -804,14 +808,13 @@ function ProductPhotos({
           if (drag.current.moved) setDragX(dx);
         }}
         onPointerUp={(event) => {
-          if (isVideo) return;
           endDrag(event.clientX);
         }}
         onPointerCancel={(event) => {
-          if (isVideo) return;
           endDrag(event.clientX);
         }}
       >
+        <FavoriteHeart variant="pdp" productId={productId} />
         {multi && (
           <button
             type="button"
@@ -823,15 +826,23 @@ function ProductPhotos({
           </button>
         )}
         {isVideo && current?.kind === "video" ? (
-          <div className="pd-video">
-            {/* Mount iframe only while this slide is active — leaving tears it down (stops audio). */}
-            <iframe
-              key={current.embed}
-              title={`${title} — YouTube`}
-              src={current.embed}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
+          <div
+            className="pd-video-preview"
+            style={{
+              transform: dragX
+                ? `translateX(${Math.round(dragX * 0.35)}px)`
+                : undefined,
+            }}
+          >
+            {/* Stage stays preview-only; real YouTube iframe mounts in the lightbox. */}
+            <img
+              src={current.thumb}
+              alt={`${title} — ვიდეო`}
+              draggable={false}
             />
+            <span className="pd-video-play" aria-hidden="true">
+              <span className="pd-video-play-tri" />
+            </span>
           </div>
         ) : currentImage ? (
           <img
@@ -911,10 +922,14 @@ function ProductPhotos({
       )}
 
       {open &&
-        currentImage &&
-        !isVideo &&
+        (lightboxImage || lightboxVideo) &&
         createPortal(
-          <div className="pd-lightbox" role="dialog" aria-modal="true" aria-label="გადიდებული სურათი">
+          <div
+            className={`pd-lightbox${lightboxVideo ? " is-video" : ""}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightboxVideo ? "გადიდებული ვიდეო" : "გადიდებული სურათი"}
+          >
             <button
               type="button"
               className="pd-lightbox-dim"
@@ -929,46 +944,65 @@ function ProductPhotos({
             >
               ×
             </button>
-            {photos.length > 1 && (
+            {multi && (
               <button
                 type="button"
                 className="pd-lightbox-nav prev"
-                onClick={() => {
-                  const prev = (index - 1 + photos.length) % photos.length;
-                  onSelect(prev);
-                }}
+                onClick={() => go(-1)}
                 aria-label="წინა სურათი"
               >
                 ‹
               </button>
             )}
-            <img src={currentImage} alt={productImageAlt({ title })} />
-            {photos.length > 1 && (
+            {lightboxVideo ? (
+              <div className="pd-lightbox-video" key={lightboxVideo.playEmbed}>
+                <iframe
+                  title={`${title} — YouTube`}
+                  src={lightboxVideo.playEmbed}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              </div>
+            ) : lightboxImage ? (
+              <img src={lightboxImage} alt={productImageAlt({ title })} />
+            ) : null}
+            {multi && (
               <button
                 type="button"
                 className="pd-lightbox-nav next"
-                onClick={() => {
-                  const next = (index + 1) % photos.length;
-                  onSelect(next);
-                }}
+                onClick={() => go(1)}
                 aria-label="შემდეგი სურათი"
               >
                 ›
               </button>
             )}
-            {photos.length > 1 && (
+            {multi && (
               <div className="pd-lightbox-thumbs">
-                {photos.map((url, item) => (
-                  <button
-                    key={url}
-                    type="button"
-                    className={item === index ? "is-on" : ""}
-                    onMouseEnter={() => onSelect(item)}
-                    onClick={() => onSelect(item)}
-                  >
-                    <img src={url} alt="" />
-                  </button>
-                ))}
+                {slides.map((slide, item) =>
+                  slide.kind === "video" ? (
+                    <button
+                      key={`yt-${slide.id}`}
+                      type="button"
+                      className={`pd-thumb-video${item === index ? " is-on" : ""}`}
+                      onMouseEnter={() => onSelect(item)}
+                      onClick={() => onSelect(item)}
+                      aria-label={`${title} — ვიდეო`}
+                    >
+                      <img src={slide.thumb} alt="" />
+                      <span className="pd-thumb-play" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <button
+                      key={slide.url}
+                      type="button"
+                      className={item === index ? "is-on" : ""}
+                      onMouseEnter={() => onSelect(item)}
+                      onClick={() => onSelect(item)}
+                    >
+                      <img src={slide.url} alt="" />
+                    </button>
+                  ),
+                )}
               </div>
             )}
           </div>,

@@ -2,6 +2,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { CartProvider } from "./context/CartContext";
+import { FavoritesProvider } from "./context/FavoritesContext";
 import { LanguageProvider } from "./i18n/LanguageContext";
 import { registerServiceWorker } from "./pwa/registerSW";
 
@@ -21,7 +22,9 @@ document.body.classList.toggle("dark", bootTheme === "dark");
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <LanguageProvider>
     <CartProvider>
-      <App />
+      <FavoritesProvider>
+        <App />
+      </FavoritesProvider>
     </CartProvider>
   </LanguageProvider>,
 );

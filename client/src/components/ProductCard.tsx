@@ -14,6 +14,7 @@ import {
 import { useCart } from "../context/CartContext";
 import { optimizedImage } from "../utils/optimizedImage";
 import { useLang } from "../i18n/LanguageContext";
+import FavoriteHeart from "./FavoriteHeart";
 
 function CartIcon() {
   return (
@@ -135,6 +136,7 @@ function ProductCard({ product }: { product: IProduct }) {
 
   return (
     <HoloCard className={`product-card glass-card${sold ? " is-sold" : ""}`}>
+      <FavoriteHeart variant="card" productId={String(product._id)} />
       <Link to={productPath(product)} className="card-main" draggable={false}>
         {body}
       </Link>
