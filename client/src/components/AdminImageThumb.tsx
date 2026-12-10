@@ -1,8 +1,9 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   PLATFORM_PLACEHOLDER,
   setPlatformImageFallback,
 } from "../utils/platformPlaceholder";
+import AdminImagePreview from "./AdminImagePreview";
 
 const thumbStyle: CSSProperties = {
   width: 44,
@@ -17,14 +18,41 @@ const thumbStyle: CSSProperties = {
 
 export default function AdminImageThumb({ src }: { src?: string | null }) {
   const url = src?.trim();
+  const [open, setOpen] = useState(false);
+  const canPreview = Boolean(url);
+
   return (
-    <img
-      src={url || PLATFORM_PLACEHOLDER}
-      alt=""
-      width={44}
-      height={44}
-      style={thumbStyle}
-      onError={(event) => setPlatformImageFallback(event.currentTarget)}
-    />
+    <>
+      {canPreview ? (
+        <button
+          type="button"
+          className="admin-image-thumb-btn"
+          onClick={() => setOpen(true)}
+          aria-label="სურათის გადიდება"
+          title="გადიდება"
+        >
+          <img
+            src={url}
+            alt=""
+            width={44}
+            height={44}
+            style={thumbStyle}
+            onError={(event) => setPlatformImageFallback(event.currentTarget)}
+          />
+        </button>
+      ) : (
+        <img
+          src={PLATFORM_PLACEHOLDER}
+          alt=""
+          width={44}
+          height={44}
+          style={thumbStyle}
+          onError={(event) => setPlatformImageFallback(event.currentTarget)}
+        />
+      )}
+      {open && url && (
+        <AdminImagePreview src={url} onClose={() => setOpen(false)} />
+      )}
+    </>
   );
 }

@@ -3493,6 +3493,19 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   border-radius: 50%;
   border: 1px solid rgba(17, 24, 39, 0.2);
 }
+.color-admin-preset.is-on {
+  border-color: #111827;
+  background: #eef2ff;
+  font-weight: 700;
+}
+.color-admin-preset:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.color-admin-primary {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
 
 .color-admin-row {
   display: grid;
@@ -3577,21 +3590,98 @@ body:not(.dark) .profile-nav-link.is-active .profile-nav-count {
   outline-offset: 1px;
 }
 
-.gallery-admin-item img {
+.gallery-admin-thumb {
+  display: block;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.gallery-admin-thumb img {
   width: 72px;
   height: 72px;
   object-fit: cover;
   border-radius: 8px;
+  display: block;
   pointer-events: none;
 }
 
-.gallery-admin-item button {
+.gallery-admin-item > button:not(.gallery-admin-thumb) {
   border: 0;
   background: transparent;
   color: #f87171;
   cursor: pointer;
   font-size: 0.75rem;
   padding: 0;
+}
+
+.admin-image-thumb-btn {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  border-radius: 6px;
+  line-height: 0;
+}
+
+.admin-image-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 5600;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: transparent;
+}
+
+.admin-image-preview-dim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: color-mix(in srgb, #111827 52%, transparent);
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
+  cursor: zoom-out;
+}
+
+.admin-image-preview-img {
+  position: relative;
+  z-index: 1;
+  max-width: min(920px, 92vw);
+  max-height: 82vh;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid var(--admin-border, #e5e7eb);
+  box-shadow: 0 24px 60px rgba(17, 24, 39, 0.28);
+}
+
+.admin-image-preview-close {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #ffffff;
+  background: #1f2937;
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.25);
+}
+
+.admin-shell .admin-image-preview-close:hover,
+.admin-shell .admin-image-preview-close:focus-visible {
+  background: #111827;
 }
 
 .pd-gallery {

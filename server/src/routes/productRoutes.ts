@@ -225,6 +225,8 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       tags,
       isBestSeller,
       colors,
+      colorName,
+      colorHex,
       condition,
       kind,
     } = req.body;
@@ -233,6 +235,16 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
     const nextStock = nextColors.length
       ? nextColors.reduce((sum, item) => sum + item.stock, 0)
       : Math.max(0, Math.floor(Number(stock) || 0));
+    const nextColorName =
+      nextColors.length > 0
+        ? nextColors[0].name
+        : String(colorName || "").trim().slice(0, 40);
+    const nextColorHex =
+      nextColors.length > 0
+        ? nextColors[0].hex
+        : nextColorName
+          ? cleanHex(colorHex)
+          : "";
     // Empty platforms allowed for gifts / accessories / general categories.
     const nextPlatforms = isHeroBanner
       ? []
@@ -264,6 +276,8 @@ router.post("/", protect, adminOnly, async (req: Request, res: Response) => {
       images: cleanImages(images),
       youtubeUrl: nextYoutubeUrl,
       colors: nextColors,
+      colorName: nextColorName,
+      colorHex: nextColorHex,
       stock: nextStock,
       discount: discount || 0,
       isHeroBanner: !!isHeroBanner,
@@ -314,6 +328,8 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
       tags,
       isBestSeller,
       colors,
+      colorName,
+      colorHex,
       condition,
       kind,
     } = req.body;
@@ -321,6 +337,16 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
     const nextStock = nextColors.length
       ? nextColors.reduce((sum, item) => sum + item.stock, 0)
       : Math.max(0, Math.floor(Number(stock) || 0));
+    const nextColorName =
+      nextColors.length > 0
+        ? nextColors[0].name
+        : String(colorName || "").trim().slice(0, 40);
+    const nextColorHex =
+      nextColors.length > 0
+        ? nextColors[0].hex
+        : nextColorName
+          ? cleanHex(colorHex)
+          : "";
     // Empty platforms OK for gifts / accessories / general categories.
     const nextPlatforms = isHeroBanner
       ? []
@@ -361,6 +387,8 @@ router.put("/:id", protect, adminOnly, async (req: Request, res: Response) => {
       images: cleanImages(images),
       youtubeUrl: nextYoutubeUrl,
       colors: nextColors,
+      colorName: nextColorName,
+      colorHex: nextColorHex,
       stock: nextStock,
       discount: discount || 0,
       isHeroBanner: !!isHeroBanner,

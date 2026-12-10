@@ -18,6 +18,9 @@ export interface IProduct {
   /** Canonical https://www.youtube.com/watch?v={ID}; empty when unset. */
   youtubeUrl?: string;
   colors?: IProductColor[];
+  /** Optional label for this listing’s own color when `colors` is empty. */
+  colorName?: string;
+  colorHex?: string;
   category: string;
   /** Dynamic categories (multi). Legacy category / kind / tags still filter. */
   categoryIds?: string[];

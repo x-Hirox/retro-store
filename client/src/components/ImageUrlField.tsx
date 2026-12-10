@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import API from "../services/api";
 import type { IProductColor } from "../types";
+import type { PrimaryColor } from "../utils/productColors";
+import AdminImagePreview from "./AdminImagePreview";
 import AdminImageThumb from "./AdminImageThumb";
 
 export default function ImageUrlField({
@@ -112,6 +114,8 @@ export function GalleryImagesField({
   const [hint, setHint] = useState("");
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const suppressClick = useRef(false);
 
   const moveImage = (from: number, to: number) => {
     if (
@@ -207,6 +211,7 @@ export function GalleryImagesField({
               }${dragOver === index ? " is-drag-over" : ""}`}
               draggable={!busy}
               onDragStart={(e) => {
+                suppressClick.current = true;
                 setDragFrom(index);
                 e.dataTransfer.effectAllowed = "move";
                 e.dataTransfer.setData("text/plain", String(index));
@@ -214,6 +219,9 @@ export function GalleryImagesField({
               onDragEnd={() => {
                 setDragFrom(null);
                 setDragOver(null);
+                window.setTimeout(() => {
+                  suppressClick.current = false;
+                }, 0);
               }}
               onDragOver={(e) => {
                 e.preventDefault();
@@ -232,7 +240,18 @@ export function GalleryImagesField({
                 setDragOver(null);
               }}
             >
-              <img src={url} alt="" draggable={false} />
+              <button
+                type="button"
+                className="gallery-admin-thumb"
+                title="გადიდება"
+                aria-label={`სურათის გადიდება ${index + 1}`}
+                onClick={() => {
+                  if (suppressClick.current) return;
+                  setPreviewUrl(url);
+                }}
+              >
+                <img src={url} alt="" draggable={false} />
+              </button>
               <button
                 type="button"
                 onClick={() =>
@@ -266,11 +285,17 @@ export function GalleryImagesField({
           {hint}
         </p>
       )}
+      {previewUrl && (
+        <AdminImagePreview
+          src={previewUrl}
+          onClose={() => setPreviewUrl(null)}
+        />
+      )}
     </div>
   );
 }
 
-const COLOR_PRESETS: IProductColor[] = [
+const COLOR_PRESETS: PrimaryColor[] = [
   { name: "შავი", hex: "#111111" },
   { name: "ლურჯი", hex: "#2563eb" },
   { name: "მწვანე", hex: "#16a34a" },
@@ -280,16 +305,81 @@ const COLOR_PRESETS: IProductColor[] = [
   { name: "თეთრი", hex: "#f4f4f5" },
 ];
 
+/** Top-of-form: color of *this* listing (optional label when no extras). */
+export function ProductPrimaryColorField({
+  value,
+  onChange,
+}: {
+  value: PrimaryColor | null;
+  onChange: (next: PrimaryColor | null) => void;
+}) {
+  const selected = String(value?.name || "").trim();
+  return (
+    <div className="color-admin color-admin-primary">
+      <h4 className="color-admin-title">პროდუქტის ფერი</h4>
+      <p className="image-url-hint">
+        ამ ლისტინგის საკუთარი ფერი (მაგ. თეთრი PSP 3000). ერთფერიან პროდუქტზე
+        მარაგი ზემოთ რჩება — აქ მხოლოდ სახელი/ეტიკეტია, არა ცალკე ვარიანტი.
+      </p>
+      <div className="color-admin-presets">
+        {COLOR_PRESETS.map((preset) => {
+          const on = selected === preset.name;
+          return (
+            <button
+              key={preset.name}
+              type="button"
+              className={`color-admin-preset${on ? " is-on" : ""}`}
+              aria-pressed={on}
+              onClick={() => onChange(on ? null : { ...preset })}
+            >
+              <i style={{ background: preset.hex }} />
+              {preset.name}
+            </button>
+          );
+        })}
+        {selected && !COLOR_PRESETS.some((p) => p.name === selected) ? (
+          <button
+            type="button"
+            className="color-admin-preset is-on"
+            aria-pressed
+            onClick={() => onChange(null)}
+          >
+            <i style={{ background: value?.hex || "#111111" }} />
+            {selected}
+          </button>
+        ) : null}
+        {selected ? (
+          <button
+            type="button"
+            className="color-admin-preset"
+            onClick={() => onChange(null)}
+          >
+            გასუფთავება
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Bottom: extra color variants the buyer picks (colors[1+]). */
 export function ProductColorsField({
   colors,
   onChange,
+  reservedName,
+  primaryStock = 0,
 }: {
   colors: IProductColor[];
   onChange: (colors: IProductColor[]) => void;
+  /** Primary listing color — cannot be added again as an extra. */
+  reservedName?: string;
+  primaryStock?: number;
 }) {
-  const add = (preset?: IProductColor) => {
-    if (colors.length >= 8) return;
+  const reserved = String(reservedName || "").trim().toLowerCase();
+  const add = (preset?: PrimaryColor) => {
+    if (colors.length >= 7) return;
     const name = preset?.name || "";
+    if (name && reserved && name.toLowerCase() === reserved) return;
     if (name && colors.some((item) => item.name === name)) return;
     onChange([
       ...colors,
@@ -303,22 +393,28 @@ export function ProductColorsField({
     );
   };
 
-  const total = colors.reduce(
+  const extraTotal = colors.reduce(
     (sum, item) => sum + Math.max(0, Number(item.stock) || 0),
     0,
   );
+  const grand =
+    Math.max(0, Number(primaryStock) || 0) +
+    (colors.length > 0 ? extraTotal : 0);
 
   return (
     <div className="color-admin">
-      <h4 className="color-admin-title">ფერები</h4>
+      <h4 className="color-admin-title">დამატებითი ფერები</h4>
       <p className="image-url-hint">
-        ერთი პროდუქტი, რამდენიმე ფერი — მაგ. PSP 3000: ლურჯი + მწვანე +
-        ოქროსფერი. თითო ფერზე ცალი, ფოტო და სურვილისამებრ ფასი. მყიდველი
-        აირჩევს ფერს იმავე გვერდზე (2+ ფერი).
+        სხვა ფერის ვარიანტები იგივე პროდუქტზე (მყიდველი ირჩევს). მაგ. მწვანე /
+        ოქროსფერი — ცალკე ცალი, ფოტო და სურვილისამებრ ფასი. 2+ ფერი ჩანს
+        საიტზე swatch-ებით.
       </p>
       {colors.length > 0 && (
         <p className="color-admin-total">
-          სულ {total} ცალი
+          სულ მარაგი {grand} ცალი
+          {reservedName
+            ? ` · ${reservedName} ${Math.max(0, Number(primaryStock) || 0)}`
+            : ""}
           {colors
             .filter((item) => item.name.trim())
             .map((item) => ` · ${item.name} ${Number(item.stock) || 0}`)
@@ -326,17 +422,23 @@ export function ProductColorsField({
         </p>
       )}
       <div className="color-admin-presets">
-        {COLOR_PRESETS.map((preset) => (
-          <button
-            key={preset.name}
-            type="button"
-            className="color-admin-preset"
-            onClick={() => add(preset)}
-          >
-            <i style={{ background: preset.hex }} />
-            {preset.name}
-          </button>
-        ))}
+        {COLOR_PRESETS.map((preset) => {
+          const blocked =
+            (reserved && preset.name.toLowerCase() === reserved) ||
+            colors.some((item) => item.name === preset.name);
+          return (
+            <button
+              key={preset.name}
+              type="button"
+              className="color-admin-preset"
+              disabled={blocked}
+              onClick={() => add(preset)}
+            >
+              <i style={{ background: preset.hex }} />
+              {preset.name}
+            </button>
+          );
+        })}
         <button type="button" className="color-admin-preset" onClick={() => add()}>
           + სხვა ფერი
         </button>
@@ -351,7 +453,7 @@ export function ProductColorsField({
           />
           <input
             type="text"
-            placeholder="ფერის სახელი (შავი)"
+            placeholder="ფერის სახელი (მწვანე)"
             value={item.name}
             onChange={(e) => patch(index, { name: e.target.value })}
           />

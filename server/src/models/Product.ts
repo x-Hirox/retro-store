@@ -22,6 +22,9 @@ export interface IProduct extends Document {
   /** Canonical https://www.youtube.com/watch?v={ID}; empty when unset. */
   youtubeUrl?: string;
   colors?: IProductColor[];
+  /** Optional label for this listing’s own color when `colors` is empty. */
+  colorName?: string;
+  colorHex?: string;
   stock: number;
   isHeroBanner?: boolean; // 🟢 მთავარი ბანერი
   platform?: string;
@@ -66,6 +69,8 @@ const ProductSchema = new Schema<IProduct>({
     ],
     default: [],
   },
+  colorName: { type: String, default: "" },
+  colorHex: { type: String, default: "" },
   stock: { type: Number, required: true, default: 1 },
   isHeroBanner: { type: Boolean, default: false },
   platform: { type: String, default: "" },

@@ -1,7 +1,91 @@
 import type { IProduct, IProductColor } from "../types";
 
+export type PrimaryColor = { name: string; hex: string };
+
 export function productColors(product: IProduct): IProductColor[] {
   return (product.colors || []).filter((item) => String(item?.name || "").trim());
+}
+
+export function colorStock(item?: IProductColor): number {
+  return Math.max(0, Math.floor(Number(item?.stock) || 0));
+}
+
+/** Admin edit: top primary vs bottom extras (colors[0] + colors[1+] when multi). */
+export function splitAdminColors(product: IProduct): {
+  primary: PrimaryColor | null;
+  extras: IProductColor[];
+  primaryStock: number;
+} {
+  const colors = productColors(product);
+  if (colors.length >= 2) {
+    return {
+      primary: { name: colors[0].name, hex: colors[0].hex || "#111111" },
+      extras: colors.slice(1),
+      primaryStock: colorStock(colors[0]),
+    };
+  }
+  if (colors.length === 1) {
+    // Legacy single colors[] row — treat as this listing’s color, not an extra.
+    return {
+      primary: { name: colors[0].name, hex: colors[0].hex || "#111111" },
+      extras: [],
+      primaryStock:
+        colorStock(colors[0]) || Math.max(0, Math.floor(Number(product.stock) || 0)),
+    };
+  }
+  const name = String(product.colorName || "").trim();
+  if (name) {
+    return {
+      primary: { name, hex: String(product.colorHex || "").trim() || "#111111" },
+      extras: [],
+      primaryStock: Math.max(0, Math.floor(Number(product.stock) || 0)),
+    };
+  }
+  return {
+    primary: null,
+    extras: [],
+    primaryStock: Math.max(0, Math.floor(Number(product.stock) || 0)),
+  };
+}
+
+/** Persist: no extras → top stock + optional colorName; extras → colors[0]=primary. */
+export function buildColorPayload(
+  primary: PrimaryColor | null,
+  extras: IProductColor[],
+  primaryStock: number,
+): {
+  colors: IProductColor[];
+  colorName: string;
+  colorHex: string;
+  stock: number;
+} {
+  const namedExtras = extras.filter((item) => String(item.name || "").trim());
+  const primaryName = String(primary?.name || "").trim();
+  const primaryHex = String(primary?.hex || "").trim() || "#111111";
+  const stockTop = Math.max(0, Math.floor(Number(primaryStock) || 0));
+
+  if (namedExtras.length === 0) {
+    return {
+      colors: [],
+      colorName: primaryName,
+      colorHex: primaryName ? primaryHex : "",
+      stock: stockTop,
+    };
+  }
+
+  const primaryRow: IProductColor = {
+    name: primaryName,
+    hex: primaryHex,
+    imageUrl: "",
+    stock: stockTop,
+  };
+  const colors = [primaryRow, ...namedExtras];
+  return {
+    colors,
+    colorName: primaryName,
+    colorHex: primaryHex,
+    stock: colors.reduce((sum, item) => sum + colorStock(item), 0),
+  };
 }
 
 export function pickColor(
@@ -38,10 +122,6 @@ export function cartLineKey(item: { _id: string; selectedColor?: string }) {
   return item.selectedColor
     ? `${item._id}::${item.selectedColor}`
     : String(item._id);
-}
-
-export function colorStock(item?: IProductColor): number {
-  return Math.max(0, Math.floor(Number(item?.stock) || 0));
 }
 
 export function totalStock(product: IProduct): number {

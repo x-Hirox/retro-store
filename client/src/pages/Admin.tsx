@@ -16,6 +16,7 @@ import AdminContent from "./AdminContent";
 import ImageUrlField, {
   GalleryImagesField,
   ProductColorsField,
+  ProductPrimaryColorField,
 } from "../components/ImageUrlField";
 import AdminDashboard from "./admin/AdminDashboard";
 import AdminOrders from "./admin/AdminOrders";
@@ -54,7 +55,12 @@ import {
   productKind,
   type ProductKind,
 } from "../utils/productKind";
-import { totalStock } from "../utils/productColors";
+import {
+  buildColorPayload,
+  splitAdminColors,
+  totalStock,
+  type PrimaryColor,
+} from "../utils/productColors";
 import { toYoutubeEmbedUrl, toYoutubeWatchUrl } from "../utils/youtube";
 
 type Tab =
@@ -128,7 +134,8 @@ export default function Admin() {
   const [isBestSeller, setIsBestSeller] = useState(false);
   const [condition, setCondition] = useState<ProductCondition | "">("");
   const [kind, setKind] = useState<ProductKind | "">("");
-  const [colors, setColors] = useState<IProductColor[]>([]);
+  const [primaryColor, setPrimaryColor] = useState<PrimaryColor | null>(null);
+  const [extraColors, setExtraColors] = useState<IProductColor[]>([]);
   const [saveStatus, setSaveStatus] = useState<AdminSaveStatus | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -271,11 +278,13 @@ export default function Admin() {
             ? "აირჩიე მდგომარეობა: ახალი, მეორადი ან შეკეთებული."
           : !isBannerEditor && !price
             ? "ჩაწერე ფასი."
-            : !isBannerEditor &&
-                colors.filter((item) => item.name.trim()).length === 0 &&
-                stock === ""
-              ? "ჩაწერე მარაგი, ან დაამატე ფერები და თითოზე ცალი."
-              : "";
+            : !isBannerEditor && stock === ""
+              ? "ჩაწერე მარაგი."
+              : !isBannerEditor &&
+                  extraColors.filter((item) => item.name.trim()).length > 0 &&
+                  !String(primaryColor?.name || "").trim()
+                ? "დამატებითი ფერებისთვის ჯერ აირჩიე პროდუქტის ფერი ზემოთ."
+                : "";
     if (missing) {
       setSaveStatus({ kind: "err", text: missing });
       return;
@@ -286,13 +295,13 @@ export default function Admin() {
     setSaveStatus(null);
     setSaving(true);
     try {
-      const namedColors = isBannerEditor
-        ? []
-        : colors.filter((item) => item.name.trim());
-      const stockFromColors = namedColors.reduce(
-        (sum, item) => sum + Math.max(0, Number(item.stock) || 0),
-        0,
-      );
+      const colorPayload = isBannerEditor
+        ? { colors: [] as IProductColor[], colorName: "", colorHex: "", stock: 1 }
+        : buildColorPayload(
+            primaryColor,
+            extraColors,
+            Math.max(0, Number(stock) || 0),
+          );
       const bannerCategory = category.startsWith("banner")
         ? category
         : "banner-hero";
@@ -313,17 +322,15 @@ export default function Admin() {
         description: isBannerEditor ? description.trim() || title : description,
         price: isBannerEditor ? 0 : Number(price),
         discount: isBannerEditor ? 0 : Number(discount) || 0,
-        stock: isBannerEditor
-          ? 1
-          : namedColors.length
-            ? stockFromColors
-            : Number(stock),
+        stock: isBannerEditor ? 1 : colorPayload.stock,
         imageUrl,
         images: isBannerEditor ? [] : images,
         youtubeUrl: isBannerEditor
           ? ""
           : toYoutubeWatchUrl(youtubeUrl) || "",
-        colors: namedColors,
+        colors: colorPayload.colors,
+        colorName: isBannerEditor ? "" : colorPayload.colorName,
+        colorHex: isBannerEditor ? "" : colorPayload.colorHex,
         category: legacyCategory,
         categoryIds: isBannerEditor
           ? []
@@ -391,7 +398,12 @@ export default function Admin() {
     setIsBestSeller(!!p.isBestSeller);
     setCondition(isBannerProduct(p) ? "" : productCondition(p));
     setKind(isBannerProduct(p) ? "" : productKind(p));
-    setColors(p.colors || []);
+    {
+      const split = splitAdminColors(p);
+      setPrimaryColor(split.primary);
+      setExtraColors(split.extras);
+      setStock(String(split.primaryStock));
+    }
     setSaveStatus(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -414,7 +426,8 @@ export default function Admin() {
     setIsBestSeller(false);
     setCondition("");
     setKind("");
-    setColors([]);
+    setPrimaryColor(null);
+    setExtraColors([]);
     setSaveStatus(null);
     setSaving(false);
   };
@@ -592,28 +605,40 @@ export default function Admin() {
                     onChange={(e) => setDiscount(e.target.value)}
                     style={inputStyle}
                   />
-                  {colors.filter((item) => item.name.trim()).length > 0 ? (
-                    <p className="admin-muted" style={{ margin: 0 }}>
-                      სულ მარაგი:{" "}
-                      {colors
-                        .filter((item) => item.name.trim())
-                        .reduce(
-                          (sum, item) => sum + Math.max(0, Number(item.stock) || 0),
-                          0,
-                        )}{" "}
-                      ცალი — რაოდენობა თითო ფერზე ქვემოთ.
-                    </p>
-                  ) : (
-                    <input
-                      type="number"
-                      placeholder="მარაგი"
-                      value={stock}
-                      onChange={(e) => setStock(e.target.value)}
-                      min={0}
-                      style={inputStyle}
-                    />
-                  )}
+                  <input
+                    type="number"
+                    placeholder="მარაგი"
+                    value={stock}
+                    onChange={(e) => setStock(e.target.value)}
+                    min={0}
+                    style={inputStyle}
+                  />
                 </div>
+              )}
+
+              {!isBannerEditor && (
+                <>
+                  <ProductPrimaryColorField
+                    value={primaryColor}
+                    onChange={setPrimaryColor}
+                  />
+                  {extraColors.filter((item) => item.name.trim()).length > 0 ? (
+                    <p className="admin-muted" style={{ margin: 0 }}>
+                      ზედა მარაგი = ამ პროდუქტის (
+                      {primaryColor?.name || "მთავარი"}
+                      ) ცალი. სულ:{" "}
+                      {Math.max(0, Number(stock) || 0) +
+                        extraColors
+                          .filter((item) => item.name.trim())
+                          .reduce(
+                            (sum, item) =>
+                              sum + Math.max(0, Number(item.stock) || 0),
+                            0,
+                          )}{" "}
+                      ცალი.
+                    </p>
+                  ) : null}
+                </>
               )}
 
               <p className="admin-muted" style={{ margin: 0 }}>
@@ -655,7 +680,12 @@ export default function Admin() {
                       />
                     </div>
                   ) : null}
-                  <ProductColorsField colors={colors} onChange={setColors} />
+                  <ProductColorsField
+                    colors={extraColors}
+                    onChange={setExtraColors}
+                    reservedName={primaryColor?.name}
+                    primaryStock={Math.max(0, Number(stock) || 0)}
+                  />
                 </>
               )}
 
@@ -842,7 +872,7 @@ export default function Admin() {
                                 ? "SOLD"
                                 : `მარაგი ${totalStock(p)}`
                             }${productPlatforms(p).length ? ` · ${productPlatforms(p).join(", ")}` : ""} · ${kindLabel(productKind(p))} · ${conditionLabel(productCondition(p))}${
-                              p.colors?.length
+                              p.colors && p.colors.length > 0
                                 ? ` · ${p.colors
                                     .map((c) => {
                                       const qty = Number(c.stock) || 0;
@@ -855,7 +885,9 @@ export default function Admin() {
                                       return `${c.name} ${qty}${extra}`;
                                     })
                                     .join(", ")}`
-                                : ""
+                                : p.colorName
+                                  ? ` · ${p.colorName}`
+                                  : ""
                             }`}
                       </p>
                     </div>
