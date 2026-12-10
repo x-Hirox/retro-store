@@ -5422,7 +5422,7 @@ html.fx-cursor select {
 .pd-layout {
   display: grid;
   grid-template-columns: minmax(260px, 440px) minmax(200px, 1fr) 280px;
-  gap: 16px;
+  gap: 14px 16px;
   align-items: start;
 }
 .pd-buy h1 {
@@ -5492,11 +5492,21 @@ html.fx-cursor select {
   color: var(--text-h);
   opacity: 1;
 }
+.pd-facts {
+  /* Dense middle column: content-sized block, subtle wash (not a heavy card) */
+  align-self: start;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 2px 4px;
+  border-radius: 0;
+  background: transparent;
+}
 .pd-facts > .pd-desc {
-  margin: 10px 0 0;
-  font-size: 0.82rem;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 5;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -8089,7 +8099,7 @@ body:not(.dark) .collection-console span {
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
 }
 .pd-heading h1 {
   margin: 0;
@@ -8360,17 +8370,66 @@ body.dark .pd-sold {
   object-fit: contain;
   display: block;
 }
-.pd-spec-table { margin: 0; }
+/* Zoommer-like compact key/value rows: muted label left, bold value right, hairlines */
+.pd-spec-table {
+  margin: 0;
+  width: 100%;
+}
 .pd-spec-table > div {
   display: grid;
-  grid-template-columns: minmax(88px, 38%) 1fr;
-  gap: 10px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.74rem;
+  /* Hug label text — no 38% reserved track creating an empty mid-band */
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
-.pd-spec-table dt { color: var(--text); font-weight: 500; }
-.pd-spec-table dd { margin: 0; color: var(--text-h); font-weight: 700; text-align: right; }
+.pd-spec-table > div:last-child {
+  border-bottom: 1px solid #e5e7eb;
+}
+.pd-spec-table dt {
+  margin: 0;
+  color: #4b5563;
+  font-weight: 500;
+  max-width: 11rem;
+  min-width: 0;
+}
+.pd-spec-table dd {
+  margin: 0;
+  color: var(--text-h);
+  font-weight: 700;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body.dark .pd-spec-table > div,
+body.dark .pd-spec-table > div:last-child {
+  border-bottom-color: #2f3340;
+}
+body.dark .pd-spec-table dt {
+  color: #94a3b8;
+}
+body.dark .pd-spec-table dd {
+  color: var(--text-h);
+}
+.pd-facts .pd-spec-table {
+  /*
+   * Cap measure so short disc/accessory rows keep a Zoommer-tight gutter
+   * instead of stretching label↔value across the full middle column.
+   * Soft wash = denser presence without heavy card chrome.
+   */
+  max-width: 22.5rem;
+  padding: 2px 10px 0;
+  border-radius: 8px;
+  background: #f7f8fa;
+  border: 1px solid #eceef2;
+}
+body.dark .pd-facts .pd-spec-table {
+  background: color-mix(in srgb, var(--code-bg) 78%, transparent);
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+}
 .pd-together {
   margin: 24px 0 8px;
   border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
