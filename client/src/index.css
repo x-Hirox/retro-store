@@ -9358,19 +9358,36 @@ body,
   font-weight: 800;
   color: var(--price);
 }
+.product-card .card-price.is-sale .card-price-now {
+  color: #7c3aed;
+}
 .product-card .card-price-was,
 .product-card .card-price.is-sale .card-price-was {
   font-size: 13px;
   line-height: 1.1;
   font-weight: 500;
-  color: #7c3aed;
+  color: #16161d;
   text-decoration: line-through;
   text-decoration-color: #7c3aed;
   text-decoration-thickness: 1.5px;
 }
-.pd-price s {
+.pd-price.is-sale strong {
   color: #7c3aed;
+}
+.pd-price s {
+  color: #16161d;
   text-decoration-color: #7c3aed;
+}
+.pd-together-price.is-sale strong {
+  color: #7c3aed;
+}
+.pd-together-price s,
+.pd-together-row s,
+.pd-together-sum s {
+  color: #16161d;
+  text-decoration: line-through;
+  text-decoration-color: #7c3aed;
+  opacity: 1;
 }
 
 /* Header live search suggestions */
