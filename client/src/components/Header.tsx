@@ -25,6 +25,7 @@ import { FALLBACK_NAV_ITEMS } from "../data/fallbackNavItems";
 import type { ICategory, IHeaderNavItem, IPlatformCard } from "../types";
 import CartPopover from "./CartPopover";
 import FavoriteHeart from "./FavoriteHeart";
+import HeaderSearch from "./HeaderSearch";
 
 interface HeaderProps {
   /** @deprecated Prefer API categories; kept as flyout brand fallback seed. */
@@ -234,7 +235,6 @@ export default function Header({
   const brandFallback = categoriesData?.length
     ? categoriesData
     : FALLBACK_BRAND_NAV;
-  const [searchQuery, setSearchQuery] = useState("");
   const [openNav, setOpenNav] = useState<string | null>(null);
   const [flyoutPos, setFlyoutPos] = useState<FlyoutPos | null>(null);
   const [cartHover, setCartHover] = useState(false);
@@ -490,15 +490,6 @@ export default function Header({
     };
   }, []);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      window.location.href = `/?search=${encodeURIComponent(searchQuery.trim())}`;
-    } else {
-      window.location.href = "/";
-    }
-  };
-
   const handleCartClick = () => {
     if (isCoarsePointer()) {
       openCartDrawer();
@@ -551,22 +542,7 @@ export default function Header({
               <span className="site-logo-word">RetroBit</span>
             </Link>
 
-            <div className="search-box-wrapper">
-              <form onSubmit={handleSearchSubmit} className="search-form">
-                <button type="submit" className="search-submit" aria-label={t("search")}>
-                  🔍
-                </button>
-                <input
-                  id="site-search"
-                  name="q"
-                  type="search"
-                  autoComplete="off"
-                  placeholder={t("search")}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </form>
-            </div>
+            <HeaderSearch />
 
             <div className="nav-links-wrapper">
               <Link
