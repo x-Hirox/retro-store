@@ -11,27 +11,35 @@
 
   /* Semantic surfaces — light values. Future themes override these tokens. */
   --surface: #ffffff;
-  --surface-raised: #f8fafc;
-  --surface-muted: #f3f4f6;
-  --surface-hover: #f8fafc;
-  --surface-tint: #f5f3ff;
+  --surface-raised: #ffffff;
+  --surface-muted: #f7f7fb;
+  --surface-hover: #ffffff;
+  --surface-tint: #f7f7fb;
   --bg: var(--surface);
   --code-bg: var(--surface-muted);
 
   /* Text */
-  --text: #4b5563;
-  --text-h: #111827;
+  --text: #646478;
+  --text-h: #16161d;
   --text-heading: var(--text-h);
-  --text-strong: #0f172a;
-  --text-secondary: #4b5563;
-  --text-muted: #64748b;
-  --text-subtle: #6b7280;
-  --text-label: #374151;
+  --text-strong: #16161d;
+  --text-secondary: #646478;
+  --text-muted: #646478;
+  --text-subtle: #646478;
+  --text-label: #646478;
   --text-inverse: #ffffff;
   --text-brand: #3b0764;
-  --price: #111827;
-  --price-sale: #ea580c;
-  --price-old: #64748b;
+  --price: #16161d;
+  --price-sale: #16161d;
+  --price-old: #646478;
+  --divider: #f0f0f5;
+  --action: #7c3aed;
+  --badge-coral: #ff6f61;
+  --badge-amber: #f6d7a1;
+  --badge-amber-fg: #16161d;
+  --badge-cyan: #d7f4f8;
+  --badge-cyan-fg: #0f5f6b;
+  --card-hover-shadow: 0 12px 32px rgba(124, 58, 237, 0.14);
 
   /* Borders */
   --border: #e5e7eb;
@@ -59,7 +67,7 @@
   --disabled-bg: #e5e7eb;
   --disabled-opacity: 0.72;
 
-  --sale-bg: #ef4444;
+  --sale-bg: #ff6f61;
   --sale-fg: #ffffff;
   --sold-bg: #6b7280;
   --sold-fg: #ffffff;
@@ -1727,8 +1735,8 @@ div[style*="background-color: var(--code-bg)"]:hover {
 
 .fav-heart--card {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 4px;
+  right: 4px;
   z-index: 8;
   width: 28px;
   height: 28px;
@@ -1759,7 +1767,10 @@ div[style*="background-color: var(--code-bg)"]:hover {
   outline-offset: 1px;
 }
 .product-card .left-badge {
-  right: 38px;
+  position: absolute;
+  top: 4px;
+  right: 36px;
+  left: auto;
 }
 
 .favorites-page {
@@ -2509,28 +2520,29 @@ div[style*="background-color: var(--code-bg)"]:hover {
 .sold-badge,
 .left-badge {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 4px;
+  right: 36px;
   z-index: 6;
   border-radius: 6px;
-  padding: 4px 9px;
-  font-size: 0.72rem;
+  padding: 3px 7px;
+  font-size: 0.68rem;
   font-weight: 700;
   font-family: var(--font);
   letter-spacing: 0.02em;
   line-height: 1.2;
+  pointer-events: none;
 }
 
 .sold-badge {
   background: var(--sold-bg);
   color: var(--sold-fg);
-  left: 8px;
+  left: 4px;
   right: auto;
 }
 
 .left-badge {
-  background: #f59e0b;
-  color: #111;
+  background: var(--badge-amber);
+  color: var(--badge-amber-fg);
 }
 
 .arcade-page {
@@ -7501,7 +7513,7 @@ body:has(.admin-shell) {
   border: 0;
   border-radius: 6px;
   padding: 7px 8px;
-  background: var(--accent);
+  background: var(--action);
   color: var(--text-inverse);
   font-family: var(--sans);
   font-weight: 700;
@@ -7520,8 +7532,8 @@ body:has(.admin-shell) {
 }
 .card-photo {
   position: relative;
-  /* Slightly less tall than full square — Zoommer density */
-  aspect-ratio: 1 / 0.92;
+  aspect-ratio: 1 / 1;
+  width: 100%;
   height: auto;
   flex-shrink: 0;
   /* Same surface as card — no nested white mat / frame */
@@ -7535,6 +7547,7 @@ body:has(.admin-shell) {
   padding: 0;
   border: 0;
   box-shadow: none;
+  box-sizing: border-box;
 }
 .card-photo-fallback {
   font-size: 3rem;
@@ -7546,7 +7559,8 @@ body:has(.admin-shell) {
   padding: 0 0 6px;
 }
 .category-gifts .card-photo {
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 1 / 1;
+  padding: 0;
 }
 .category-gifts .product-card h3 {
   min-height: 0;
@@ -7564,6 +7578,8 @@ body:has(.admin-shell) {
 .card-photo img {
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
   object-position: center;
   opacity: 1;
@@ -7614,10 +7630,11 @@ body:has(.admin-shell) {
 /* Discount badge — corner, high contrast, doesn't cover product center */
 .card-sale {
   position: absolute;
-  left: 8px;
-  top: 8px;
+  left: 4px;
+  top: 4px;
   bottom: auto;
   right: auto;
+  pointer-events: none;
   background: var(--sale-bg);
   color: var(--sale-fg);
   font-family: var(--font);
@@ -7666,6 +7683,63 @@ body:has(.admin-shell) {
 }
 .bestsellers-track::-webkit-scrollbar {
   display: none;
+}
+/*
+ * Phone rows: native horizontal snap, two full cards per view.
+ * JS settle on touchend fought momentum and left the rail mid-card.
+ */
+@media (max-width: 639px) {
+  .bestsellers-track {
+    --rail-gap: 10px;
+    --rail-pad: 0px;
+    --rail-fit: 2;
+    --gap: var(--rail-gap);
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--rail-gap);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--rail-pad);
+    scroll-behavior: auto;
+    padding: 4px var(--rail-pad) 2px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
+    cursor: auto;
+  }
+  .bestsellers-track > .slider-card {
+    box-sizing: border-box;
+    flex: 0 0 calc(50% - var(--rail-gap) / 2);
+    width: calc(50% - var(--rail-gap) / 2);
+    max-width: calc(50% - var(--rail-gap) / 2);
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: normal;
+    contain: layout paint;
+    touch-action: pan-x pan-y;
+  }
+  .bestsellers-track .slider-card .product-card {
+    content-visibility: visible;
+    contain-intrinsic-size: auto;
+    width: 100%;
+  }
+  .bestsellers-track .card-photo {
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    padding: 0;
+  }
+  .bestsellers-track .card-photo img {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .bestsellers-track::-webkit-scrollbar {
+    display: none;
+  }
 }
 @media (min-width: 640px) {
   .bestsellers-track {
@@ -7963,7 +8037,7 @@ body:has(.admin-shell) {
 
 @media (hover: none), (pointer: coarse) {
   .holo-shine { display: none; }
-  .holo-card { transform: none !important; }
+  .holo-card:not(.product-card) { transform: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -8519,21 +8593,23 @@ body:has(.admin-shell) {
   -webkit-backdrop-filter: blur(1.5px);
   cursor: zoom-out;
 }
-/* Moderate Zoommer-like white frame — not full-viewport blowup (pre RSLS-116 enlarge). */
+/* Modest white frame: a bit larger than 920px / 74vh so disc + box photos fit, still short of the old 1400px / 88vh blowup. */
 .pd-lightbox-stage {
   position: relative;
   z-index: 1;
   width: auto;
   height: auto;
-  max-width: min(920px, 92vw);
-  max-height: 74vh;
+  max-width: min(1120px, 94vw);
+  max-height: 82vh;
   display: grid;
   place-items: center;
-  overflow: auto;
+  overflow: hidden;
   border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   touch-action: pan-x pan-y;
+  box-sizing: border-box;
+  padding: 12px;
 }
 .pd-lightbox-stage.is-zoomed {
   /* Pinch / zoomed: own the gesture so Safari/Chrome don't page-zoom. */
@@ -8544,13 +8620,15 @@ body:has(.admin-shell) {
 .pd-lightbox img {
   position: relative;
   z-index: 1;
-  max-width: min(920px, 92vw);
-  max-height: 74vh;
+  /* Fit the whole disc / box shot inside the stage — contain, never crop. */
+  max-width: min(1096px, calc(94vw - 24px));
+  max-height: calc(82vh - 24px);
   width: auto;
   height: auto;
   object-fit: contain;
+  object-position: center;
   background: var(--surface);
-  border-radius: 12px;
+  border-radius: 8px;
   box-shadow: none;
   cursor: zoom-in;
   transform-origin: center center;
@@ -9003,4 +9081,237 @@ body.dark {
   color-scheme: light;
   background-color: var(--surface);
   color: var(--text);
+}
+
+/* Frameless white storefront: cards float on #FFFFFF, purple glow only on hover. */
+html,
+body,
+#root,
+.site-shell,
+.shop-page,
+.favorites-page {
+  background-color: #ffffff;
+  background-color: var(--surface);
+}
+
+.retro-anime-backdrop {
+  display: none;
+}
+
+.product-card h3,
+.holo-card.product-card h3 {
+  color: var(--text-h);
+}
+
+.card-price-now,
+.card-price.is-sale .card-price-now,
+.pd-price,
+.pd-price strong {
+  color: var(--price);
+}
+
+.card-price-was,
+.pd-price s,
+.favorites-page-count,
+.checkbox-label,
+.filter-title,
+.shop-page .shop-layout p {
+  color: var(--text-secondary);
+}
+
+.card-sale {
+  background: var(--badge-coral);
+  color: #ffffff;
+}
+
+.left-badge {
+  background: var(--badge-amber);
+  color: var(--badge-amber-fg);
+}
+
+.card-spec,
+.card-region,
+.spec-pill,
+.region-pill {
+  background: var(--badge-cyan);
+  color: var(--badge-cyan-fg);
+  border: none;
+  border-radius: 999px;
+}
+
+.card-add {
+  background: var(--action);
+}
+
+.product-card,
+.glass-card.product-card,
+.holo-card.product-card,
+.shop-page .product-card,
+.category-accessories .product-card {
+  background: #ffffff;
+  border: none;
+  box-shadow: none;
+  border-radius: 16px;
+  outline: none;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+.bestsellers-track {
+  padding-top: 8px;
+  padding-bottom: 12px;
+}
+
+.product-card:hover,
+.glass-card.product-card:hover,
+  .holo-card.product-card:hover,
+  .shop-page .product-card:hover,
+  .shop-page .holo-card.product-card:hover,
+  .product-card:focus-visible,
+  .holo-card.product-card:focus-visible,
+  .shop-page .product-card:focus-visible,
+  .shop-page .holo-card.product-card:focus-visible {
+    transform: translateY(-3px) !important;
+    box-shadow: var(--card-hover-shadow);
+  border: none;
+  border-radius: 16px;
+  outline: none;
+  outline-offset: 0;
+  background: #ffffff;
+}
+
+.collection-banner {
+  background: #f7f7fb;
+  border: none;
+  border-radius: 16px;
+  box-shadow: none;
+  border-bottom: 1px solid var(--divider);
+}
+
+.collection-console,
+.collection-console.is-active,
+.collection-console:hover,
+.collection-console:focus-visible,
+.shop-page .collection-console:hover,
+.shop-page .collection-console:focus-visible {
+  background: #ffffff;
+  border: none;
+  color: var(--text-h);
+  box-shadow: none;
+  outline: none;
+}
+
+.collection-console span {
+  color: var(--text-h);
+}
+
+.collection-console-art,
+.collection-console img {
+  background: #ffffff;
+}
+
+.collection-strip-nav button {
+  background: #ffffff;
+  color: var(--text-secondary);
+  border: 1px solid var(--divider);
+}
+
+.collection-strip-dot.is-on {
+  background: var(--action);
+}
+
+.collection-strip-arrow {
+  background: #ffffff;
+  color: var(--text-h);
+  border: 1px solid var(--divider);
+}
+
+.site-header,
+.site-header.is-scrolled,
+.site-category-bar.main-nav-bar,
+.main-nav-bar {
+  border-bottom-color: var(--divider);
+  border-top-color: var(--divider);
+}
+
+.site-header {
+  border-bottom: 1px solid var(--divider);
+}
+
+.filter-sidebar,
+.shop-page .filter-sidebar {
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.filter-head,
+.filter-group,
+.filter-panel,
+.shop-page .filter-head,
+.shop-page .filter-group {
+  border-color: var(--divider);
+  border-bottom-color: var(--divider);
+}
+
+.filter-head {
+  border-bottom: 1px solid var(--divider);
+}
+
+.filter-group {
+  border-bottom: 1px solid var(--divider);
+}
+
+.filter-sidebar {
+  border-color: var(--divider);
+}
+
+.shop-page .filter-sidebar {
+  border: none !important;
+  border-right: 1px solid var(--divider) !important;
+  border-radius: 0 !important;
+}
+
+.filter-mobile-toggle,
+.filter-sidebar.is-mobile-open .filter-mobile-toggle {
+  background: #ffffff;
+  border-bottom: 1px solid var(--divider);
+}
+
+.price-fields span {
+  border-color: var(--divider);
+  background: #ffffff;
+}
+
+.shop-empty-state {
+  border: 1px solid var(--divider);
+  background: #ffffff;
+}
+
+.pd-spec-table > div,
+.pd-spec-table > div:last-child {
+  border-bottom-color: var(--divider);
+}
+
+.pd-spec-table dt {
+  color: var(--text-secondary);
+}
+
+.pd-spec-table dd {
+  color: var(--text-h);
+}
+
+@media (max-width: 768px) {
+  .shop-page .filter-sidebar {
+    border-right: none !important;
+    border-bottom: 1px solid var(--divider) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card:hover,
+  .holo-card.product-card:hover,
+  .holo-card.product-card:focus-visible {
+    transform: none !important;
+  }
 }

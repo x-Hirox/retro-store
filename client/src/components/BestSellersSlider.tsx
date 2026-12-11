@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { IProduct } from "../types";
+import type { ICategory, IProduct } from "../types";
+import { getCategories, peekCategories } from "../services/categoryService";
 import { isBannerProduct } from "../utils/pricing";
 import { useLang } from "../i18n/LanguageContext";
 import { productPlatforms } from "../utils/productPlatforms";
@@ -117,6 +118,21 @@ export default function BestSellersSlider({
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
   const { t } = useLang();
+  const [categories, setCategories] = useState<ICategory[]>(
+    () => peekCategories() || [],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    getCategories()
+      .then((list) => {
+        if (!cancelled) setCategories(list || []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const stopAnim = useCallback(() => {
     if (rafRef.current != null) {
@@ -259,7 +275,7 @@ export default function BestSellersSlider({
       .slice(0, previewLimit);
   } else {
     // bestsellers (default) — optional legacy category filter for ?category=
-    let pool = bestsellersPool(products);
+    let pool = bestsellersPool(products, categories);
     if (selectedCategory && selectedCategory !== "All") {
       pool = pool.filter((p) => p.category === selectedCategory);
     }
@@ -388,12 +404,6 @@ export default function BestSellersSlider({
             }}
             onPointerUp={(event) => endDrag(event.pointerId)}
             onPointerCancel={(event) => endDrag(event.pointerId)}
-            onTouchEnd={() => {
-              // Native touch pan: snap to nearest full card when finger lifts.
-              const node = sliderRef.current;
-              if (!node || drag.current.pointerId !== -1) return;
-              settleToIndex(nearestCardIndex(node));
-            }}
             onClickCapture={(event) => {
               if (!drag.current.moved) return;
               event.preventDefault();

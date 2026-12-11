@@ -277,6 +277,31 @@ function cardsFromProducts(
       });
     }
   }
+  // /category/games chips start from product platforms, which hid Xbox Classic
+  // (no discs tagged Classic/Original Xbox). Keep that brand's catalog cards
+  // — including uploaded art — whenever the brand already appears.
+  if (brand === "games") {
+    const brands = new Set(
+      out.map((card) => String(card.brand || "").toLowerCase()).filter(Boolean),
+    );
+    const seenIds = new Set(out.map((card) => card._id).filter(Boolean));
+    const seenKeys = new Set(
+      out.map(
+        (card) =>
+          `${String(card.brand || "").toLowerCase()}::${String(card.slug || "").toLowerCase()}`,
+      ),
+    );
+    for (const card of catalog) {
+      const cardBrand = String(card.brand || "").toLowerCase();
+      if (!cardBrand || !brands.has(cardBrand)) continue;
+      if (card._id && seenIds.has(card._id)) continue;
+      const key = `${cardBrand}::${String(card.slug || "").toLowerCase()}`;
+      if (seenKeys.has(key)) continue;
+      if (card._id) seenIds.add(card._id);
+      seenKeys.add(key);
+      out.push(card);
+    }
+  }
   return out;
 }
 

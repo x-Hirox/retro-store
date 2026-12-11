@@ -65,7 +65,7 @@ export default function CatalogList() {
   const list = useMemo(() => {
     if (kind === "newest") return newestPool(products);
     if (kind === "consoles") return consolesPool(products, categories);
-    return bestsellersPool(products);
+    return bestsellersPool(products, categories);
   }, [products, categories, kind]);
 
   const title =
