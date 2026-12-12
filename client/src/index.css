@@ -5547,16 +5547,56 @@ html.fx-cursor select {
   background: var(--bg);
   touch-action: pan-y;
 }
-.pd-facts > .pd-desc {
+.pd-facts > .pd-desc-wrap {
   margin: 10px 0 0;
+}
+.pd-facts .pd-desc {
+  margin: 0;
   font-size: 0.92rem;
   line-height: 1.55;
   color: var(--text-h);
   font-weight: 600;
-  display: -webkit-box;
-  -webkit-line-clamp: 8;
-  -webkit-box-orient: vertical;
+  white-space: pre-line;
+}
+.pd-desc-clip {
+  position: relative;
   overflow: hidden;
+  max-height: none;
+  transition: max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pd-desc-wrap.is-clamped:not(.is-open) .pd-desc-clip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.75rem;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 0%, transparent),
+    var(--bg)
+  );
+}
+.pd-desc-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pd-desc-more:hover,
+.pd-desc-more:focus-visible {
+  color: var(--accent-bright, var(--accent));
 }
 
 .pd-tags {

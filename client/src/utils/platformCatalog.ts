@@ -179,6 +179,22 @@ export function platformLabelMatchesCard(
     );
   }
 
+  // Xbox Classic keeps slug `xbox`. Only exact Classic / Original / bare Xbox
+  // labels match — never Xbox 360 / One / Series (their aliases are longer).
+  const isXboxClassic =
+    cardSlug === "xbox" ||
+    cardName === "xbox classic" ||
+    cardName === "original xbox";
+  if (isXboxClassic) {
+    return (
+      platform === "xbox" ||
+      platform === "xbox classic" ||
+      platform === "original xbox" ||
+      platform === "xboxclassic" ||
+      alias === "xbox"
+    );
+  }
+
   const isM15 =
     cardSlug === "m15-pro" ||
     cardSlug === "m15pro" ||

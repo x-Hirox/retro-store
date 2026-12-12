@@ -16,7 +16,12 @@ export function splitProductCopy(description: string) {
       intro.push(line);
     }
   }
-  return { intro: intro.join(" "), specs };
+  // Drop a trailing bare section title (e.g. "მახასიათებლები:") once its rows
+  // were parsed into the specs table — otherwise the prose ends mid-header.
+  while (intro.length && /^[^:]{2,42}:\s*$/.test(intro[intro.length - 1])) {
+    intro.pop();
+  }
+  return { intro: intro.join("\n"), specs };
 }
 
 export function specGroups(specs: ProductSpec[]) {

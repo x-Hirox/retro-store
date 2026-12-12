@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import { getProductById, getProducts } from "../services/productService";
@@ -300,9 +300,9 @@ export default function ProductDetail() {
                 ))}
               </dl>
             ) : null}
-            {copy.intro ? <p className="pd-desc">{copy.intro}</p> : null}
+            {copy.intro ? <ExpandableProductDesc text={copy.intro} /> : null}
             {!facts.length && !copy.intro ? (
-              <p className="pd-desc">{product.description}</p>
+              <ExpandableProductDesc text={product.description} />
             ) : null}
           </div>
         </div>
@@ -622,6 +622,87 @@ export default function ProductDetail() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Preview clamps to roughly gallery height; expand only when copy overflows. */
+function ExpandableProductDesc({ text }: { text: string }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const clipRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [clamped, setClamped] = useState(false);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [text]);
+
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    const clip = clipRef.current;
+    const body = bodyRef.current;
+    if (!wrap || !clip || !body) return;
+
+    const apply = () => {
+      const gallery = document.querySelector(".pd-gallery") as HTMLElement | null;
+      const facts = wrap.closest(".pd-facts") as HTMLElement | null;
+      const specs = facts?.querySelector(".pd-spec-table") as HTMLElement | null;
+      const galleryH = gallery?.getBoundingClientRect().height || 0;
+      const specsH = specs?.getBoundingClientRect().height || 0;
+      const besideGallery = window.matchMedia("(min-width: 1101px)").matches;
+      let preview = 176;
+      if (besideGallery && galleryH > 0) {
+        /* Leave room for the toggle + margins so facts+desc ≈ gallery. */
+        preview = Math.round(galleryH - specsH - 48);
+        preview = Math.max(120, Math.min(280, preview));
+      } else {
+        preview = Math.min(200, Math.max(140, Math.round(window.innerHeight * 0.22)));
+      }
+
+      const full = body.scrollHeight;
+      const needs = full > preview + 6;
+      setClamped(needs);
+
+      if (!needs) {
+        clip.style.maxHeight = "none";
+        return;
+      }
+      clip.style.maxHeight = open ? `${full}px` : `${preview}px`;
+    };
+
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(body);
+    const gallery = document.querySelector(".pd-gallery");
+    if (gallery) ro.observe(gallery);
+    window.addEventListener("resize", apply);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", apply);
+    };
+  }, [text, open]);
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`pd-desc-wrap${clamped ? " is-clamped" : ""}${open ? " is-open" : ""}`}
+    >
+      <div ref={clipRef} className="pd-desc-clip">
+        <p ref={bodyRef} className="pd-desc">
+          {text}
+        </p>
+      </div>
+      {clamped ? (
+        <button
+          type="button"
+          className="pd-desc-more"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? "ნაკლების ნახვა" : "მეტის ნახვა"}
+        </button>
+      ) : null}
     </div>
   );
 }

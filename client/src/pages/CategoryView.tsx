@@ -205,6 +205,22 @@ function hayMatchesCard(hay: string, slug: string, name: string) {
   }
   if (isDsLite) return /ds lite|\bdsl\b/i.test(hay);
   if (isDsi) return /nintendo dsi|\bndsi\b|\bdsi\b/i.test(hay);
+  // Slug `xbox` is Xbox Classic (Original Xbox). A bare token match would also
+  // hit "Xbox 360" / "Xbox One" / "Xbox Series …" — exclude those generations.
+  const isXboxClassic =
+    slug === "xbox" ||
+    name === "xbox classic" ||
+    name === "original xbox";
+  if (isXboxClassic) {
+    const newerXbox =
+      /xbox\s*360|xbox360|xbox\s*one|xboxone|xbox\s*series|xbox-series|xboxseries/i;
+    return (
+      (/\bxbox classic\b/i.test(hay) ||
+        /\boriginal xbox\b/i.test(hay) ||
+        /\bxbox\b/i.test(hay)) &&
+      !newerXbox.test(hay)
+    );
+  }
   const isM15 =
     slug === "m15-pro" || slug === "m15pro" || name === "m15 pro";
   if (isM15) return /m15[\s-]*pro|\bm15pro\b|game\s*stick/i.test(hay);
