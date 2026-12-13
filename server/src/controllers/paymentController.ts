@@ -8,6 +8,63 @@ import {
 } from "../utils/payments.js";
 import { frontendBaseUrl } from "../utils/sendEmail.js";
 import { decrementOrderStock } from "../utils/orderStock.js";
+import { woltDeliveryService } from "../services/woltDeliveryService.js";
+
+/**
+ * After bank payment is confirmed paid: create Wolt delivery (mock or live).
+ * Never called for COD. Safe no-op when deliveryMethod !== "wolt".
+ */
+async function maybeCreateWoltDelivery(
+  order: InstanceType<typeof Order>,
+): Promise<void> {
+  if (order.deliveryMethod !== "wolt") return;
+  if (order.woltDeliveryId) return;
+  if (order.paymentMethod === "cash") return;
+
+  try {
+    const result = await woltDeliveryService.createDeliveryOrder({
+      orderId: String(order._id),
+      totalPrice: order.totalPrice,
+      shippingFee: order.shippingFee,
+      shippingAddress: {
+        fullName: order.shippingAddress?.fullName,
+        phone: order.shippingAddress?.phone,
+        city: order.shippingAddress?.city,
+        address: order.shippingAddress?.address,
+        postalCode: order.shippingAddress?.postalCode,
+      },
+      items: (order.orderItems || []).map((item) => ({
+        title: item.title || "item",
+        quantity: item.quantity,
+        price: item.price || 0,
+      })),
+    });
+    if (result.ok && result.woltDeliveryId) {
+      order.woltDeliveryId = result.woltDeliveryId;
+    }
+    order.statusHistory = [
+      ...(order.statusHistory || []),
+      {
+        status: order.status,
+        at: new Date(),
+        note: result.messageKa,
+      },
+    ];
+  } catch (err) {
+    console.error("Wolt createDeliveryOrder after pay:", err);
+    order.statusHistory = [
+      ...(order.statusHistory || []),
+      {
+        status: order.status,
+        at: new Date(),
+        note:
+          err instanceof Error
+            ? `Wolt მიწოდება ვერ შეიქმნა: ${err.message}`
+            : "Wolt მიწოდება ვერ შეიქმნა",
+      },
+    ];
+  }
+}
 
 async function markOrder(
   order: InstanceType<typeof Order>,
@@ -33,6 +90,9 @@ async function markOrder(
         },
       ];
     }
+    // Plug-in point: real bank webhook/callback already confirmed paid here.
+    // Wolt createDeliveryOrder runs only after that confirmation.
+    await maybeCreateWoltDelivery(order);
   }
   await order.save();
   return order;

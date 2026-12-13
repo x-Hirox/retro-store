@@ -3,6 +3,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import API from "../services/api";
 import { authService } from "../services/authService";
+import {
+  getWoltDeliveryQuote,
+  type DeliveryMethod,
+  type WoltDeliveryQuote,
+} from "../services/woltDeliveryService";
 import { cartTotals, formatGel, getSalePrice } from "../utils/pricing";
 import PaymentMarks from "../components/PaymentMarks";
 import CityPicker from "../components/CityPicker";
@@ -93,18 +98,31 @@ export default function Checkout() {
     customCity: "",
     phone: "",
     paymentMethod: "card",
+    deliveryMethod: "standard" as DeliveryMethod,
   });
+  const [woltQuote, setWoltQuote] = useState<WoltDeliveryQuote | null>(null);
+  const [woltQuoteLoading, setWoltQuoteLoading] = useState(false);
+  const [woltQuoteError, setWoltQuoteError] = useState("");
 
   const money = cartTotals(cart);
   const shippingZone = useMemo(
     () => zoneFromCity(formData.city),
     [formData.city],
   );
-  const shippingFee = shippingFeeForZone(shippingZone);
+  const standardShippingFee = shippingFeeForZone(shippingZone);
   const shippingInfo = shippingMeta(shippingZone);
+  const isWolt = formData.deliveryMethod === "wolt";
+  const shippingFee = isWolt
+    ? woltQuote?.available
+      ? woltQuote.fee
+      : 0
+    : standardShippingFee;
   const totalAmount = money.total + shippingFee;
   const cityOption = shippingOptionForValue(formData.city);
   const needsCustomCity = Boolean(cityOption?.needsCustomCity);
+  const quoteCity = needsCustomCity
+    ? formData.customCity.trim() || formData.city
+    : formData.city;
 
   useEffect(() => {
     if (!fromCart) {
@@ -159,6 +177,54 @@ export default function Checkout() {
       .catch(() => undefined);
   }, []);
 
+  // Wolt mock quote for checkout fee/ETA (no real Wolt API while mock mode).
+  useEffect(() => {
+    if (formData.deliveryMethod !== "wolt") {
+      setWoltQuote(null);
+      setWoltQuoteError("");
+      setWoltQuoteLoading(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setWoltQuoteLoading(true);
+      setWoltQuoteError("");
+      getWoltDeliveryQuote({
+        city: quoteCity,
+        address: formData.address,
+        phone: formData.phone,
+        fullName: formData.fullName,
+      })
+        .then((quote) => {
+          if (cancelled) return;
+          setWoltQuote(quote);
+          if (!quote.available) {
+            setWoltQuoteError(
+              quote.reasonKa || "Wolt Express ამ მისამართზე მიუწვდომელია",
+            );
+          }
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setWoltQuote(null);
+          setWoltQuoteError("Wolt ფასის შეფასება ვერ ჩაიტვირთა");
+        })
+        .finally(() => {
+          if (!cancelled) setWoltQuoteLoading(false);
+        });
+    }, 280);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    formData.deliveryMethod,
+    formData.address,
+    formData.fullName,
+    formData.phone,
+    quoteCity,
+  ]);
+
   const clearFeedback = () => {
     setFormError("");
     setFieldErrors({});
@@ -168,7 +234,19 @@ export default function Checkout() {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     clearFeedback();
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+
+    setFormData((prev) => {
+      const next = { ...prev, [name]: value };
+      // Mutual exclusion: Wolt ↔ COD (cash).
+      if (name === "deliveryMethod" && value === "wolt") {
+        next.paymentMethod = "card";
+      }
+      if (name === "paymentMethod" && value === "cash") {
+        next.deliveryMethod = "standard";
+      }
+      return next;
+    });
   };
 
   const validate = (): FieldErrors => {
@@ -206,6 +284,23 @@ export default function Checkout() {
 
     if (!acceptedReturns) {
       errors.returns = "დაბრუნების წესებს უნდა დაეთანხმო.";
+    }
+
+    if (
+      formData.deliveryMethod === "wolt" &&
+      formData.paymentMethod === "cash"
+    ) {
+      errors.cart = "Wolt Express ხელმისაწვდომია მხოლოდ ონლაინ ბარათით გადახდისას";
+    }
+
+    if (
+      formData.deliveryMethod === "wolt" &&
+      !woltQuoteLoading &&
+      woltQuote &&
+      !woltQuote.available
+    ) {
+      errors.address =
+        woltQuote.reasonKa || "Wolt Express ამ მისამართზე მიუწვდომელია";
     }
 
     return errors;
@@ -258,6 +353,7 @@ export default function Checkout() {
         },
         shippingZone,
         paymentMethod: formData.paymentMethod,
+        deliveryMethod: formData.deliveryMethod,
         totalPrice: totalAmount,
       };
 
@@ -390,34 +486,102 @@ export default function Checkout() {
               </div>
 
               <fieldset className="pay-methods checkout-pay">
+                <legend>მიტანა</legend>
+                <label
+                  className={
+                    formData.deliveryMethod === "standard" ? "on" : ""
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="deliveryMethod"
+                    value="standard"
+                    checked={formData.deliveryMethod === "standard"}
+                    onChange={handleChange}
+                  />
+                  სტანდარტული კურიერი
+                </label>
+                <label
+                  className={`${
+                    formData.deliveryMethod === "wolt" ? "on" : ""
+                  }${
+                    formData.paymentMethod === "cash"
+                      ? " is-disabled"
+                      : ""
+                  }`}
+                  title={
+                    formData.paymentMethod === "cash"
+                      ? "Wolt Express მხოლოდ ონლაინ ბარათით"
+                      : undefined
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="deliveryMethod"
+                    value="wolt"
+                    checked={formData.deliveryMethod === "wolt"}
+                    disabled={formData.paymentMethod === "cash"}
+                    onChange={handleChange}
+                  />
+                  Wolt Express / Wolt Drive
+                </label>
+                {isWolt ? (
+                  <p className="cart-ship-note checkout-pay-note" role="status">
+                    {woltQuoteLoading
+                      ? "Wolt ფასი იტვირთება…"
+                      : woltQuote?.available
+                        ? `Mock ფასი ${formatGel(woltQuote.fee)} · ${woltQuote.etaLabelKa}${
+                            woltQuote.mock || woltQuote.mockMode
+                              ? " (mock)"
+                              : ""
+                          }`
+                        : woltQuoteError ||
+                          "Wolt Express ამ მისამართზე მიუწვდომელია"}
+                  </p>
+                ) : (
+                  <p className="cart-ship-note checkout-pay-note">
+                    {shippingInfo.label}: {shippingInfo.eta}
+                  </p>
+                )}
+              </fieldset>
+
+              <fieldset className="pay-methods checkout-pay">
                 <legend>გადახდა</legend>
-                {(
-                  [
-                    ["card", "ონლაინ — ბარათი / Apple Pay / Google Pay"],
-                    ["cash", "კურიერთან გადახდა"],
-                  ] as const
-                ).map(([value, label]) => (
+                <label
+                  className={formData.paymentMethod === "card" ? "on" : ""}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="card"
+                    checked={formData.paymentMethod === "card"}
+                    onChange={handleChange}
+                  />
+                  ონლაინ — ბარათი / Apple Pay / Google Pay
+                </label>
+                {!isWolt ? (
                   <label
-                    key={value}
-                    className={formData.paymentMethod === value ? "on" : ""}
+                    className={formData.paymentMethod === "cash" ? "on" : ""}
                   >
                     <input
                       type="radio"
                       name="paymentMethod"
-                      value={value}
-                      checked={formData.paymentMethod === value}
+                      value="cash"
+                      checked={formData.paymentMethod === "cash"}
                       onChange={handleChange}
                     />
-                    {label}
+                    კურიერთან გადახდა
                   </label>
-                ))}
+                ) : null}
                 <PaymentMarks />
                 <p className="cart-ship-note checkout-pay-note">
-                  {formData.paymentMethod === "cash"
-                    ? isRegionalShippingZone(shippingZone)
-                      ? t("checkoutCodRegion")
-                      : t("checkoutCodTbilisi")
-                    : t("checkoutPayCard")}
+                  {isWolt
+                    ? "Wolt Express მოითხოვს ონლაინ ბარათით გადახდას. მიტანა შეიქმნება გადახდის დადასტურების შემდეგ."
+                    : formData.paymentMethod === "cash"
+                      ? isRegionalShippingZone(shippingZone)
+                        ? t("checkoutCodRegion")
+                        : t("checkoutCodTbilisi")
+                      : t("checkoutPayCard")}
                 </p>
               </fieldset>
 
@@ -478,8 +642,18 @@ export default function Checkout() {
                 <span>{formatGel(money.total)}</span>
               </div>
               <div className="cart-summary-row">
-                <span>მიტანა ({shippingInfo.label})</span>
-                <span>{formatGel(shippingFee)}</span>
+                <span>
+                  მიტანა (
+                  {isWolt
+                    ? "Wolt Express"
+                    : shippingInfo.label}
+                  )
+                </span>
+                <span>
+                  {isWolt && woltQuoteLoading
+                    ? "…"
+                    : formatGel(shippingFee)}
+                </span>
               </div>
               <div className="cart-summary-row cart-summary-total">
                 <span>სულ ჯამი</span>
@@ -492,7 +666,11 @@ export default function Checkout() {
                 </p>
               ) : null}
               <p className="cart-ship-note">
-                {shippingInfo.label}: {shippingInfo.eta}. {SHIPPING_NOTE_SHORT_KA}
+                {isWolt && woltQuote?.available
+                  ? `Wolt Express: ${woltQuote.etaLabelKa}${
+                      woltQuote.mock || woltQuote.mockMode ? " · mock" : ""
+                    }`
+                  : `${shippingInfo.label}: ${shippingInfo.eta}. ${SHIPPING_NOTE_SHORT_KA}`}
               </p>
             </aside>
           </div>

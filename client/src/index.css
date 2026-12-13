@@ -5704,6 +5704,10 @@ html.fx-cursor select {
 .pd-buy .pay-marks { margin-top: 10px; gap: 6px; }
 .pd-buy .pay-logo { height: 26px; min-width: 40px; padding: 2px 6px; }
 .pd-buy .pay-logo svg { height: 14px; }
+.pd-buy .pay-logo.tbc,
+.pd-buy .pay-logo.bog { min-width: 26px; padding: 2px 4px; }
+.pd-buy .pay-logo.tbc svg,
+.pd-buy .pay-logo.bog svg { height: 16px; width: 16px; }
 .pd-buy .pd-colors { margin: 0 0 12px; }
 .pd-buy .pd-color-label { margin: 0 0 8px; font-size: 0.82rem; }
 .pd-buy .cart-ship-note { font-size: 0.75rem; margin-top: 8px; }
@@ -5722,6 +5726,16 @@ html.fx-cursor select {
   height: 18px;
   width: auto;
   display: block;
+}
+.pay-logo.tbc,
+.pay-logo.bog {
+  min-width: 32px;
+  padding: 4px 6px;
+}
+.pay-logo.tbc svg,
+.pay-logo.bog svg {
+  height: 20px;
+  width: 20px;
 }
 .pd-colors { margin: 4px 0 16px; }
 .pd-color-label {
@@ -6750,6 +6764,13 @@ html.fx-cursor select {
   cursor: pointer;
 }
 .pay-methods label.on { border-color: var(--accent-bright); background: #a855f722; }
+.pay-methods label.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pay-methods label.is-disabled input {
+  cursor: not-allowed;
+}
 .pd-stepper.compact button, .pd-stepper.compact span { min-width: 28px; }
 @media (max-width: 1100px) {
   .pd-layout {

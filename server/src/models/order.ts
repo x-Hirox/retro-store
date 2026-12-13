@@ -33,12 +33,16 @@ export interface IOrder extends Document {
   itemsSubtotal: number;
   shippingFee: number;
   shippingZone: "tbilisi" | "periphery" | "regions" | "highland";
+  /** standard = existing courier; wolt = Wolt Drive (online card only). */
+  deliveryMethod?: "standard" | "wolt";
   totalPrice: number;
   paymentMethod?: string;
   paymentStatus?: "unpaid" | "pending" | "paid" | "failed";
   paymentProvider?: "tbc" | "bog" | null;
   bankPaymentId?: string | null;
   paidAt?: Date | null;
+  /** Set after createDeliveryOrder succeeds (mock or live). */
+  woltDeliveryId?: string | null;
   /** True after stock was decremented for this order (paid online or COD confirmed). */
   stockDecremented?: boolean;
   status: OrderStatus;
@@ -101,6 +105,11 @@ const orderSchema = new Schema<IOrder>(
       enum: ["tbilisi", "periphery", "regions", "highland"],
       default: "tbilisi",
     },
+    deliveryMethod: {
+      type: String,
+      enum: ["standard", "wolt"],
+      default: "standard",
+    },
     totalPrice: {
       type: Number,
       required: true,
@@ -122,6 +131,7 @@ const orderSchema = new Schema<IOrder>(
     },
     bankPaymentId: { type: String, default: null },
     paidAt: { type: Date, default: null },
+    woltDeliveryId: { type: String, default: null },
     stockDecremented: {
       type: Boolean,
       default: false,

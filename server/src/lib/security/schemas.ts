@@ -39,6 +39,7 @@ export const createOrderBodySchema = z.object({
     .passthrough(),
   paymentMethod: z.string().trim().max(32).optional(),
   shippingZone: z.string().trim().max(32).optional(),
+  deliveryMethod: z.enum(["standard", "wolt"]).optional(),
   turnstileToken: z.string().trim().min(1).max(2048).optional(),
 });
 

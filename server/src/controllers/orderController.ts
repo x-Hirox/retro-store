@@ -31,6 +31,7 @@ import {
   shouldRestoreOrderStock,
 } from "../utils/orderStock.js";
 import { notifyNewOrderTelegram } from "../utils/telegramNotify.js";
+import { woltDeliveryService } from "../services/woltDeliveryService.js";
 
 function unitPrice(
   product: {
@@ -182,8 +183,13 @@ export const addOrderItems = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { orderItems, shippingAddress, paymentMethod, shippingZone } =
-      req.body;
+    const {
+      orderItems,
+      shippingAddress,
+      paymentMethod,
+      shippingZone,
+      deliveryMethod,
+    } = req.body;
 
     if (!req.user?.id) {
       res.status(401).json({ message: "ტოკენი არ მოიძებნა, წვდომა აკრძალულია" });
@@ -288,16 +294,52 @@ export const addOrderItems = async (
     const pay = (allowedPay.includes(String(paymentMethod))
       ? String(paymentMethod)
       : "card") as PayMethod;
+    const delivery =
+      String(deliveryMethod || "").toLowerCase() === "wolt"
+        ? "wolt"
+        : "standard";
+    const cash = pay === "cash";
+
+    // Wolt Drive is online-card only — reject COD + Wolt combinations.
+    if (delivery === "wolt" && cash) {
+      res.status(400).json({
+        message:
+          "Wolt Express ხელმისაწვდომია მხოლოდ ონლაინ ბარათით გადახდისას",
+      });
+      return;
+    }
+
     const zone = resolveShippingZone(address.city, shippingZone);
-    const shippingFee = shippingFeeForZone(zone);
+    let shippingFee = shippingFeeForZone(zone);
+    let woltQuoteId: string | undefined;
+
+    if (delivery === "wolt") {
+      const quote = await woltDeliveryService.getDeliveryQuote({
+        city: address.city,
+        address: address.address,
+        phone: address.phone,
+        fullName: address.fullName,
+        postalCode: address.postalCode,
+      });
+      if (!quote.available) {
+        res.status(400).json({
+          message: quote.reasonKa || "Wolt Express ამ მისამართზე მიუწვდომელია",
+        });
+        return;
+      }
+      shippingFee = quote.fee;
+      woltQuoteId = quote.quoteId;
+    }
+
     const total =
       Math.round((itemsSubtotal + shippingFee) * 100) / 100;
 
-    const cash = pay === "cash";
     const initialStatus: OrderStatus = cash ? COD_INITIAL_STATUS : "Pending";
     const historyNote = cash
       ? "კურიერთან გადახდა — ელოდება ტელეფონით/შეტყობინებით დადასტურებას"
-      : "შეკვეთა მიღებულია — მარაგი ჩამოიჭრება გადახდის დადასტურებისას";
+      : delivery === "wolt"
+        ? "Wolt Express — მიტანის შეკვეთა შეიქმნება ონლაინ გადახდის დადასტურების შემდეგ"
+        : "შეკვეთა მიღებულია — მარაგი ჩამოიჭრება გადახდის დადასტურებისას";
 
     const order = new Order({
       user: req.user.id,
@@ -306,12 +348,21 @@ export const addOrderItems = async (
       itemsSubtotal: Math.round(itemsSubtotal * 100) / 100,
       shippingFee,
       shippingZone: zone,
+      deliveryMethod: delivery,
       totalPrice: total,
       paymentMethod: pay,
       paymentStatus: "unpaid",
       stockDecremented: false,
       status: initialStatus,
-      statusHistory: [{ status: initialStatus, at: new Date(), note: historyNote }],
+      statusHistory: [
+        {
+          status: initialStatus,
+          at: new Date(),
+          note: woltQuoteId
+            ? `${historyNote} (quote ${woltQuoteId})`
+            : historyNote,
+        },
+      ],
     });
 
     const createdOrder = await order.save();

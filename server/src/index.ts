@@ -9,6 +9,7 @@ import orderRoutes from "./routes/orderRoutes.js";
 import contentRoutes from "./routes/contentRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
+import deliveryRoutes from "./routes/deliveryRoutes.js";
 import {
   bogCallback,
   paymentReturn,
@@ -102,6 +103,7 @@ app.use((req, _res, next) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/delivery", deliveryRoutes);
 app.use("/api/content", contentRoutes);
 app.use("/api/categories", categoryRoutes);
 
