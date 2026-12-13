@@ -15,6 +15,21 @@ import { useCart } from "../context/CartContext";
 import { optimizedImage } from "../utils/optimizedImage";
 import { useLang } from "../i18n/LanguageContext";
 import FavoriteHeart from "./FavoriteHeart";
+import { isConsoleProduct } from "../utils/productKind";
+import { productCondition } from "../utils/productCondition";
+
+/** Amber "დარჩა X" on cards: stock 1–3, except used single-unit consoles. */
+function showLowStockBadge(product: IProduct, left: number): boolean {
+  if (left <= 0 || left > 3) return false;
+  if (
+    left === 1 &&
+    isConsoleProduct(product) &&
+    productCondition(product) === "used"
+  ) {
+    return false;
+  }
+  return true;
+}
 
 function CartIcon() {
   return (
@@ -59,7 +74,7 @@ function ProductCard({ product }: { product: IProduct }) {
   const range = saleRange(product);
   const left = totalStock(product);
   const sold = left <= 0;
-  const low = !sold && left <= 3;
+  const low = showLowStockBadge(product, left);
   const fromPrice = range.min !== range.max;
   const colors = productColors(product);
   // At rest: admin მთავარი ფოტო. After swatch click: that color's photo (or main).
