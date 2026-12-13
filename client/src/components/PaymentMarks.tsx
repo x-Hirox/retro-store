@@ -61,6 +61,26 @@ function GPayMark() {
   );
 }
 
+function CashMark() {
+  return (
+    <svg viewBox="0 0 40 22" aria-hidden="true">
+      <rect x="1" y="3" width="38" height="16" rx="3" fill="#15803d" />
+      <circle cx="20" cy="11" r="5.2" fill="#bbf7d0" />
+      <text
+        x="20"
+        y="14.2"
+        textAnchor="middle"
+        fontFamily="Arial, sans-serif"
+        fontSize="9"
+        fontWeight="800"
+        fill="#14532d"
+      >
+        ₾
+      </text>
+    </svg>
+  );
+}
+
 /** Official TBC three-petal mark (developers.tbcbank.ge), white on brand blue. */
 function TbcMark() {
   return (
@@ -132,11 +152,23 @@ const MARKS = [
   { id: "bog", label: "BOG", node: <BogMark /> },
 ];
 
-export default function PaymentMarks() {
+const CASH_MARK = { id: "cash", label: "ნაღდი", node: <CashMark /> };
+
+type PaymentMarksProps = {
+  className?: string;
+  /** Footer strip includes cash / courier cash badge. */
+  includeCash?: boolean;
+};
+
+export default function PaymentMarks({ className, includeCash = false }: PaymentMarksProps) {
+  const marks = includeCash ? [...MARKS, CASH_MARK] : MARKS;
   return (
-    <div className="pay-marks" aria-label="გადახდის მეთოდები">
-      {MARKS.map((mark) => (
-        <span key={mark.id} className={`pay-logo is-hot ${mark.id}`} title={mark.label}>
+    <div
+      className={["pay-marks", className].filter(Boolean).join(" ")}
+      aria-label="გადახდის მეთოდები"
+    >
+      {marks.map((mark) => (
+        <span key={mark.id} className={`pay-logo ${mark.id}`} aria-label={mark.label}>
           {mark.node}
         </span>
       ))}

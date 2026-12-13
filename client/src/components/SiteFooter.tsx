@@ -16,16 +16,7 @@ import {
   YoutubeMark,
 } from "./FooterMarks";
 import { listedSocials } from "../utils/socials";
-
-const PAYMENTS = [
-  "Visa",
-  "Mastercard",
-  "Apple Pay",
-  "Google Pay",
-  "TBC Pay",
-  "BOG Pay",
-  "ნაღდი",
-];
+import PaymentMarks from "./PaymentMarks";
 
 export default function SiteFooter() {
   const location = useLocation();
@@ -60,11 +51,9 @@ export default function SiteFooter() {
         </div>
         <div>
           <h4>გადახდები</h4>
-          <p className="footer-note">Visa, Mastercard, Apple Pay, Google Pay, TBC Pay, BOG Pay და ნაღდი / კურიერი.</p>
           <p className="footer-note">
             მიწოდება: თბილისი 10 ₾ · შემოგარენი/რეგიონები/მაღალმთიანი 15 ₾.
           </p>
-          <p className="footer-note">გარანტია ამ ეტაპზე არ არის.</p>
         </div>
         {socials.length > 0 && (
           <div>
@@ -97,12 +86,8 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      <div className="footer-pay" aria-label="გადახდის მეთოდები">
-        {PAYMENTS.map((label) => (
-          <span key={label} className="pay-badge is-hot">
-            {label}
-          </span>
-        ))}
+      <div className="footer-pay">
+        <PaymentMarks includeCash />
       </div>
 
       <p className="footer-copy">

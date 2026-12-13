@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
   getProducts,
-  invalidateProducts,
+  peekProducts,
   subscribeProducts,
 } from "../services/productService";
-import { getCategories } from "../services/categoryService";
+import { getCategories, peekCategories } from "../services/categoryService";
 import type { ICategory, IProduct } from "../types";
 import ProductCard from "../components/ProductCard";
 import SoldProductsSection from "../components/SoldProductsSection";
@@ -26,16 +26,31 @@ function isGiftProduct(product: IProduct, giftCategoryIds: Set<string>) {
 
 export default function Gifts() {
   const { t } = useLang();
-  const [products, setProducts] = useState<IProduct[]>([]);
-  const [categories, setCategories] = useState<ICategory[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<IProduct[]>(
+    () => peekProducts() || [],
+  );
+  const [categories, setCategories] = useState<ICategory[]>(
+    () => peekCategories() || [],
+  );
+  const [loading, setLoading] = useState(() => !peekProducts());
+
+  // Same soft seed as CategoryView: paint cache before paint, no full-page flash.
+  useLayoutEffect(() => {
+    const cachedProducts = peekProducts();
+    const cachedCats = peekCategories();
+    if (cachedProducts) {
+      setProducts(cachedProducts);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+    if (cachedCats) setCategories(cachedCats);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    // Always refetch — sessionStorage can keep old tags (e.g. mistaken საჩუქარი).
-    invalidateProducts();
     Promise.all([
-      getProducts({ force: true }),
+      getProducts(),
       getCategories().catch(() => [] as ICategory[]),
     ])
       .then(([data, cats]) => {
@@ -45,8 +60,10 @@ export default function Gifts() {
       })
       .catch(() => {
         if (cancelled) return;
-        setProducts([]);
-        setCategories([]);
+        if (!peekProducts()) {
+          setProducts([]);
+          setCategories([]);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -109,7 +126,7 @@ export default function Gifts() {
       </div>
       <p style={{ textAlign: "center", marginBottom: 28 }}>{t("giftsLead")}</p>
       {loading ? (
-        <p style={{ textAlign: "center" }}>იტვირთება...</p>
+        <p style={{ textAlign: "center" }}>{t("loading")}</p>
       ) : activeGifts.length === 0 && soldGifts.length === 0 ? (
         <div className="shop-empty-state">
           <p style={{ margin: 0 }}>{t("noProducts")}</p>
