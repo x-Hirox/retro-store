@@ -305,81 +305,17 @@ const COLOR_PRESETS: PrimaryColor[] = [
   { name: "თეთრი", hex: "#f4f4f5" },
 ];
 
-/** Top-of-form: color of *this* listing (optional label when no extras). */
-export function ProductPrimaryColorField({
-  value,
-  onChange,
-}: {
-  value: PrimaryColor | null;
-  onChange: (next: PrimaryColor | null) => void;
-}) {
-  const selected = String(value?.name || "").trim();
-  return (
-    <div className="color-admin color-admin-primary">
-      <h4 className="color-admin-title">პროდუქტის ფერი</h4>
-      <p className="image-url-hint">
-        ამ ლისტინგის საკუთარი ფერი (მაგ. თეთრი PSP 3000). ერთფერიან პროდუქტზე
-        მარაგი ზემოთ რჩება — აქ მხოლოდ სახელი/ეტიკეტია, არა ცალკე ვარიანტი.
-      </p>
-      <div className="color-admin-presets">
-        {COLOR_PRESETS.map((preset) => {
-          const on = selected === preset.name;
-          return (
-            <button
-              key={preset.name}
-              type="button"
-              className={`color-admin-preset${on ? " is-on" : ""}`}
-              aria-pressed={on}
-              onClick={() => onChange(on ? null : { ...preset })}
-            >
-              <i style={{ background: preset.hex }} />
-              {preset.name}
-            </button>
-          );
-        })}
-        {selected && !COLOR_PRESETS.some((p) => p.name === selected) ? (
-          <button
-            type="button"
-            className="color-admin-preset is-on"
-            aria-pressed
-            onClick={() => onChange(null)}
-          >
-            <i style={{ background: value?.hex || "#111111" }} />
-            {selected}
-          </button>
-        ) : null}
-        {selected ? (
-          <button
-            type="button"
-            className="color-admin-preset"
-            onClick={() => onChange(null)}
-          >
-            გასუფთავება
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/** Bottom: extra color variants the buyer picks (colors[1+]). */
+/** Unified color variants — every selectable color lives here (not on the cover). */
 export function ProductColorsField({
   colors,
   onChange,
-  reservedName,
-  primaryStock = 0,
 }: {
   colors: IProductColor[];
   onChange: (colors: IProductColor[]) => void;
-  /** Primary listing color — cannot be added again as an extra. */
-  reservedName?: string;
-  primaryStock?: number;
 }) {
-  const reserved = String(reservedName || "").trim().toLowerCase();
   const add = (preset?: PrimaryColor) => {
     if (colors.length >= 7) return;
     const name = preset?.name || "";
-    if (name && reserved && name.toLowerCase() === reserved) return;
     if (name && colors.some((item) => item.name === name)) return;
     onChange([
       ...colors,
@@ -393,39 +329,31 @@ export function ProductColorsField({
     );
   };
 
-  const extraTotal = colors.reduce(
+  const named = colors.filter((item) => item.name.trim());
+  const grand = named.reduce(
     (sum, item) => sum + Math.max(0, Number(item.stock) || 0),
     0,
   );
-  const grand =
-    Math.max(0, Number(primaryStock) || 0) +
-    (colors.length > 0 ? extraTotal : 0);
 
   return (
     <div className="color-admin">
-      <h4 className="color-admin-title">დამატებითი ფერები</h4>
+      <h4 className="color-admin-title">ფერების ვარიანტები</h4>
       <p className="image-url-hint">
-        სხვა ფერის ვარიანტები იგივე პროდუქტზე (მყიდველი ირჩევს). მაგ. მწვანე /
-        ოქროსფერი — ცალკე ცალი, ფოტო და სურვილისამებრ ფასი. 2+ ფერი ჩანს
-        საიტზე swatch-ებით.
+        ყველა არჩევადი ფერი აქაა (მაგ. შავი, იასამნისფერი). ზედა ატვირთვა =
+        ზოგადი cover. თითო ვარიანტს აქვს swatch, მარაგი, სურვილისამებრ ფასი და
+        საკუთარი ფოტო. სულ მარაგი = ვარიანტების ჯამი.
       </p>
-      {colors.length > 0 && (
+      {named.length > 0 && (
         <p className="color-admin-total">
           სულ მარაგი {grand} ცალი
-          {reservedName
-            ? ` · ${reservedName} ${Math.max(0, Number(primaryStock) || 0)}`
-            : ""}
-          {colors
-            .filter((item) => item.name.trim())
+          {named
             .map((item) => ` · ${item.name} ${Number(item.stock) || 0}`)
             .join("")}
         </p>
       )}
       <div className="color-admin-presets">
         {COLOR_PRESETS.map((preset) => {
-          const blocked =
-            (reserved && preset.name.toLowerCase() === reserved) ||
-            colors.some((item) => item.name === preset.name);
+          const blocked = colors.some((item) => item.name === preset.name);
           return (
             <button
               key={preset.name}
@@ -511,7 +439,7 @@ export function ProductColorsField({
             value={item.imageUrl || ""}
             onChange={(url) => patch(index, { imageUrl: url })}
             required={false}
-            hint="ამ ფერის მთავარი ფოტო. თუ ცარიელია, საიტი მთავარ სურათს გამოიყენებს."
+            hint="ამ ფერის ფოტო(ები). ცარიელი = საიტი ზოგად cover-ს აჩვენებს."
           />
           <button
             type="button"

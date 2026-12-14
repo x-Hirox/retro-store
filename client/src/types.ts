@@ -17,8 +17,9 @@ export interface IProduct {
   images?: string[];
   /** Canonical https://www.youtube.com/watch?v={ID}; empty when unset. */
   youtubeUrl?: string;
+  /** Unified selectable color variants (swatch + stock + optional image/price). */
   colors?: IProductColor[];
-  /** Optional label for this listing’s own color when `colors` is empty. */
+  /** Legacy single-color label when `colors` is empty; mirrored from colors[0] on save. */
   colorName?: string;
   colorHex?: string;
   category: string;

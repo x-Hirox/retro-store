@@ -25,7 +25,8 @@ import {
   availableStock,
   cartLineKey,
   colorStock,
-  pickColor,
+  findColor,
+  firstInStockColor,
   productColors,
   productPhotos,
   totalStock,
@@ -94,7 +95,8 @@ export default function ProductDetail() {
       .then((data) => {
         if (cancelled) return;
         setProduct(data);
-        setColorName(productColors(data)[0]?.name || "");
+        // Cover-first: no color selected until the shopper clicks a swatch.
+        setColorName("");
         trackRecentlyViewed(data);
         setLoading(false);
         getProducts()
@@ -208,14 +210,23 @@ export default function ProductDetail() {
   }
 
   const colors = productColors(product);
-  const selected = pickColor(product, colorName);
-  const stock = availableStock(product, colorName);
+  const selected = colorPicked ? findColor(product, colorName) : undefined;
+  const priced = selected
+    ? withSelectedColor(product, selected.name)
+    : withSelectedColor(product, undefined);
+  const stock = selected
+    ? availableStock(product, selected.name)
+    : totalStock(product);
   const anyLeft = totalStock(product) > 0;
-  const line = withSelectedColor(product, colorName);
-  const sale = getSalePrice(line);
+  const sale = getSalePrice(priced);
   const inCart =
-    cart.find((item) => cartLineKey(item) === cartLineKey(line))?.quantity ?? 0;
-  const maxQty = Math.max(1, stock);
+    cart.find((item) => cartLineKey(item) === cartLineKey(priced))
+      ?.quantity ?? 0;
+  const autoColor = firstInStockColor(product);
+  const maxQty = Math.max(
+    1,
+    selected ? colorStock(selected) : autoColor ? colorStock(autoColor) : stock,
+  );
   const photos = productPhotos(product, colorPicked ? colorName : undefined);
   const brandCrumb =
     inferProductBrand(product) || product.category || "კატეგორია";
@@ -242,7 +253,19 @@ export default function ProductDetail() {
   )}`;
 
   const add = (goCheckout: boolean, withBundle = false) => {
-    addToCart(line, qty, { drawer: !goCheckout });
+    // Variants present but no swatch yet → auto-select first in-stock color.
+    let chosen = selected?.name || "";
+    if (colors.length > 0 && !chosen) {
+      const auto = firstInStockColor(product);
+      if (!auto) return;
+      chosen = auto.name;
+      setColorName(chosen);
+      setColorPicked(true);
+      setPhoto(0);
+    }
+    const cartLine = withSelectedColor(product, chosen || undefined);
+    if ((cartLine.stock ?? 0) <= 0) return;
+    addToCart(cartLine, qty, { drawer: !goCheckout });
     if (withBundle && bundleMate && totalStock(bundleMate) > 0) {
       addToCart(bundleMate, 1, { drawer: !goCheckout });
     }
@@ -329,11 +352,13 @@ export default function ProductDetail() {
               <span>თბილისი</span>
             </div>
 
-            {colors.length > 1 && (
+            {colors.length > 0 && (
               <div className="pd-colors">
                 <p className="pd-color-label">
                   {t("colorLabel")}:{" "}
-                  <strong>{selected?.name || "—"}</strong>
+                  <strong>
+                    {selected?.name || (colorPicked ? "—" : "აირჩიე")}
+                  </strong>
                 </p>
                 <div
                   className="pd-dots"
@@ -342,7 +367,7 @@ export default function ProductDetail() {
                 >
                   {colors.map((item) => {
                     const left = colorStock(item);
-                    const on = item.name === selected?.name;
+                    const on = Boolean(selected && item.name === selected.name);
                     return (
                       <button
                         key={item.name}

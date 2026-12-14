@@ -16,7 +16,6 @@ import AdminContent from "./AdminContent";
 import ImageUrlField, {
   GalleryImagesField,
   ProductColorsField,
-  ProductPrimaryColorField,
 } from "../components/ImageUrlField";
 import AdminDashboard from "./admin/AdminDashboard";
 import AdminOrders from "./admin/AdminOrders";
@@ -60,10 +59,10 @@ import {
   type ProductKind,
 } from "../utils/productKind";
 import {
+  adminColorVariants,
   buildColorPayload,
-  splitAdminColors,
+  colorStock,
   totalStock,
-  type PrimaryColor,
 } from "../utils/productColors";
 import { toYoutubeEmbedUrl, toYoutubeWatchUrl } from "../utils/youtube";
 
@@ -105,8 +104,7 @@ export default function Admin() {
   const [isBestSeller, setIsBestSeller] = useState(false);
   const [condition, setCondition] = useState<ProductCondition | "">("");
   const [kind, setKind] = useState<ProductKind | "">("");
-  const [primaryColor, setPrimaryColor] = useState<PrimaryColor | null>(null);
-  const [extraColors, setExtraColors] = useState<IProductColor[]>([]);
+  const [variantColors, setVariantColors] = useState<IProductColor[]>([]);
   const [saveStatus, setSaveStatus] = useState<AdminSaveStatus | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -265,12 +263,15 @@ export default function Admin() {
             ? "აირჩიე მდგომარეობა: ახალი, მეორადი ან შეკეთებული."
           : !isBannerEditor && !price
             ? "ჩაწერე ფასი."
-            : !isBannerEditor && stock === ""
-              ? "ჩაწერე მარაგი."
+            : !isBannerEditor &&
+                variantColors.filter((item) => item.name.trim()).length === 0 &&
+                stock === ""
+              ? "ჩაწერე მარაგი (ან დაამატე ფერის ვარიანტები)."
               : !isBannerEditor &&
-                  extraColors.filter((item) => item.name.trim()).length > 0 &&
-                  !String(primaryColor?.name || "").trim()
-                ? "დამატებითი ფერებისთვის ჯერ აირჩიე პროდუქტის ფერი ზემოთ."
+                  variantColors.some(
+                    (item) => item.name.trim() === "" && (item.stock || item.imageUrl),
+                  )
+                ? "ფერის ვარიანტს სახელი სჭირდება."
                 : "";
     if (missing) {
       setSaveStatus({ kind: "err", text: missing });
@@ -285,8 +286,7 @@ export default function Admin() {
       const colorPayload = isBannerEditor
         ? { colors: [] as IProductColor[], colorName: "", colorHex: "", stock: 1 }
         : buildColorPayload(
-            primaryColor,
-            extraColors,
+            variantColors,
             Math.max(0, Number(stock) || 0),
           );
       const bannerCategory = category.startsWith("banner")
@@ -415,10 +415,15 @@ export default function Admin() {
     setCondition(isBannerProduct(p) ? "" : productCondition(p));
     setKind(isBannerProduct(p) ? "" : productKind(p));
     {
-      const split = splitAdminColors(p);
-      setPrimaryColor(split.primary);
-      setExtraColors(split.extras);
-      setStock(String(split.primaryStock));
+      const variants = adminColorVariants(p);
+      setVariantColors(variants);
+      setStock(
+        String(
+          variants.length > 0
+            ? variants.reduce((sum, item) => sum + colorStock(item), 0)
+            : Math.max(0, Math.floor(Number(p.stock) || 0)),
+        ),
+      );
     }
     setSaveStatus(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -442,8 +447,7 @@ export default function Admin() {
     setIsBestSeller(false);
     setCondition("");
     setKind("");
-    setPrimaryColor(null);
-    setExtraColors([]);
+    setVariantColors([]);
     setSaveStatus(null);
     setSaving(false);
   };
@@ -630,43 +634,51 @@ export default function Admin() {
                   <input
                     type="number"
                     placeholder="მარაგი"
-                    value={stock}
+                    value={
+                      variantColors.some((item) => item.name.trim())
+                        ? String(
+                            variantColors
+                              .filter((item) => item.name.trim())
+                              .reduce(
+                                (sum, item) =>
+                                  sum + Math.max(0, Number(item.stock) || 0),
+                                0,
+                              ),
+                          )
+                        : stock
+                    }
                     onChange={(e) => setStock(e.target.value)}
                     min={0}
+                    disabled={variantColors.some((item) => item.name.trim())}
                     style={inputStyle}
+                    title={
+                      variantColors.some((item) => item.name.trim())
+                        ? "ვარიანტების ჯამი — შეცვალე ქვემოთ ფერების ვარიანტებში"
+                        : undefined
+                    }
                   />
                 </div>
               )}
 
-              {!isBannerEditor && (
-                <>
-                  <ProductPrimaryColorField
-                    value={primaryColor}
-                    onChange={setPrimaryColor}
-                  />
-                  {extraColors.filter((item) => item.name.trim()).length > 0 ? (
-                    <p className="admin-muted" style={{ margin: 0 }}>
-                      ზედა მარაგი = ამ პროდუქტის (
-                      {primaryColor?.name || "მთავარი"}
-                      ) ცალი. სულ:{" "}
-                      {Math.max(0, Number(stock) || 0) +
-                        extraColors
-                          .filter((item) => item.name.trim())
-                          .reduce(
-                            (sum, item) =>
-                              sum + Math.max(0, Number(item.stock) || 0),
-                            0,
-                          )}{" "}
-                      ცალი.
-                    </p>
-                  ) : null}
-                </>
-              )}
+              {!isBannerEditor &&
+              variantColors.some((item) => item.name.trim()) ? (
+                <p className="admin-muted" style={{ margin: 0 }}>
+                  სულ მარაგი = ფერების ვარიანტების ჯამი (
+                  {variantColors
+                    .filter((item) => item.name.trim())
+                    .reduce(
+                      (sum, item) =>
+                        sum + Math.max(0, Number(item.stock) || 0),
+                      0,
+                    )}{" "}
+                  ცალი). ზედა ველი მხოლოდ წასაკითხია.
+                </p>
+              ) : null}
 
               <p className="admin-muted" style={{ margin: 0 }}>
                 {isBannerEditor
                   ? "ბანერის სურათი Cloudinary-ზე ადის ამ ფორმიდან — აირჩიე ფაილი."
-                  : "მთავარი ფოტო კვადრატული უნდა იყოს (1:1, მაგ. 1200×1200 JPG/WebP). ფართო ბანერი ბარათზე და გვერდზე ცარიელ ადგილს ტოვებს."}
+                  : "ზოგადი / მთავარი cover — კვადრატი 1:1 (მაგ. 1200×1200). ფერის ფოტოები ქვემოთ ვარიანტებშია."}
               </p>
               <ImageUrlField
                 value={imageUrl}
@@ -674,7 +686,7 @@ export default function Admin() {
                 hint={
                   isBannerEditor
                     ? "ბანერის ფოტო — ფართო JPG/WebP. ფაილი ადის Cloudinary-ზე."
-                    : "მთავარი ფოტო — კვადრატი 1:1 (1200×1200). ფაილი ადის Cloudinary-ზე."
+                    : "ზოგადი cover (მთავარი ფოტო) — კვადრატი 1:1. ფაილი ადის Cloudinary-ზე."
                 }
               />
               {!isBannerEditor && (
@@ -703,10 +715,8 @@ export default function Admin() {
                     </div>
                   ) : null}
                   <ProductColorsField
-                    colors={extraColors}
-                    onChange={setExtraColors}
-                    reservedName={primaryColor?.name}
-                    primaryStock={Math.max(0, Number(stock) || 0)}
+                    colors={variantColors}
+                    onChange={setVariantColors}
                   />
                 </>
               )}
