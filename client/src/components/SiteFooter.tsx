@@ -95,6 +95,12 @@ export default function SiteFooter() {
         <Link to="/returns" className="footer-legal">
           დაბრუნება
         </Link>
+        <Link to="/terms" className="footer-legal">
+          პირობები
+        </Link>
+        <Link to="/privacy" className="footer-legal">
+          კონფიდენციალობა
+        </Link>
       </p>
     </footer>
   );

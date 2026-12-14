@@ -10,12 +10,15 @@ import contentRoutes from "./routes/contentRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
 import deliveryRoutes from "./routes/deliveryRoutes.js";
+import policyPageRoutes from "./routes/policyPageRoutes.js";
+import invoiceRoutes from "./routes/invoiceRoutes.js";
 import {
   bogCallback,
   paymentReturn,
   tbcCallback,
 } from "./controllers/paymentController.js";
 import { seedContentIfEmpty } from "./utils/seedContent.js";
+import { ensurePolicyPages } from "./utils/policyPageSeed.js";
 import { securityHeaders } from "./utils/security.js";
 import { seoCrawlerMiddleware } from "./middleware/seoCrawler.js";
 import {
@@ -106,6 +109,8 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/delivery", deliveryRoutes);
 app.use("/api/content", contentRoutes);
 app.use("/api/categories", categoryRoutes);
+app.use("/api/policy-pages", policyPageRoutes);
+app.use("/api/invoices", invoiceRoutes);
 
 app.get("/", (_req, res) => {
   res.status(200).send("Retro-Store API is running successfully!");
@@ -134,6 +139,11 @@ mongoose
       await seedContentIfEmpty();
     } catch (err) {
       console.error("seedContentIfEmpty:", err);
+    }
+    try {
+      await ensurePolicyPages();
+    } catch (err) {
+      console.error("ensurePolicyPages:", err);
     }
     app.listen(PORT, () => {
       console.log(`სერვერი გაეშვა პორტზე: ${PORT}`);

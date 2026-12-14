@@ -610,17 +610,51 @@ div[style*="background-color: var(--code-bg)"]:hover {
 }
 
 @media (max-width: 768px) {
-  /* Legacy stacked nav — keep compact header as a slim single row + category bar */
+  /*
+    Compact header on phone/tablet portrait: logo + actions on row 1,
+    full-width search on row 2. Avoids the crushed circular search icon
+    when arcade/fav/cart/profile/lang compete for one 400px row.
+  */
   .site-header--compact .nav-container {
     display: grid !important;
-    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-areas:
+      "logo actions"
+      "search search" !important;
     flex-direction: row !important;
     align-items: center !important;
-    gap: 6px 8px !important;
-    padding: 0 10px 0 20px !important;
+    gap: 8px 10px !important;
+    padding: 8px 10px 10px 12px !important;
     text-align: left !important;
-    height: 52px !important;
-    min-height: 52px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .site-header--compact.is-scrolled .nav-container {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .site-header--compact .site-logo {
+    grid-area: logo;
+  }
+  .site-header--compact .search-box-wrapper {
+    grid-area: search;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+    justify-self: stretch;
+    margin: 0 !important;
+  }
+  .site-header--compact .nav-links-wrapper {
+    grid-area: actions;
+    justify-self: end;
+    min-width: 0;
+  }
+  .site-header--compact .search-form input {
+    height: 40px;
+    font-size: 0.92rem;
+  }
+  .site-header--compact.is-scrolled .search-form input {
+    height: 36px;
   }
   .site-header--compact .main-nav-bar,
   .site-category-bar.main-nav-bar {
@@ -628,7 +662,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
     gap: 4px;
     min-height: 36px;
   }
-  .site-header--compact .nav-container > div {
+  .site-header--compact .nav-container > div:not(.search-box-wrapper) {
     width: auto !important;
     max-width: none !important;
     margin: 0 !important;
@@ -9644,4 +9678,184 @@ body,
     width: 40px;
     height: 40px;
   }
+}
+
+/* —— Legal / policy pages —— */
+.legal-page {
+  max-width: 760px;
+  margin: 40px auto;
+  padding: 0 20px 64px;
+  color: var(--text);
+}
+.legal-page h1 {
+  color: var(--text-h);
+  margin-bottom: 12px;
+  font-size: clamp(1.45rem, 2.4vw, 1.85rem);
+}
+.legal-page-note {
+  color: var(--muted, var(--text));
+  font-size: 0.92rem;
+  margin-bottom: 24px;
+}
+.legal-plain {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  background: var(--code-bg, #f8fafc);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 16px;
+  padding: 24px;
+}
+.legal-markdown {
+  line-height: 1.65;
+  background: var(--code-bg, #f8fafc);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 16px;
+  padding: 24px;
+}
+.legal-markdown h1,
+.legal-markdown h2,
+.legal-markdown h3 {
+  color: var(--text-h);
+  margin: 1.15em 0 0.45em;
+  line-height: 1.3;
+}
+.legal-markdown h1 { font-size: 1.35rem; }
+.legal-markdown h2 { font-size: 1.2rem; }
+.legal-markdown h3 { font-size: 1.05rem; }
+.legal-markdown p { margin: 0.55em 0; }
+.legal-markdown ul {
+  margin: 0.45em 0 0.75em;
+  padding-left: 1.25em;
+}
+.legal-markdown li { margin: 0.25em 0; }
+.legal-markdown code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  background: rgba(15, 23, 42, 0.06);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+.legal-markdown a {
+  color: var(--accent, #2563eb);
+  text-decoration: underline;
+}
+
+.footer-copy .footer-legal + .footer-legal {
+  margin-left: 10px;
+}
+
+/* —— Admin: policy pages + invoices —— */
+.admin-policy-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .admin-policy-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.admin-policy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.admin-policy-item {
+  text-align: left;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #111827;
+}
+.admin-policy-item span {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+.admin-policy-item.on,
+.admin-policy-item:hover {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+.admin-policy-textarea {
+  width: 100%;
+  min-height: 280px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px;
+  background: #fff;
+  color: #111827;
+}
+.admin-policy-preview {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e5e7eb;
+}
+.admin-policy-preview h4 {
+  margin: 0 0 10px;
+  color: #111827;
+}
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: #374151;
+  font-size: 0.86rem;
+}
+.admin-field input,
+.admin-field select,
+.admin-field textarea {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  background: #fff;
+  color: #111827;
+}
+.admin-invoice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.admin-invoice-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.admin-invoice-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 110px 40px;
+  gap: 8px;
+  align-items: center;
+}
+.admin-invoice-line input {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  background: #fff;
+  color: #111827;
+}
+.admin-invoice-preview {
+  margin-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 12px;
+}
+.admin-invoice-frame {
+  width: 100%;
+  min-height: 640px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
 }

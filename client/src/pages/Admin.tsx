@@ -21,6 +21,8 @@ import ImageUrlField, {
 import AdminDashboard from "./admin/AdminDashboard";
 import AdminOrders from "./admin/AdminOrders";
 import AdminCustomers from "./admin/AdminCustomers";
+import AdminPolicyPages from "./admin/AdminPolicyPages";
+import AdminInvoices from "./admin/AdminInvoices";
 import { getPlatformCards } from "../services/contentService";
 import { getCategories } from "../services/categoryService";
 import { comparePlatformCards } from "../utils/platformCatalog";
@@ -71,6 +73,8 @@ type Tab =
   | "products"
   | "banners"
   | "content"
+  | "policies"
+  | "invoices"
   | "customers";
 
 export default function Admin() {
@@ -473,9 +477,11 @@ export default function Admin() {
   const tabs: [Tab, string][] = [
     ["overview", "მიმოხილვა"],
     ["orders", "შეკვეთები"],
+    ["invoices", "ინვოისები"],
     ["products", "პროდუქტები"],
     ["banners", "ბანერები"],
     ["content", "კონტენტი"],
+    ["policies", "პოლიტიკა / გვერდები"],
     ["customers", "მომხმარებლები"],
   ];
 
@@ -526,9 +532,13 @@ export default function Admin() {
 
       {activeTab === "orders" && <AdminOrders initialStatus={orderFilter} />}
 
+      {activeTab === "invoices" && <AdminInvoices />}
+
       {activeTab === "customers" && <AdminCustomers />}
 
       {activeTab === "content" && <AdminContent />}
+
+      {activeTab === "policies" && <AdminPolicyPages />}
 
       {(activeTab === "products" || activeTab === "banners") && (
         <>

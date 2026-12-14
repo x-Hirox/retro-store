@@ -27,6 +27,8 @@ import Arcade from "./pages/Arcade";
 import Sell from "./pages/Sell";
 import Gifts from "./pages/Gifts";
 import Returns from "./pages/Returns";
+import Terms from "./pages/Terms";
+import Privacy from "./pages/Privacy";
 import AnalyticsRouteTracker from "./components/AnalyticsRouteTracker";
 import ScrollToTop from "./components/ScrollToTop";
 import InstallPrompt from "./pwa/InstallPrompt";
@@ -124,6 +126,8 @@ export default function App() {
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/returns" element={<Returns />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
 

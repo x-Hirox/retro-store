@@ -47,10 +47,11 @@ API.interceptors.response.use(
     const method = String(error.config?.method || "get").toLowerCase();
     const isPublicGet =
       method === "get" &&
-      url.includes("/content/") &&
-      !url.includes("/chat-messages") &&
-      !url.includes("/newsletter") &&
-      !url.includes("/sell-quotes");
+      ((url.includes("/content/") &&
+        !url.includes("/chat-messages") &&
+        !url.includes("/newsletter") &&
+        !url.includes("/sell-quotes")) ||
+        url.includes("/policy-pages"));
     if (error.response && error.response.status === 401 && !isPublicGet) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");

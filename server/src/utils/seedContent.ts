@@ -16,6 +16,7 @@ import { BRAND_SEED } from "./brandSeed.js";
 import { ARCADE_GAME_SEED } from "./arcadeGameSeed.js";
 import { CATEGORY_SEED, isGiftCategory } from "./categorySeed.js";
 import { HEADER_NAV_SEED } from "./navSeed.js";
+import { RETURN_EXCHANGE_POLICY_SEED_KA } from "./policyPageSeed.js";
 import { parseKind } from "../seo/productKind.js";
 
 export async function seedContentIfEmpty() {
@@ -46,17 +47,7 @@ export async function seedContentIfEmpty() {
       $set.socialDefaultsApplied = true;
     }
     if (!String(settings.returnsPolicy || "").trim()) {
-      $set.returnsPolicy = `დაბრუნება — RetroBit (დისტანციური ყიდვა)
-
-14 კალენდარული დღე მიღებიდან: თუ ნივთი არ გამოგიყენებია, შეფუთვა/სეილი და კომპლექტი სრულია, შეგიძლია დაბრუნება. ჩვენი შეცდომის გარეშე მიწოდების ხარჯი, როგორც წესი, მყიდველს რჩება.
-
-გახსნილი, გამოყენებული, დაზიანებული, არასრული კომპლექტი, მოხსნილი სეილი ან მეორადი ნივთი, რომლის მდგომარეობაც შეიცვალა მიღების შემდეგ — სრული თანხა არ ბრუნდება. შეგვიძლია უარი ან თანხის შემცირება რეალური გაუფასურების მიხედვით (შემოწმებით), და არა ფიქსირებული „ჯარიმით“.
-
-დალუქული პროგრამა/დისკი გახსნის შემდეგ, ჰიგიენური ნივთები და ინდივიდუალური შეკვეთა დაბრუნებას არ ექვემდებარება.
-
-კურიერთან უარი ან გამოუცხადებლობა: შეკვეთა უქმდება, მარაგი ბრუნდება; გაცდენილი მიწოდების ხარჯი შეიძლება დაგეკისროს.
-
-ეს ზოგადი წესია და არ არის იურიდიული კონსულტაცია. დავისას მოქმედებს საქართველოს მომხმარებელთა დაცვის კანონმდებლობა. დაგვიკავშირდი: retrobit.support@gmail.com`;
+      $set.returnsPolicy = RETURN_EXCHANGE_POLICY_SEED_KA;
     }
     if (Object.keys($set).length) {
       await SiteSettings.updateOne({ _id: settings._id }, { $set });

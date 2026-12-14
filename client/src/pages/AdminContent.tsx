@@ -714,10 +714,10 @@ function SettingsAdmin() {
           onChange={(e) => setForm({ ...form, [key]: e.target.value })}
         />
       ))}
-      <h3>დაბრუნების წესები</h3>
+      <h3>დაბრუნების წესები (legacy fallback)</h3>
       <p style={{ margin: 0, fontSize: 13, color: "var(--admin-muted, var(--text))" }}>
-        ჩანს /returns გვერდზე და checkout-ის ჩექბოქსზე. ფუტერში მხოლოდ პატარა იურიდიული ბმულია — ნავიგაციაში არა.
-        ცარიელი რომ დატოვო, საიტი ნაგულისხმევ ტექსტს აჩვენებს.
+        ძირითადი რედაქტორი: ადმინის ტაბი „პოლიტიკა / გვერდები“. /returns ჯერ PolicyPage-ს კითხულობს;
+        აქედან შენახული ტექსტი მხოლოდ fallback-ია. ფუტერში იურიდიული ბმულებია.
       </p>
       <textarea
         style={{ ...inputStyle, minHeight: 220, resize: "vertical" }}
