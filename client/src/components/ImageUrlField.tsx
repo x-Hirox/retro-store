@@ -439,7 +439,7 @@ export function ProductColorsField({
             value={item.imageUrl || ""}
             onChange={(url) => patch(index, { imageUrl: url })}
             required={false}
-            hint="ამ ფერის ფოტო(ები). ცარიელი = საიტი ზოგად cover-ს აჩვენებს."
+            hint="ამ ფერის მთავარი ფოტო (PDP-ზე swatch-ზე ირთვება). ცარიელი = ზოგადი cover. გალერეა ზემოთ ცალკეა."
           />
           <button
             type="button"

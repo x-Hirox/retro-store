@@ -1723,6 +1723,14 @@ div[style*="background-color: var(--code-bg)"]:hover {
 .fav-header-link:focus-visible .fav-heart--header .fav-heart-icon {
   color: var(--accent-bright);
 }
+
+/* Heart toggles: never take sitewide neon outline / glow / lift */
+.fav-heart:hover,
+.fav-heart:focus-visible,
+.fav-heart.is-on {
+  outline: none;
+  outline-offset: 0;
+}
 .fav-count {
   display: inline-flex;
   align-items: center;
@@ -1767,8 +1775,14 @@ div[style*="background-color: var(--code-bg)"]:hover {
   color: #ef4444;
   box-shadow: 0 4px 14px rgba(239, 68, 68, 0.22);
 }
-.fav-heart--pdp.is-on {
+.fav-heart--pdp.is-on,
+.fav-heart--pdp.is-on:hover {
   color: #ef4444;
+}
+.fav-heart--pdp.is-on .fav-heart-icon {
+  fill: currentColor;
+  color: #ef4444;
+  filter: none;
 }
 .fav-heart--pdp:focus-visible {
   outline: 2px solid var(--accent-bright);
@@ -1786,27 +1800,46 @@ div[style*="background-color: var(--code-bg)"]:hover {
   border: 0;
   background: rgba(255, 255, 255, 0.92);
   color: #9ca3af;
-  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.12);
+  box-shadow: none;
+  filter: none;
+  outline: none;
   display: grid;
   place-items: center;
   cursor: pointer;
   padding: 0;
-  transition: color 0.15s ease, transform 0.15s ease;
+  transition: color 0.15s ease;
 }
 .fav-heart--card .fav-heart-icon {
   width: 0.95rem;
   height: 0.95rem;
+  filter: none;
 }
 .fav-heart--card:hover {
   color: #ef4444;
-  transform: scale(1.08);
+  transform: none;
+  outline: none;
+  box-shadow: none;
+  filter: none;
 }
-.fav-heart--card.is-on {
+.fav-heart--card.is-on,
+.fav-heart--card.is-on:hover {
   color: #ef4444;
+  transform: none;
+  outline: none;
+  box-shadow: none;
+  filter: none;
+}
+.fav-heart--card.is-on .fav-heart-icon {
+  fill: currentColor;
+  color: #ef4444;
+  filter: none;
 }
 .fav-heart--card:focus-visible {
   outline: 2px solid var(--accent-bright);
   outline-offset: 1px;
+  box-shadow: none;
+  filter: none;
+  transform: none;
 }
 .product-card .left-badge {
   position: absolute;
@@ -8934,7 +8967,7 @@ body:has(.admin-shell) {
 
 :where(
   a:not(.card-main):not(.product-card-link):not(.collection-console):not(.site-logo),
-  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit),
+  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit):not(.fav-heart),
   summary,
   select,
   [role="button"]:not(.pd-photo):not(.is-grabbing):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -8957,7 +8990,7 @@ body:has(.admin-shell) {
 @media (hover: hover) and (pointer: fine) {
   :where(
     a:not(.card-main):not(.product-card-link):not(.collection-console):not(.site-logo),
-    button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit),
+    button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit):not(.fav-heart),
     summary,
     select,
     [role="button"]:not(.pd-photo):not(.is-grabbing):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -8980,7 +9013,7 @@ body:has(.admin-shell) {
 
 :where(
   a:not(.card-main):not(.product-card-link):not(.collection-console):not(.site-logo),
-  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit),
+  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit):not(.fav-heart),
   summary,
   select,
   [role="button"]:not(.pd-photo):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -9037,6 +9070,27 @@ body:has(.admin-shell) {
   transform: none;
   box-shadow: none;
 }
+.fav-heart--card:hover,
+.fav-heart--card:focus-visible,
+.fav-heart--card.is-on,
+.shop-page .fav-heart--card:hover,
+.shop-page .fav-heart--card:focus-visible,
+.favorites-page .fav-heart--card:hover,
+.favorites-page .fav-heart--card:focus-visible,
+.favorites-page .fav-heart--card.is-on {
+  outline: none;
+  outline-offset: 0;
+  transform: none;
+  box-shadow: none;
+  filter: none;
+}
+.fav-heart--card:focus-visible,
+.shop-page .fav-heart--card:focus-visible,
+.favorites-page .fav-heart--card:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 1px;
+}
+
 .shop-page .card-add:hover:not(:disabled) {
   outline: none;
   box-shadow: 0 0 8px color-mix(in srgb, var(--cat-neon) 30%, transparent);

@@ -153,22 +153,35 @@ export function firstInStockColor(
   return productColors(product).find((item) => colorStock(item) > 0);
 }
 
+/**
+ * PDP / card photo list.
+ * - No color selected → general cover, then product gallery thumbs.
+ * - Color selected with variant image → that image is main; then gallery only
+ *   (do NOT re-append cover — empty gallery must stay a single active image).
+ * - Color selected without variant image → fall back to cover + gallery.
+ */
 export function productPhotos(product: IProduct, colorName?: string): string[] {
   const colors = productColors(product);
-  // Only an explicit color name overrides the admin მთავარი / general cover.
   const explicit = cleanName(colorName);
   const selected = explicit
     ? colors.find((item) => item.name === explicit)
     : undefined;
-  // Explicit color: that color's photo (if set) → main → gallery.
-  // No selection (catalog / initial PDP): main product image first.
-  const urls = selected
-    ? [selected.imageUrl, product.imageUrl, ...(product.images || [])]
-    : [product.imageUrl, ...(product.images || [])];
+  const cover = String(product.imageUrl || "").trim();
+  const gallery = (product.images || [])
+    .map((url) => String(url || "").trim())
+    .filter(Boolean);
+  const variantImage = selected
+    ? String(selected.imageUrl || "").trim()
+    : "";
+
+  const urls =
+    selected && variantImage
+      ? [variantImage, ...gallery]
+      : [cover, ...gallery];
+
   const unique: string[] = [];
   for (const url of urls) {
-    const clean = String(url || "").trim();
-    if (clean && !unique.includes(clean)) unique.push(clean);
+    if (url && !unique.includes(url)) unique.push(url);
   }
   return unique;
 }

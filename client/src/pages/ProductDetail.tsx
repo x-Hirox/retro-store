@@ -303,6 +303,7 @@ export default function ProductDetail() {
 
       <div className="pd-layout">
         <ProductPhotos
+          key={`${product._id}:${colorPicked ? colorName || "color" : "cover"}`}
           productId={String(product._id)}
           title={product.title}
           photos={photos}
