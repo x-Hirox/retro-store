@@ -2079,7 +2079,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
   -webkit-text-fill-color: #fff;
   background: none;
   animation: none;
-  text-shadow: 0 2px 0 #0b1b4a, 0 0 18px rgba(0, 243, 255, 0.35);
+  text-shadow: none;
 }
 
 .sell-hero p {
@@ -2156,10 +2156,10 @@ div[style*="background-color: var(--code-bg)"]:hover {
   transition: text-shadow 0.2s ease, transform 0.2s ease, color 0.2s ease;
 }
 .sell-section h2:hover {
-  color: #00f3ff;
-  -webkit-text-fill-color: #00f3ff;
-  text-shadow: 0 0 12px #00f3ff;
-  transform: translateY(-2px);
+  color: var(--text-h);
+  -webkit-text-fill-color: var(--text-h);
+  text-shadow: none;
+  transform: none;
 }
 
 .sell-lead {
@@ -5291,12 +5291,15 @@ html.fx-cursor select {
   transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
   transform: translateZ(0);
 }
-.neon-lift:hover,
-.sell-btn:hover,
-.sell-brand-bar:hover,
-.sell-brand-items button:hover {
+.neon-lift:hover {
   transform: translate3d(0, -6px, 0) scale(1.03);
   filter: drop-shadow(0 0 10px #00f3ff88);
+}
+.sell-page .sell-btn:hover,
+.sell-page .sell-brand-bar:hover,
+.sell-page .sell-brand-items button:hover {
+  transform: translateY(-1px);
+  filter: none;
 }
 .sell-btn {
   transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
@@ -7507,6 +7510,21 @@ body:has(.admin-shell) {
   border-bottom: 1px solid var(--admin-border);
   font-size: 0.9rem;
 }
+.admin-table tr.is-grouped td {
+  background: color-mix(in srgb, #7c3aed 6%, var(--admin-surface, #fff));
+}
+.admin-sell-add {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 90px 90px 160px auto;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+}
+@media (max-width: 800px) {
+  .admin-sell-add {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 .admin-actions-row { margin-top: 12px; }
 
 .admin-panel-card {
@@ -8194,20 +8212,22 @@ body:has(.admin-shell) {
   flex: 1;
   text-align: center;
   padding: 8px 8px;
-  border: 1px solid #334155;
+  border: 1px solid var(--divider, #e5e7eb);
   border-radius: 999px;
-  color: #94a3b8;
+  color: var(--text-secondary, #6b7280);
   font-weight: 800;
   font-size: 0.85rem;
+  background: #fff;
 }
 .sell-progress li.is-on {
-  color: var(--text-strong);
+  color: #1f2937;
   background: #fde047;
   border-color: #facc15;
 }
 .sell-progress li.is-done {
-  color: #e9d5ff;
-  border-color: var(--accent-bright);
+  color: var(--action, #6d28d9);
+  border-color: color-mix(in srgb, var(--action, #6d28d9) 35%, #fff);
+  background: #f5f3ff;
 }
 .sell-est-grid {
   display: grid;
@@ -8237,22 +8257,24 @@ body:has(.admin-shell) {
 .sell-est-out article {
   padding: 16px;
   border-radius: 14px;
-  border: 1px solid #00f3ff55;
-  background: #0b1020;
+  border: 1px solid var(--divider, #e5e7eb);
+  background: #fff;
 }
 .sell-est-out article span {
   display: block;
   opacity: 0.75;
   margin-bottom: 6px;
+  color: var(--text-secondary, #6b7280);
 }
 .sell-est-out strong {
   font-size: 1.25rem;
-  color: #7dd3fc;
+  color: var(--price, #111827);
 }
 .sell-est-out .is-credit {
-  border-color: #f472b6;
+  border-color: color-mix(in srgb, var(--action, #7c3aed) 28%, #fff);
+  background: #faf8ff;
 }
-.sell-est-out .is-credit strong { color: #f9a8d4; }
+.sell-est-out .is-credit strong { color: var(--action, #6d28d9); }
 
 @media (max-width: 800px) {
   .sell-est-grid,

@@ -22,6 +22,7 @@ import AdminOrders from "./admin/AdminOrders";
 import AdminCustomers from "./admin/AdminCustomers";
 import AdminPolicyPages from "./admin/AdminPolicyPages";
 import AdminInvoices from "./admin/AdminInvoices";
+import AdminSellValuation from "./admin/AdminSellValuation";
 import { getPlatformCards } from "../services/contentService";
 import { getCategories } from "../services/categoryService";
 import { comparePlatformCards } from "../utils/platformCatalog";
@@ -72,6 +73,7 @@ type Tab =
   | "products"
   | "banners"
   | "content"
+  | "sell"
   | "policies"
   | "invoices"
   | "customers";
@@ -485,6 +487,7 @@ export default function Admin() {
     ["products", "პროდუქტები"],
     ["banners", "ბანერები"],
     ["content", "კონტენტი"],
+    ["sell", "Trade-in ფასები"],
     ["policies", "პოლიტიკა / გვერდები"],
     ["customers", "მომხმარებლები"],
   ];
@@ -495,7 +498,7 @@ export default function Admin() {
       <header className="admin-head">
         <div>
           <h1>RetroBit ადმინი</h1>
-          <p>შეკვეთები, პროდუქტები, ფასდაკლება, ბანერები და კონტენტი — ერთი პანელი.</p>
+          <p>შეკვეთები, პროდუქტები, Trade-in ფასები, ბანერები და კონტენტი — ერთი პანელი.</p>
         </div>
         <div className="admin-head-actions">
           <Link to="/profile" className="admin-btn ghost">
@@ -541,6 +544,8 @@ export default function Admin() {
       {activeTab === "customers" && <AdminCustomers />}
 
       {activeTab === "content" && <AdminContent />}
+
+      {activeTab === "sell" && <AdminSellValuation />}
 
       {activeTab === "policies" && <AdminPolicyPages />}
 

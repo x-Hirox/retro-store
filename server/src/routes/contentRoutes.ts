@@ -20,6 +20,8 @@ import {
   updatePageMedia,
   getSettings,
   updateSettings,
+  getSellValuation,
+  updateSellValuation,
   subscribeNewsletter,
   listSubscribers,
   askChat,
@@ -42,6 +44,7 @@ router.get("/arcade-games", arcadeGames.list);
 router.get("/collections", collections.list);
 router.get("/collections/brand/:brand", getCollectionByBrand);
 router.get("/settings", getSettings);
+router.get("/sell-valuation", getSellValuation);
 router.get("/nav-items", navItems.list);
 
 router.post("/newsletter", publicFormRateLimit, subscribeNewsletter);
@@ -82,6 +85,7 @@ router.put("/collections/:id", requireAuth, requireAdmin, collections.update);
 router.delete("/collections/:id", requireAuth, requireAdmin, collections.remove);
 
 router.put("/settings", requireAuth, requireAdmin, updateSettings);
+router.put("/sell-valuation", requireAuth, requireAdmin, updateSellValuation);
 router.get("/newsletter", requireAuth, requireAdmin, listSubscribers);
 router.get("/sell-quotes", requireAuth, requireAdmin, listSellQuotes);
 

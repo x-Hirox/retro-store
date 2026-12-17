@@ -16,10 +16,12 @@ import { BRAND_SEED } from "./brandSeed.js";
 import { ARCADE_GAME_SEED } from "./arcadeGameSeed.js";
 import { CATEGORY_SEED, isGiftCategory } from "./categorySeed.js";
 import { HEADER_NAV_SEED } from "./navSeed.js";
+import { ensureSellValuation } from "./sellValuation.js";
 import { RETURN_EXCHANGE_POLICY_SEED_KA } from "./policyPageSeed.js";
 import { parseKind } from "../seo/productKind.js";
 
 export async function seedContentIfEmpty() {
+  await ensureSellValuation();
   if ((await SiteSettings.countDocuments()) === 0) {
     await SiteSettings.create({});
   }

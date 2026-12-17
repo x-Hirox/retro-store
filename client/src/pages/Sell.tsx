@@ -130,7 +130,7 @@ export default function Sell() {
           </div>
         </div>
         <img
-          className="sell-chest neon-lift"
+          className="sell-chest"
           src={pageMediaUrl(media, "sell_hero")}
           alt="რეტრო კონსოლების სკივრი — გაყიდე RetroBit-ზე"
           onError={(event) => onPageMediaError(event.currentTarget, "sell_hero")}
@@ -157,7 +157,7 @@ export default function Sell() {
             ["4. შემოწმება", "ნივთს შევამოწმებთ. თუ მდგომარეობა განსხვავდება, ახალ ფასს შემოგთავაზებთ."],
             ["5. ანაზღაურება", "ნაღდი ან 20%-ით მეტი მაღაზიის კრედიტი. გადარიცხვა 3–5 სამუშაო დღეში."],
           ].map(([title, text]) => (
-            <article key={title} className="neon-lift">
+            <article key={title}>
               <h3>{title}</h3>
               <p>{text}</p>
             </article>
@@ -374,7 +374,6 @@ export default function Sell() {
           </a>
         </div>
         <img
-          className="neon-lift"
           src={pageMediaUrl(media, "sell_collection")}
           alt="Game Boy — გაყიდე კონსოლი RetroBit-ზე"
           onError={(event) =>

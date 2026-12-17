@@ -1,50 +1,51 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  SELL_VALUATION_FALLBACK,
+  estimateSellRange,
+  groupedSellConsoles,
+  type SellValuationConfig,
+} from "../data/sellValuation";
+import { getSellValuation } from "../services/contentService";
 import { formatGel } from "../utils/pricing";
 
-const TYPES = [
-  { id: "ps1", label: "PlayStation 1", min: 70, max: 140 },
-  { id: "ps2", label: "PlayStation 2", min: 80, max: 160 },
-  { id: "ps3", label: "PlayStation 3", min: 90, max: 180 },
-  { id: "ps4", label: "PlayStation 4", min: 140, max: 260 },
-  { id: "psp", label: "PSP / Vita", min: 50, max: 120 },
-  { id: "xbox360", label: "Xbox 360", min: 70, max: 140 },
-  { id: "n64", label: "Nintendo 64", min: 90, max: 170 },
-  { id: "snes", label: "SNES / NES", min: 100, max: 200 },
-  { id: "gb", label: "Game Boy / GBA", min: 40, max: 90 },
-  { id: "switch", label: "Switch", min: 180, max: 320 },
-];
-
-const COND = [
-  { id: "mint", label: "თითქმის ახალი", m: 1.12 },
-  { id: "used", label: "კარგი მეორადი", m: 1 },
-  { id: "fair", label: "საშუალო / ნაკაწრები", m: 0.78 },
-  { id: "broken", label: "გაუმართავი", m: 0.38 },
-];
-
-const KITS = [
-  { id: "solo", label: "მხოლოდ კონსოლი", m: 1 },
-  { id: "pad", label: "კონსოლი + 1 ჯოი", m: 1.1 },
-  { id: "full", label: "სრული კომპლექტი", m: 1.22 },
-];
-
 export default function SellEstimator() {
-  const [type, setType] = useState(TYPES[1].id);
-  const [cond, setCond] = useState("used");
-  const [kit, setKit] = useState("pad");
+  const [config, setConfig] = useState<SellValuationConfig>(SELL_VALUATION_FALLBACK);
+  const consoles = useMemo(
+    () => groupedSellConsoles(config.consoles),
+    [config.consoles],
+  );
+  const [type, setType] = useState("ps2");
+  const [cond, setCond] = useState(config.conditions[1]?.id || "used");
+  const [kit, setKit] = useState(config.kits[1]?.id || "pad");
 
-  const range = useMemo(() => {
-    const t = TYPES.find((x) => x.id === type) || TYPES[1];
-    const c = COND.find((x) => x.id === cond)?.m ?? 1;
-    const k = KITS.find((x) => x.id === kit)?.m ?? 1;
-    const cashMin = Math.round(t.min * c * k);
-    const cashMax = Math.round(t.max * c * k);
-    return {
-      cashMin,
-      cashMax,
-      credMin: Math.round(cashMin * 1.2),
-      credMax: Math.round(cashMax * 1.2),
-    };
-  }, [type, cond, kit]);
+  useEffect(() => {
+    getSellValuation()
+      .then((next) => {
+        setConfig(next);
+        const grouped = groupedSellConsoles(next.consoles);
+        setType((prev) =>
+          grouped.some((row) => row.id === prev)
+            ? prev
+            : grouped[1]?.id || grouped[0]?.id || prev,
+        );
+        setCond((prev) =>
+          next.conditions.some((row) => row.id === prev)
+            ? prev
+            : next.conditions[1]?.id || next.conditions[0]?.id || prev,
+        );
+        setKit((prev) =>
+          next.kits.some((row) => row.id === prev)
+            ? prev
+            : next.kits[1]?.id || next.kits[0]?.id || prev,
+        );
+      })
+      .catch(() => setConfig(SELL_VALUATION_FALLBACK));
+  }, []);
+
+  const range = useMemo(
+    () => estimateSellRange(config, type, cond, kit),
+    [config, type, cond, kit],
+  );
 
   return (
     <section className="sell-section sell-estimator" id="sell-estimate">
@@ -57,7 +58,7 @@ export default function SellEstimator() {
         <label>
           კონსოლის ტიპი
           <select value={type} onChange={(e) => setType(e.target.value)}>
-            {TYPES.map((x) => (
+            {consoles.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.label}
               </option>
@@ -67,7 +68,7 @@ export default function SellEstimator() {
         <label>
           მდგომარეობა
           <select value={cond} onChange={(e) => setCond(e.target.value)}>
-            {COND.map((x) => (
+            {config.conditions.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.label}
               </option>
@@ -77,7 +78,7 @@ export default function SellEstimator() {
         <label>
           კომპლექტაცია
           <select value={kit} onChange={(e) => setKit(e.target.value)}>
-            {KITS.map((x) => (
+            {config.kits.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.label}
               </option>
@@ -93,7 +94,7 @@ export default function SellEstimator() {
           </strong>
         </article>
         <article className="is-credit">
-          <span>მაღაზიის კრედიტი +20%</span>
+          <span>მაღაზიის კრედიტი +{range.creditPct}%</span>
           <strong>
             {formatGel(range.credMin)} – {formatGel(range.credMax)}
           </strong>

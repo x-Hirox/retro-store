@@ -1,4 +1,5 @@
 import API from "./api";
+import type { SellValuationConfig } from "../data/sellValuation";
 import type {
   IArcadeGame,
   IChatMessage,
@@ -158,6 +159,14 @@ export const deleteContent = async (path: string, id: string) => {
 
 export const updateSettings = async (data: Partial<ISiteSettings>) =>
   (await API.put("/content/settings", data, { timeout: 25000 })).data;
+
+export const getSellValuation = async (): Promise<SellValuationConfig> =>
+  (await API.get("/content/sell-valuation")).data;
+
+export const updateSellValuation = async (
+  data: SellValuationConfig,
+): Promise<SellValuationConfig> =>
+  (await API.put("/content/sell-valuation", data, { timeout: 25000 })).data;
 
 export const getChatMessages = async (): Promise<IChatMessage[]> =>
   (await API.get("/content/chat-messages")).data;

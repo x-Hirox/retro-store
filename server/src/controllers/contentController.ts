@@ -13,6 +13,7 @@ import PageMedia from "../models/PageMedia.js";
 import Brand from "../models/Brand.js";
 import ArcadeGame from "../models/ArcadeGame.js";
 import HeaderNavItem from "../models/HeaderNavItem.js";
+import SellValuation from "../models/SellValuation.js";
 import {
   ensurePlatformCatalog,
   ensurePageMedia,
@@ -22,6 +23,11 @@ import {
 } from "../utils/seedContent.js";
 import { clampText } from "../utils/security.js";
 import { normalizeHttpUrl } from "../utils/httpUrl.js";
+import {
+  ensureSellValuation,
+  publicSellValuation,
+  sanitizeSellValuation,
+} from "../utils/sellValuation.js";
 
 function duplicateError(error: unknown) {
   return (error as { code?: number }).code === 11000;
@@ -387,6 +393,39 @@ const SETTINGS_TEXT_KEYS = [
   "footerAddress",
   "returnsPolicy",
 ] as const;
+
+export const getSellValuation = async (_req: Request, res: Response) => {
+  try {
+    const doc = await ensureSellValuation();
+    res.json(publicSellValuation(doc));
+  } catch {
+    res.status(500).json({ message: "სერვერის შეცდომა" });
+  }
+};
+
+export const updateSellValuation = async (req: Request, res: Response) => {
+  try {
+    const next = sanitizeSellValuation(req.body);
+    if (!next.consoles.length) {
+      res.status(400).json({ message: "ერთი კონსოლი მაინც უნდა იყოს" });
+      return;
+    }
+    const doc = await SellValuation.findOneAndUpdate(
+      {},
+      { $set: next },
+      { new: true, upsert: true, runValidators: true },
+    );
+    res.json(publicSellValuation(doc || next));
+  } catch (err) {
+    console.error("updateSellValuation:", err);
+    res.status(400).json({
+      message:
+        err instanceof Error && err.message
+          ? `შეფასება ვერ შეინახა: ${err.message}`
+          : "შეფასება ვერ შეინახა",
+    });
+  }
+};
 
 export const updateSettings = async (req: Request, res: Response) => {
   try {
