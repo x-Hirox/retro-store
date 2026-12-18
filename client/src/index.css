@@ -3991,8 +3991,12 @@ div[style*="background-color: var(--code-bg)"]:hover {
 }
 
 .pd-photo img {
+  /* Out of flow so a wide photo cannot stretch the stage past the viewport. */
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  min-width: 0;
   object-fit: contain;
   pointer-events: none;
   filter: none;
@@ -6935,10 +6939,19 @@ html.fx-cursor select {
   .pd-facts-slot { grid-column: 1 / -1; order: 3; }
 }
 @media (max-width: 800px) {
-  .pd-layout, .pd-cta { grid-template-columns: 1fr; }
-  .pd-facts-slot { grid-column: auto; }
-  .pd-gallery { position: static; }
-  .pd-photo { min-height: 0; height: auto; max-width: min(480px, 100%); }
+  /* minmax(0, 1fr): 1fr is minmax(auto, 1fr) and a wide photo's min-content
+     grows the column past the screen; body overflow-x:clip then cuts the image. */
+  .pd-layout, .pd-cta { grid-template-columns: minmax(0, 1fr); }
+  .pd-facts-slot { grid-column: auto; min-width: 0; }
+  .pd-buy-slot { min-width: 0; }
+  .pd-gallery { position: static; min-width: 0; max-width: 100%; }
+  .pd-photo {
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: auto;
+    max-width: min(480px, 100%);
+  }
   .pd-page.has-sticky { padding-bottom: 148px; }
   .pd-sticky {
     flex-wrap: wrap;
