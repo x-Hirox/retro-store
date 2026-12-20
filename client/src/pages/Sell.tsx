@@ -359,7 +359,7 @@ export default function Sell() {
       )}
 
       <section className="sell-bulk">
-        <div>
+        <div className="sell-bulk-copy">
           <h2>დიდი კოლექცია გასაყიდი გაქვს?</h2>
           <p>
             50+ ნივთი? დაგვიკავშირდი — ერთად შევთანხმდებით წაყვანაზე და ფასზე.
@@ -373,13 +373,15 @@ export default function Sell() {
             დაგვიკავშირდი
           </a>
         </div>
-        <img
-          src={pageMediaUrl(media, "sell_collection")}
-          alt="Game Boy — გაყიდე კონსოლი RetroBit-ზე"
-          onError={(event) =>
-            onPageMediaError(event.currentTarget, "sell_collection")
-          }
-        />
+        <div className="sell-bulk-art">
+          <img
+            src={pageMediaUrl(media, "sell_collection")}
+            alt="რეტრო კოლექცია — გაყიდე კონსოლი RetroBit-ზე"
+            onError={(event) =>
+              onPageMediaError(event.currentTarget, "sell_collection")
+            }
+          />
+        </div>
       </section>
 
       <section className="sell-section">

@@ -2,7 +2,7 @@ import type { IPageMedia } from "../types";
 
 export const PAGE_MEDIA_FALLBACK: Record<string, string> = {
   sell_hero: "/images/sell-chest.jpg",
-  sell_collection: "/images/sell-gameboy.jpg",
+  sell_collection: "/images/sell-collection.jpg",
 };
 
 export function pageMediaUrl(items: IPageMedia[], key: string) {

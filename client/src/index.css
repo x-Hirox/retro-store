@@ -2302,13 +2302,23 @@ div[style*="background-color: var(--code-bg)"]:hover {
   z-index: 1;
   isolation: isolate;
   margin: 28px 0 8px;
-  background: #ea580c;
+  background: linear-gradient(135deg, #140A38 0%, #220C6E 100%);
   color: var(--text-inverse);
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  gap: 16px;
-  align-items: center;
-  padding: 28px clamp(16px, 5vw, 64px);
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 0;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+
+.sell-bulk-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 36px clamp(16px, 5vw, 64px);
 }
 
 .sell-bulk h2,
@@ -2319,10 +2329,29 @@ div[style*="background-color: var(--code-bg)"]:hover {
   background: none;
 }
 
+.sell-bulk-art {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  align-self: center;
+}
+
+.sell-bulk-art img,
 .sell-bulk img {
+  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-height: 240px;
-  object-fit: contain;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: right center;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 26%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 26%);
 }
 
 .sell-faq {
@@ -2364,6 +2393,21 @@ div[style*="background-color: var(--code-bg)"]:hover {
   }
   .sell-steps article {
     min-height: 0;
+  }
+  .sell-bulk-copy {
+    padding: 28px 20px 8px;
+  }
+  .sell-bulk-art {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  .sell-bulk-art img,
+  .sell-bulk img {
+    position: absolute;
+    object-position: center;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 14%);
   }
 }
 

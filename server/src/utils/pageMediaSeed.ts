@@ -22,7 +22,7 @@ export const PAGE_MEDIA_SEED: PageMediaSeed[] = [
   {
     key: "sell_collection",
     title: "Sell — კოლექცია",
-    imageUrl: "/images/sell-gameboy.jpg",
+    imageUrl: "/images/sell-collection.jpg",
     order: 1,
   },
 ];
