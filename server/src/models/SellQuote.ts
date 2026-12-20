@@ -8,6 +8,10 @@ export interface ISellQuote extends Document {
   payout: string;
   comment: string;
   items: { brand: string; name: string; condition: string; qty: number }[];
+  status: "pending" | "approved";
+  creditAmount: number;
+  creditedEmail: string;
+  creditedAt?: Date | null;
   createdAt: Date;
 }
 
@@ -26,6 +30,10 @@ const SellQuoteSchema = new Schema<ISellQuote>({
       qty: { type: Number, default: 1 },
     },
   ],
+  status: { type: String, enum: ["pending", "approved"], default: "pending" },
+  creditAmount: { type: Number, default: 0, min: 0 },
+  creditedEmail: { type: String, default: "", maxlength: 120 },
+  creditedAt: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now },
 });
 

@@ -787,6 +787,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 150ms ease, opacity 150ms ease;
 }
 .brands-strip-logo img {
   width: 100%;
@@ -794,6 +795,32 @@ div[style*="background-color: var(--code-bg)"]:hover {
   max-height: 100px;
   object-fit: contain;
   display: block;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+.brands-strip-logo:hover,
+.brands-strip-logo:focus-visible,
+.brands-strip-logo:active {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  outline-offset: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .brands-strip-logo:hover img {
+    transform: translateY(-2px) scale(1.03);
+    opacity: 0.88;
+    filter: none;
+  }
+}
+.brands-strip-logo:focus-visible img {
+  transform: translateY(-2px) scale(1.03);
+  opacity: 0.88;
   filter: none;
 }
 @media (max-width: 720px) {
@@ -3969,6 +3996,40 @@ div[style*="background-color: var(--code-bg)"]:hover {
   border-radius: 6px;
   line-height: 0;
 }
+.admin-image-thumb-btn.is-logo,
+.admin-image-thumb-btn.is-logo:hover,
+.admin-image-thumb-btn.is-logo:focus-visible,
+.admin-image-thumb-btn.is-logo:active {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  outline-offset: 0;
+  transform: none;
+  border-radius: 0;
+  overflow: visible;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 96px;
+  max-height: 48px;
+}
+.admin-image-thumb-btn.is-logo img,
+.admin-brand-logo-preview,
+.image-url-field-row .admin-brand-logo-preview {
+  width: auto;
+  height: auto;
+  max-width: 96px;
+  max-height: 48px;
+  object-fit: contain;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: none;
+}
+.image-url-field-row:has(.admin-logo-thumb) {
+  align-items: center;
+}
 
 .admin-image-preview {
   position: fixed;
@@ -4000,6 +4061,17 @@ div[style*="background-color: var(--code-bg)"]:hover {
   border-radius: 12px;
   border: 1px solid var(--admin-border, var(--border));
   box-shadow: 0 24px 60px rgba(17, 24, 39, 0.28);
+}
+.admin-image-preview-img.is-logo {
+  width: auto;
+  height: auto;
+  max-width: min(720px, 88vw);
+  max-height: min(72vh, 420px);
+  object-fit: contain;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .admin-image-preview-close {
@@ -7601,6 +7673,20 @@ body:has(.admin-shell) {
   object-fit: contain;
   background: var(--admin-surface-2);
 }
+.admin-content-row .admin-product-info img.admin-brand-logo-preview {
+  width: auto;
+  height: auto;
+  max-width: 96px;
+  max-height: 48px;
+  object-fit: contain;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.admin-content-row .admin-product-info:has(.admin-logo-thumb) {
+  min-width: 0;
+}
 .admin-table-wrap { overflow-x: auto; }
 .admin-table {
   width: 100%;
@@ -9095,7 +9181,7 @@ body:has(.admin-shell) {
 
 :where(
   a:not(.card-main):not(.product-card-link):not(.collection-console):not(.site-logo),
-  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit):not(.fav-heart),
+  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit):not(.fav-heart):not(.brands-strip-logo):not(.admin-logo-thumb),
   summary,
   select,
   [role="button"]:not(.pd-photo):not(.is-grabbing):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -9118,7 +9204,7 @@ body:has(.admin-shell) {
 @media (hover: hover) and (pointer: fine) {
   :where(
     a:not(.card-main):not(.product-card-link):not(.collection-console):not(.site-logo),
-    button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit):not(.fav-heart),
+    button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit):not(.fav-heart):not(.brands-strip-logo):not(.admin-logo-thumb),
     summary,
     select,
     [role="button"]:not(.pd-photo):not(.is-grabbing):not(.hero-banner):not(.holo-card):not(.product-card),
@@ -9141,7 +9227,7 @@ body:has(.admin-shell) {
 
 :where(
   a:not(.card-main):not(.product-card-link):not(.collection-console):not(.site-logo),
-  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit):not(.fav-heart),
+  button:not(:disabled):not(.pd-photo-nav):not(.pd-thumbs-nav):not(.carousel-arrow):not(.card-add):not(.pd-buy-now):not(.pd-add-cart):not(.search-submit):not(.fav-heart):not(.brands-strip-logo):not(.admin-logo-thumb),
   summary,
   select,
   [role="button"]:not(.pd-photo):not(.hero-banner):not(.holo-card):not(.product-card),

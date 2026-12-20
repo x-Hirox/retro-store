@@ -50,7 +50,7 @@ const SellValuationSchema = new Schema<ISellValuation>(
     consoles: { type: [ConsoleSchema], default: [] },
     conditions: { type: [FactorSchema], default: [] },
     kits: { type: [FactorSchema], default: [] },
-    creditBonus: { type: Number, default: 1.2 },
+    creditBonus: { type: Number, default: 1.1 },
   },
   { timestamps: true },
 );

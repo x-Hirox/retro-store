@@ -4,7 +4,7 @@ import { clampText } from "./security.js";
 export const PSP_VITA_GROUP = "psp-vita";
 
 export const SELL_VALUATION_SEED = {
-  creditBonus: 1.2,
+  creditBonus: 1.1,
   consoles: [
     { id: "ps1", label: "PlayStation 1", min: 70, max: 140, groupKey: "", order: 0 },
     { id: "ps2", label: "PlayStation 2", min: 80, max: 160, groupKey: "", order: 1 },
@@ -136,7 +136,7 @@ export function sanitizeSellValuation(raw: unknown) {
     });
   }
 
-  const creditBonus = multiplier(body.creditBonus, 1.2);
+  const creditBonus = multiplier(body.creditBonus, 1.1);
 
   return {
     consoles,
@@ -157,6 +157,9 @@ export async function ensureSellValuation() {
     doc.kits = SELL_VALUATION_SEED.kits;
     doc.creditBonus = SELL_VALUATION_SEED.creditBonus;
     await doc.save();
+  } else if (Number(doc.creditBonus) === 1.2) {
+    doc.creditBonus = 1.1;
+    await doc.save();
   }
   return doc;
 }
@@ -171,6 +174,6 @@ export function publicSellValuation(doc: {
     consoles: doc.consoles || [],
     conditions: doc.conditions || [],
     kits: doc.kits || [],
-    creditBonus: Number(doc.creditBonus) || 1.2,
+    creditBonus: Number(doc.creditBonus) || 1.1,
   };
 }

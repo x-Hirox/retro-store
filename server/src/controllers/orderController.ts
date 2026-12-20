@@ -189,6 +189,7 @@ export const addOrderItems = async (
       paymentMethod,
       shippingZone,
       deliveryMethod,
+      applyStoreCredit,
     } = req.body;
 
     if (!req.user?.id) {
@@ -331,8 +332,33 @@ export const addOrderItems = async (
       woltQuoteId = quote.quoteId;
     }
 
-    const total =
+    const grossTotal =
       Math.round((itemsSubtotal + shippingFee) * 100) / 100;
+    let storeCreditApplied = 0;
+    if (applyStoreCredit) {
+      const buyerCredit = await User.findById(req.user.id).select(
+        "store_credit_balance",
+      );
+      const balance = Math.max(0, Number(buyerCredit?.store_credit_balance) || 0);
+      storeCreditApplied = Math.min(balance, grossTotal);
+      storeCreditApplied = Math.round(storeCreditApplied * 100) / 100;
+      if (storeCreditApplied > 0) {
+        const updated = await User.findOneAndUpdate(
+          {
+            _id: req.user.id,
+            store_credit_balance: { $gte: storeCreditApplied },
+          },
+          { $inc: { store_credit_balance: -storeCreditApplied } },
+          { new: true },
+        );
+        if (!updated) {
+          res.status(400).json({ message: "მაღაზიის კრედიტი საკმარისი არ არის" });
+          return;
+        }
+      }
+    }
+    const total = Math.round((grossTotal - storeCreditApplied) * 100) / 100;
+    const paidByCredit = total <= 0 && storeCreditApplied > 0;
 
     const initialStatus: OrderStatus = cash ? COD_INITIAL_STATUS : "Pending";
     const historyNote = cash
@@ -350,8 +376,10 @@ export const addOrderItems = async (
       shippingZone: zone,
       deliveryMethod: delivery,
       totalPrice: total,
+      storeCreditApplied,
       paymentMethod: pay,
-      paymentStatus: "unpaid",
+      paymentStatus: paidByCredit ? "paid" : "unpaid",
+      paidAt: paidByCredit ? new Date() : null,
       stockDecremented: false,
       status: initialStatus,
       statusHistory: [
@@ -365,11 +393,21 @@ export const addOrderItems = async (
       ],
     });
 
-    const createdOrder = await order.save();
+    let createdOrder;
+    try {
+      createdOrder = await order.save();
+    } catch (error) {
+      if (storeCreditApplied > 0) {
+        await User.findByIdAndUpdate(req.user.id, {
+          $inc: { store_credit_balance: storeCreditApplied },
+        });
+      }
+      throw error;
+    }
     void notifyNewOrderTelegram(createdOrder);
     res.status(201).json({
       ...createdOrder.toObject(),
-      paymentRequired: !cash,
+      paymentRequired: !cash && !paidByCredit,
     });
   } catch {
     res.status(500).json({ message: "სერვერის შეცდომა" });
@@ -656,6 +694,13 @@ export const updateOrderStatus = async (
         await restoreOrderStock(order, { force: true });
       }
       order.cancelledAt = new Date();
+      const creditBack = Math.max(0, Number(order.storeCreditApplied) || 0);
+      if (creditBack > 0 && !order.storeCreditRestored) {
+        await User.findByIdAndUpdate(order.user, {
+          $inc: { store_credit_balance: creditBack },
+        });
+        order.storeCreditRestored = true;
+      }
     }
 
     if (typeof req.body.trackingCode === "string") {
@@ -768,6 +813,13 @@ export const cancelMyOrder = async (
     }
     order.status = "Cancelled";
     order.cancelledAt = new Date();
+    const creditBack = Math.max(0, Number(order.storeCreditApplied) || 0);
+    if (creditBack > 0 && !order.storeCreditRestored) {
+      await User.findByIdAndUpdate(order.user, {
+        $inc: { store_credit_balance: creditBack },
+      });
+      order.storeCreditRestored = true;
+    }
     order.statusHistory = [
       ...(order.statusHistory || []),
       { status: "Cancelled", at: new Date(), note: "მომხმარებელმა გააუქმა" },

@@ -5,10 +5,12 @@ export default function AdminImagePreview({
   src,
   onClose,
   label = "გადიდებული სურათი",
+  logo = false,
 }: {
   src: string;
   onClose: () => void;
   label?: string;
+  logo?: boolean;
 }) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -47,7 +49,11 @@ export default function AdminImagePreview({
       >
         ×
       </button>
-      <img src={src} alt="" className="admin-image-preview-img" />
+      <img
+        src={src}
+        alt=""
+        className={`admin-image-preview-img${logo ? " is-logo" : ""}`}
+      />
     </div>,
     document.body,
   );

@@ -28,7 +28,7 @@ export type SellValuationConfig = {
 };
 
 export const SELL_VALUATION_FALLBACK: SellValuationConfig = {
-  creditBonus: 1.2,
+  creditBonus: 1.1,
   consoles: [
     { id: "ps1", label: "PlayStation 1", min: 70, max: 140, groupKey: "" },
     { id: "ps2", label: "PlayStation 2", min: 80, max: 160, groupKey: "" },
@@ -109,7 +109,7 @@ export function estimateSellRange(
   const condition =
     config.conditions.find((row) => row.id === conditionId)?.multiplier ?? 1;
   const kit = config.kits.find((row) => row.id === kitId)?.multiplier ?? 1;
-  const bonus = Number(config.creditBonus) > 0 ? Number(config.creditBonus) : 1.2;
+  const bonus = Number(config.creditBonus) > 0 ? Number(config.creditBonus) : 1.1;
   const cashMin = Math.round((consoleRow?.min ?? 0) * condition * kit);
   const cashMax = Math.round((consoleRow?.max ?? 0) * condition * kit);
   return {

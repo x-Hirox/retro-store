@@ -16,6 +16,7 @@ type Customer = {
   role?: string;
   isVerified?: boolean;
   createdAt?: string;
+  store_credit_balance?: number;
 };
 
 export default function AdminCustomers() {
@@ -79,6 +80,7 @@ export default function AdminCustomers() {
                 <th>ტელეფონი</th>
                 <th>ქალაქი</th>
                 <th>სტატუსი</th>
+                <th>კრედიტი</th>
                 <th>როლი</th>
                 <th>რეგისტრაცია</th>
               </tr>
@@ -95,6 +97,7 @@ export default function AdminCustomers() {
                   <td>{u.phone || "—"}</td>
                   <td>{u.city || "—"}</td>
                   <td>{u.isVerified ? "აქტიური" : "ელოდება აქტივაციას"}</td>
+                  <td>{Number(u.store_credit_balance || 0).toFixed(2)} ₾</td>
                   <td>{u.role === "admin" ? "ადმინი" : "კლიენტი"}</td>
                   <td>
                     {u.createdAt

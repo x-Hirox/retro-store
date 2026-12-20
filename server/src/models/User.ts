@@ -16,6 +16,7 @@ export interface IUser extends Document {
   isVerified: boolean;
   /** Product ObjectIds the shopper favorited (wishlist). */
   favorites: mongoose.Types.ObjectId[];
+  store_credit_balance: number;
   verificationToken?: string | null;
   verificationCode?: string | null;
   verificationExpires?: Date | null;
@@ -68,6 +69,7 @@ const userSchema = new Schema<IUser>(
         ref: "Product",
       },
     ],
+    store_credit_balance: { type: Number, default: 0, min: 0 },
     verificationToken: { type: String, default: null },
     verificationCode: { type: String, default: null },
     verificationExpires: { type: Date, default: null },

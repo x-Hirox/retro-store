@@ -12,6 +12,7 @@ export default function ImageUrlField({
   hint: fallbackHint,
   placeholder,
   allowUrl = false,
+  logoPreview = false,
 }: {
   value: string;
   onChange: (url: string) => void;
@@ -19,6 +20,7 @@ export default function ImageUrlField({
   required?: boolean;
   hint?: string;
   allowUrl?: boolean;
+  logoPreview?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState("");
@@ -43,7 +45,7 @@ export default function ImageUrlField({
   return (
     <div className="image-url-field">
       <div className="image-url-field-row">
-        <AdminImageThumb src={value} />
+        <AdminImageThumb src={value} logo={logoPreview} />
         <div className="image-url-controls">
           {allowUrl && (
             <input

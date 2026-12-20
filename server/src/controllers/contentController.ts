@@ -8,6 +8,7 @@ import NewsletterSubscriber from "../models/Newsletter.js";
 import SiteSettings from "../models/SiteSettings.js";
 import ChatMessage from "../models/ChatMessage.js";
 import SellQuote from "../models/SellQuote.js";
+import User from "../models/User.js";
 import { inboxMail, sendEmail } from "../utils/sendEmail.js";
 import PageMedia from "../models/PageMedia.js";
 import Brand from "../models/Brand.js";
@@ -624,5 +625,55 @@ export const listSellQuotes = async (_req: Request, res: Response) => {
     res.json(items);
   } catch {
     res.status(500).json({ message: "სერვერის შეცდომა" });
+  }
+};
+
+export const approveSellQuote = async (req: Request, res: Response) => {
+  try {
+    const quote = await SellQuote.findById(req.params.id);
+    if (!quote) {
+      res.status(404).json({ message: "მოთხოვნა ვერ მოიძებნა" });
+      return;
+    }
+    if (quote.status === "approved") {
+      res.status(400).json({ message: "ეს მოთხოვნა უკვე დამტკიცებულია" });
+      return;
+    }
+
+    const email = String(req.body.email || quote.email || "")
+      .trim()
+      .toLowerCase();
+    const creditAmount = Math.round(Number(req.body.creditAmount) * 100) / 100;
+    if (!email) {
+      res.status(400).json({ message: "მომხმარებლის ელფოსტა საჭიროა" });
+      return;
+    }
+    if (!Number.isFinite(creditAmount) || creditAmount <= 0) {
+      res.status(400).json({ message: "კრედიტის თანხა უნდა იყოს 0-ზე მეტი" });
+      return;
+    }
+
+    const user = await User.findOneAndUpdate(
+      { email },
+      { $inc: { store_credit_balance: creditAmount } },
+      { new: true },
+    );
+    if (!user) {
+      res.status(404).json({ message: "ამ ელფოსტით ანგარიში ვერ მოიძებნა" });
+      return;
+    }
+
+    quote.status = "approved";
+    quote.creditAmount = creditAmount;
+    quote.creditedEmail = email;
+    quote.creditedAt = new Date();
+    await quote.save();
+
+    res.json({
+      quote,
+      store_credit_balance: Math.max(0, Number(user.store_credit_balance) || 0),
+    });
+  } catch {
+    res.status(400).json({ message: "მოთხოვნა ვერ დამტკიცდა" });
   }
 };

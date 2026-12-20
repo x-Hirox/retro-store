@@ -103,6 +103,8 @@ export default function Checkout() {
   const [woltQuote, setWoltQuote] = useState<WoltDeliveryQuote | null>(null);
   const [woltQuoteLoading, setWoltQuoteLoading] = useState(false);
   const [woltQuoteError, setWoltQuoteError] = useState("");
+  const [storeCredit, setStoreCredit] = useState(0);
+  const [applyStoreCredit, setApplyStoreCredit] = useState(false);
 
   const money = cartTotals(cart);
   const shippingZone = useMemo(
@@ -117,7 +119,11 @@ export default function Checkout() {
       ? woltQuote.fee
       : 0
     : standardShippingFee;
-  const totalAmount = money.total + shippingFee;
+  const grossTotal = money.total + shippingFee;
+  const creditApplied = applyStoreCredit
+    ? Math.min(storeCredit, grossTotal)
+    : 0;
+  const totalAmount = Math.round((grossTotal - creditApplied) * 100) / 100;
   const cityOption = shippingOptionForValue(formData.city);
   const needsCustomCity = Boolean(cityOption?.needsCustomCity);
   const quoteCity = needsCustomCity
@@ -155,6 +161,9 @@ export default function Checkout() {
     authService
       .me()
       .then(({ user }) => {
+        const credit = Math.max(0, Number(user.store_credit_balance) || 0);
+        setStoreCredit(credit);
+        setApplyStoreCredit(credit > 0);
         const known = SHIPPING_OPTIONS.some((opt) => opt.value === user.city);
         setFormData((prev) => ({
           ...prev,
@@ -355,6 +364,7 @@ export default function Checkout() {
         paymentMethod: formData.paymentMethod,
         deliveryMethod: formData.deliveryMethod,
         totalPrice: totalAmount,
+        applyStoreCredit,
       };
 
       const response = await API.post("/orders", orderData);
@@ -655,6 +665,27 @@ export default function Checkout() {
                     : formatGel(shippingFee)}
                 </span>
               </div>
+              {storeCredit > 0 ? (
+                <>
+                  <div className="cart-summary-row">
+                    <span>მაღაზიის კრედიტი (+10%)</span>
+                    <span>{formatGel(storeCredit)}</span>
+                  </div>
+                  <label className="cart-summary-row" style={{ cursor: "pointer" }}>
+                    <span>
+                      <input
+                        type="checkbox"
+                        checked={applyStoreCredit}
+                        onChange={(e) => setApplyStoreCredit(e.target.checked)}
+                      />{" "}
+                      კრედიტის გამოყენება
+                    </span>
+                    <span>
+                      {creditApplied > 0 ? `−${formatGel(creditApplied)}` : formatGel(0)}
+                    </span>
+                  </label>
+                </>
+              ) : null}
               <div className="cart-summary-row cart-summary-total">
                 <span>სულ ჯამი</span>
                 <strong>{formatGel(totalAmount)}</strong>

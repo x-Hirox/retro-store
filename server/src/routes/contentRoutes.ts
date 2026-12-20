@@ -27,6 +27,7 @@ import {
   askChat,
   submitSellQuote,
   listSellQuotes,
+  approveSellQuote,
   navItems,
   reorderNavItems,
 } from "../controllers/contentController.js";
@@ -88,6 +89,12 @@ router.put("/settings", requireAuth, requireAdmin, updateSettings);
 router.put("/sell-valuation", requireAuth, requireAdmin, updateSellValuation);
 router.get("/newsletter", requireAuth, requireAdmin, listSubscribers);
 router.get("/sell-quotes", requireAuth, requireAdmin, listSellQuotes);
+router.post(
+  "/sell-quotes/:id/approve",
+  requireAuth,
+  requireAdmin,
+  approveSellQuote,
+);
 
 router.post("/nav-items", requireAuth, requireAdmin, navItems.create);
 router.put("/nav-items/reorder", requireAuth, requireAdmin, reorderNavItems);

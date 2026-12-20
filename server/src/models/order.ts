@@ -36,6 +36,8 @@ export interface IOrder extends Document {
   /** standard = existing courier; wolt = Wolt Drive (online card only). */
   deliveryMethod?: "standard" | "wolt";
   totalPrice: number;
+  storeCreditApplied: number;
+  storeCreditRestored?: boolean;
   paymentMethod?: string;
   paymentStatus?: "unpaid" | "pending" | "paid" | "failed";
   paymentProvider?: "tbc" | "bog" | null;
@@ -114,6 +116,15 @@ const orderSchema = new Schema<IOrder>(
       type: Number,
       required: true,
       default: 0.0,
+    },
+    storeCreditApplied: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    storeCreditRestored: {
+      type: Boolean,
+      default: false,
     },
     paymentMethod: {
       type: String,

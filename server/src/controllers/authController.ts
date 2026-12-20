@@ -739,7 +739,7 @@ export const listUsers = async (
   try {
     const users = await User.find({})
       .select(
-        "name firstName lastName email phone city address role isVerified createdAt",
+        "name firstName lastName email phone city address role isVerified createdAt store_credit_balance",
       )
       .sort({ createdAt: -1 })
       .limit(500);

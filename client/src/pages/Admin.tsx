@@ -23,6 +23,7 @@ import AdminCustomers from "./admin/AdminCustomers";
 import AdminPolicyPages from "./admin/AdminPolicyPages";
 import AdminInvoices from "./admin/AdminInvoices";
 import AdminSellValuation from "./admin/AdminSellValuation";
+import AdminSellQuotes from "./admin/AdminSellQuotes";
 import { getPlatformCards } from "../services/contentService";
 import { getCategories } from "../services/categoryService";
 import { comparePlatformCards } from "../utils/platformCatalog";
@@ -545,7 +546,12 @@ export default function Admin() {
 
       {activeTab === "content" && <AdminContent />}
 
-      {activeTab === "sell" && <AdminSellValuation />}
+      {activeTab === "sell" && (
+        <>
+          <AdminSellValuation />
+          <AdminSellQuotes />
+        </>
+      )}
 
       {activeTab === "policies" && <AdminPolicyPages />}
 

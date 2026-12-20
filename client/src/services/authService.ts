@@ -15,6 +15,7 @@ export interface IAuthResponse {
     authProvider?: "local" | "google";
     isVerified?: boolean;
     emailVerified?: boolean;
+    store_credit_balance?: number;
   };
 }
 

@@ -64,5 +64,6 @@ export function publicUser(user: IUser) {
     // Keep isVerified for older clients; emailVerified is the canonical name
     isVerified: emailVerified,
     emailVerified,
+    store_credit_balance: Math.max(0, Number(user.store_credit_balance) || 0),
   };
 }

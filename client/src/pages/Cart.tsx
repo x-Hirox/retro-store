@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { cartTotals, formatGel, getSalePrice } from "../utils/pricing";
+import { authService } from "../services/authService";
 import SeoHead from "../components/SeoHead";
 import { productImageAlt } from "../utils/imageAlt";
 import { cartLineKey } from "../utils/productColors";
@@ -12,6 +14,17 @@ export default function Cart() {
 
   const money = cartTotals(cart);
   const itemCount = cart.reduce((n, item) => n + item.quantity, 0);
+  const [storeCredit, setStoreCredit] = useState(0);
+
+  useEffect(() => {
+    if (!localStorage.getItem("token")) return;
+    authService
+      .me()
+      .then(({ user }) =>
+        setStoreCredit(Math.max(0, Number(user.store_credit_balance) || 0)),
+      )
+      .catch(() => setStoreCredit(0));
+  }, []);
 
   if (cart.length === 0) {
     return (
@@ -136,10 +149,21 @@ export default function Cart() {
               {formatGel(money.total)})
             </p>
           ) : null}
+          {storeCredit > 0 ? (
+            <div className="cart-summary-row">
+              <span>მაღაზიის კრედიტი</span>
+              <span>{formatGel(storeCredit)}</span>
+            </div>
+          ) : null}
           <div className="cart-summary-row cart-summary-total">
             <span>გადასახდელი თანხა</span>
             <strong>{formatGel(money.total)}</strong>
           </div>
+          {storeCredit > 0 ? (
+            <p className="cart-ship-note">
+              კრედიტის გამოყენება შეგიძლია checkout-ზე. ბონუსი +10%.
+            </p>
+          ) : null}
           <p className="cart-ship-note">
             თბილისი 10 ₾ · სხვა ზონები 15 ₾. {SHIPPING_NOTE_SHORT_KA}
           </p>

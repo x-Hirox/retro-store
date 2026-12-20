@@ -372,6 +372,7 @@ function BrandsAdmin() {
         value={form.imageUrl}
         onChange={(imageUrl) => setForm({ ...form, imageUrl })}
         allowUrl
+        logoPreview
         placeholder="https://res.cloudinary.com/... ან /nintendo.svg"
         hint="ლოგო Cloudinary-ზე ადის, ან ჩასვი ლინკი."
       />
@@ -414,6 +415,7 @@ function BrandsAdmin() {
           await deleteContent("brands", id);
           load();
         }}
+        logoThumbs
       />
     </CrudBlock>
   );
@@ -804,6 +806,7 @@ function CrudBlock({
 function List({
   items,
   onDelete,
+  logoThumbs = false,
 }: {
   items: {
     id: string;
@@ -813,13 +816,14 @@ function List({
     extra?: ReactNode;
   }[];
   onDelete: (id: string) => Promise<void>;
+  logoThumbs?: boolean;
 }) {
   return (
     <div className="admin-product-list" style={{ marginTop: 16 }}>
       {items.map((item) => (
         <div key={item.id} className="admin-product-row admin-content-row">
           <div className="admin-product-info">
-            <AdminImageThumb src={item.imageUrl} />
+            <AdminImageThumb src={item.imageUrl} logo={logoThumbs} />
             <div>
               <h4>{item.title}</h4>
               {item.subtitle ? <p>{item.subtitle}</p> : null}
