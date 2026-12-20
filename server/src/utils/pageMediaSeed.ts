@@ -15,7 +15,7 @@ export const HOME_PAGE_MEDIA_KEYS = [
 export const PAGE_MEDIA_SEED: PageMediaSeed[] = [
   {
     key: "sell_hero",
-    title: "Sell — სკივრი",
+    title: "Sell — hero ბანერი",
     imageUrl: "/images/sell-chest.jpg",
     order: 0,
   },

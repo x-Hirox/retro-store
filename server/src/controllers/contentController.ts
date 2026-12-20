@@ -58,7 +58,11 @@ function crud(Model: any) {
           await ensurePlatformCatalog();
         }
         if (Model.modelName === "PageMedia") {
-          await ensurePageMedia();
+          try {
+            await ensurePageMedia();
+          } catch (err) {
+            console.error("ensurePageMedia:", err);
+          }
         }
         if (Model.modelName === "Brand") {
           await ensureBrandLogos();

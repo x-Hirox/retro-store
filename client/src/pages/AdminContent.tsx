@@ -31,6 +31,7 @@ import AdminPlatformCards from "./admin/AdminPlatformCards";
 import AdminArcadeGames from "./admin/AdminArcadeGames";
 import AdminCategories from "./admin/AdminCategories";
 import AdminNav from "./admin/AdminNav";
+import AdminPageMedia from "./admin/AdminPageMedia";
 
 type Tab =
   | "platforms"
@@ -43,6 +44,7 @@ type Tab =
   | "faqs"
   | "chat"
   | "collections"
+  | "page-media"
   | "settings";
 
 const inputStyle: CSSProperties = {
@@ -64,6 +66,7 @@ export default function AdminContent() {
         ნავიგაცია = ჰედერის ზოლი (რიგი, GEO/ENG, ლინკები). კატეგორიები =
         პროდუქტის სელექტი. კონსოლების ბარათები = კატეგორიის სურათები.
         ბრენდები = მთავარი გვერდის ლოგოები. სოციალური = ფუტერის ლინკები.
+        /sell ბანერები = გაყიდე გვერდის hero და კოლექციის სურათები.
         პროდუქტები, ფასდაკლება და ბანერები ზედა ტაბებშია.
       </p>
       <div className="admin-subtabs">
@@ -79,6 +82,7 @@ export default function AdminContent() {
             ["faqs", "კითხვები"],
             ["chat", "ჩატი"],
             ["collections", "კოლექციები"],
+            ["page-media", "/sell ბანერები"],
             ["settings", "საიტის ტექსტები"],
           ] as [Tab, string][]
         ).map(([id, label]) => (
@@ -108,6 +112,7 @@ export default function AdminContent() {
         </div>
       )}
       {tab === "collections" && <CollectionsAdmin />}
+      {tab === "page-media" && <AdminPageMedia />}
       {tab === "settings" && <SettingsAdmin />}
     </div>
   );

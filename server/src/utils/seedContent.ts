@@ -328,7 +328,10 @@ let pageMediaReady = false;
 export async function ensurePageMedia() {
   if (pageMediaReady) return;
 
-  await PageMedia.deleteMany({ key: { $in: HOME_PAGE_MEDIA_KEYS } });
+  // Avoid `$in` — mongoose sanitizeFilter treats it as a literal value.
+  for (const key of HOME_PAGE_MEDIA_KEYS) {
+    await PageMedia.deleteMany({ key });
+  }
 
   for (const item of PAGE_MEDIA_SEED) {
     const existing = await PageMedia.findOne({ key: item.key });
