@@ -105,6 +105,12 @@ export default function Sell() {
         ])}
       />
       <section className="sell-hero">
+        <img
+          className="sell-hero-bg"
+          src={pageMediaUrl(media, "sell_hero")}
+          alt="რეტრო კონსოლების სკივრი — გაყიდე RetroBit-ზე"
+          onError={(event) => onPageMediaError(event.currentTarget, "sell_hero")}
+        />
         <div className="sell-hero-copy">
           <h1>
             გაყიდე კონსოლი
@@ -129,12 +135,6 @@ export default function Sell() {
             </a>
           </div>
         </div>
-        <img
-          className="sell-chest"
-          src={pageMediaUrl(media, "sell_hero")}
-          alt="რეტრო კონსოლების სკივრი — გაყიდე RetroBit-ზე"
-          onError={(event) => onPageMediaError(event.currentTarget, "sell_hero")}
-        />
       </section>
 
       <ol className="sell-progress" aria-label="ნაბიჯები">
@@ -177,7 +177,6 @@ export default function Sell() {
               <button
                 type="button"
                 className="sell-brand-bar"
-                style={{ background: brand.color }}
                 onClick={() =>
                   setOpenBrand((id) => (id === brand.id ? null : brand.id))
                 }
@@ -359,6 +358,14 @@ export default function Sell() {
       )}
 
       <section className="sell-bulk">
+        <img
+          className="sell-bulk-bg"
+          src={pageMediaUrl(media, "sell_collection")}
+          alt="რეტრო კოლექცია — გაყიდე კონსოლი RetroBit-ზე"
+          onError={(event) =>
+            onPageMediaError(event.currentTarget, "sell_collection")
+          }
+        />
         <div className="sell-bulk-copy">
           <h2>დიდი კოლექცია გასაყიდი გაქვს?</h2>
           <p>
@@ -372,15 +379,6 @@ export default function Sell() {
           <a className="sell-btn sell-btn-blue" href={`mailto:${MAIL}`}>
             დაგვიკავშირდი
           </a>
-        </div>
-        <div className="sell-bulk-art">
-          <img
-            src={pageMediaUrl(media, "sell_collection")}
-            alt="რეტრო კოლექცია — გაყიდე კონსოლი RetroBit-ზე"
-            onError={(event) =>
-              onPageMediaError(event.currentTarget, "sell_collection")
-            }
-          />
         </div>
       </section>
 

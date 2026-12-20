@@ -2015,8 +2015,28 @@ div[style*="background-color: var(--code-bg)"]:hover {
 }
 
 .sell-page {
-  color: var(--text);
-  background: var(--bg);
+  --sell-ink: #0b0426;
+  --sell-deep: #140a38;
+  --sell-mid: #220c6e;
+  --sell-card: #16083a;
+  --sell-line: rgba(196, 181, 253, 0.28);
+  --sell-text: #ece7ff;
+  --sell-muted: #c4b5e0;
+  --bg: var(--sell-ink);
+  --code-bg: var(--sell-card);
+  --text: var(--sell-muted);
+  --text-h: #ffffff;
+  --text-heading: #ffffff;
+  --text-strong: #ffffff;
+  --text-secondary: var(--sell-muted);
+  --text-muted: var(--sell-muted);
+  --text-inverse: #ffffff;
+  --price: #ffffff;
+  --border: var(--sell-line);
+  --divider: var(--sell-line);
+  --action: #c4b5fd;
+  color: var(--sell-text);
+  background: var(--sell-ink);
   overflow-x: hidden;
   position: relative;
   z-index: 1;
@@ -2051,18 +2071,56 @@ div[style*="background-color: var(--code-bg)"]:hover {
   word-break: normal;
 }
 
-.sell-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: 20px;
+.sell-hero,
+.sell-bulk {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 340px;
+  display: flex;
   align-items: center;
-  background: #1d4ed8;
-  color: var(--text-inverse);
-  padding: 32px clamp(16px, 5vw, 64px) 28px;
+  background: linear-gradient(135deg, #0b0426 0%, #220c6e 100%);
+  color: #fff;
 }
 
-.sell-hero-copy {
+.sell-hero-bg,
+.sell-bulk-bg,
+.sell-chest {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: right center;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.sell-hero::after,
+.sell-bulk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(11, 4, 38, 0.94) 0%,
+    rgba(11, 4, 38, 0.78) 38%,
+    rgba(34, 12, 110, 0.38) 68%,
+    rgba(34, 12, 110, 0.16) 100%
+  );
+}
+
+.sell-hero-copy,
+.sell-bulk-copy {
+  position: relative;
+  z-index: 2;
   min-width: 0;
+  width: min(40rem, 100%);
+  padding: 40px clamp(16px, 5vw, 64px);
 }
 
 .sell-hero h1 {
@@ -2101,11 +2159,11 @@ div[style*="background-color: var(--code-bg)"]:hover {
   margin-top: 12px;
 }
 
-.sell-btn {
+.sell-page .sell-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 8px;
   padding: 10px 18px;
   font-family: var(--btn-font);
@@ -2113,28 +2171,23 @@ div[style*="background-color: var(--code-bg)"]:hover {
   font-size: 0.95rem;
   cursor: pointer;
   text-decoration: none;
-  color: var(--text-inverse);
+  color: #fff;
   text-transform: none;
 }
 
-.sell-btn:disabled {
+.sell-page .sell-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.sell-btn-blue {
-  background: #2563eb;
+.sell-page .sell-btn-blue {
+  background: #4c1d95;
+  border-color: #6d28d9;
 }
 
-.sell-btn-orange {
-  background: #ea580c;
-}
-
-.sell-chest {
-  width: 100%;
-  max-height: 280px;
-  object-fit: contain;
-  transform-origin: center;
+.sell-page .sell-btn-orange {
+  background: rgba(11, 4, 38, 0.35);
+  border-color: rgba(196, 181, 253, 0.55);
 }
 
 .sell-section {
@@ -2146,8 +2199,8 @@ div[style*="background-color: var(--code-bg)"]:hover {
 .sell-section h2,
 .sell-bulk h2 {
   text-align: center;
-  color: var(--text-h);
-  -webkit-text-fill-color: var(--text-h);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
   text-transform: none;
   margin: 0 0 14px;
   font-size: var(--fs-section);
@@ -2156,8 +2209,8 @@ div[style*="background-color: var(--code-bg)"]:hover {
   transition: text-shadow 0.2s ease, transform 0.2s ease, color 0.2s ease;
 }
 .sell-section h2:hover {
-  color: var(--text-h);
-  -webkit-text-fill-color: var(--text-h);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
   text-shadow: none;
   transform: none;
 }
@@ -2168,6 +2221,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
   margin: 0 auto 16px;
   font-size: 0.95rem;
   line-height: 1.5;
+  color: var(--sell-muted);
 }
 
 .sell-steps {
@@ -2177,8 +2231,9 @@ div[style*="background-color: var(--code-bg)"]:hover {
 }
 
 .sell-steps article {
-  background: #2563eb;
-  color: var(--text-inverse);
+  background: linear-gradient(180deg, #1a0b45 0%, #220c6e 100%);
+  color: #fff;
+  border: 1px solid var(--sell-line);
   border-radius: 12px;
   padding: 14px 12px;
   min-height: 0;
@@ -2186,7 +2241,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
 
 .sell-steps h3 {
   margin: 0 0 8px;
-  color: var(--text-inverse);
+  color: #fff;
   -webkit-text-fill-color: #fff;
   font-size: 1rem;
   line-height: 1.35;
@@ -2196,7 +2251,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
   margin: 0;
   font-size: 0.88rem;
   line-height: 1.5;
-  color: #dbeafe;
+  color: #ddd6fe;
 }
 
 .sell-brands {
@@ -2204,10 +2259,11 @@ div[style*="background-color: var(--code-bg)"]:hover {
   gap: 10px;
 }
 
-.sell-brand-bar {
+.sell-page .sell-brand-bar {
   width: 100%;
-  border: 0;
-  color: var(--text-inverse);
+  border: 1px solid var(--sell-line);
+  color: #fff;
+  background: linear-gradient(90deg, #140a38 0%, #220c6e 100%);
   border-radius: 10px;
   padding: 16px 18px;
   display: flex;
@@ -2224,10 +2280,10 @@ div[style*="background-color: var(--code-bg)"]:hover {
   padding: 12px 4px 8px;
 }
 
-.sell-brand-items button {
-  border: 1px solid var(--border);
-  background: var(--code-bg);
-  color: var(--text-h);
+.sell-page .sell-brand-items button {
+  border: 1px solid var(--sell-line);
+  background: #1a0b45;
+  color: #fff;
   border-radius: 999px;
   padding: 8px 12px;
   cursor: pointer;
@@ -2244,19 +2300,25 @@ div[style*="background-color: var(--code-bg)"]:hover {
   flex-wrap: wrap;
 }
 
-.sell-manual-row input,
-.sell-form input,
-.sell-form select,
-.sell-form textarea,
-.sell-quote-row select,
-.sell-quote-row input {
+.sell-page .sell-manual-row input,
+.sell-page .sell-form input,
+.sell-page .sell-form select,
+.sell-page .sell-form textarea,
+.sell-page .sell-quote-row select,
+.sell-page .sell-quote-row input {
   flex: 1;
   min-width: 220px;
   padding: 12px;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--code-bg);
-  color: var(--text-h);
+  border: 1px solid var(--sell-line);
+  background: #140a38;
+  color: #fff;
+}
+
+.sell-page .sell-manual-row input::placeholder,
+.sell-page .sell-form input::placeholder,
+.sell-page .sell-form textarea::placeholder {
+  color: #b7a8d9;
 }
 
 .sell-quote {
@@ -2270,9 +2332,21 @@ div[style*="background-color: var(--code-bg)"]:hover {
   gap: 8px;
   flex-wrap: wrap;
   align-items: center;
-  background: var(--code-bg);
+  background: var(--sell-card);
+  border: 1px solid var(--sell-line);
   padding: 10px;
   border-radius: 10px;
+  color: #fff;
+}
+
+.sell-page .sell-quote-row button {
+  border: 1px solid var(--sell-line);
+  background: #220c6e;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-weight: 700;
 }
 
 .sell-nav-btns {
@@ -2294,81 +2368,44 @@ div[style*="background-color: var(--code-bg)"]:hover {
 }
 
 .sell-error {
-  color: #ef4444;
+  color: #fda4af;
 }
 
 .sell-bulk {
-  position: relative;
-  z-index: 1;
-  isolation: isolate;
   margin: 28px 0 8px;
-  background: linear-gradient(135deg, #140A38 0%, #220C6E 100%);
-  color: var(--text-inverse);
-  display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  gap: 0;
-  align-items: stretch;
-  padding: 0;
-  overflow: hidden;
-}
-
-.sell-bulk-copy {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  min-width: 0;
-  padding: 36px clamp(16px, 5vw, 64px);
+  min-height: 300px;
 }
 
 .sell-bulk h2,
-.sell-bulk p {
-  color: var(--text-inverse);
+.sell-bulk p,
+.sell-hero p {
+  color: #fff;
   -webkit-text-fill-color: #fff;
   text-align: left;
   background: none;
 }
 
-.sell-bulk-art {
-  position: relative;
-  min-width: 0;
-  aspect-ratio: 16 / 9;
-  align-self: center;
-}
-
-.sell-bulk-art img,
-.sell-bulk img {
-  display: block;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  object-fit: cover;
-  object-position: right center;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 26%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 26%);
+.sell-bulk-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .sell-faq {
   display: grid;
   gap: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--sell-line);
   border-radius: 12px;
   overflow: hidden;
 }
 
-.sell-faq-item {
+.sell-page .sell-faq-item {
   width: 100%;
   text-align: left;
-  background: var(--bg);
-  color: var(--text-h);
+  background: var(--sell-card);
+  color: #fff;
   border: 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--sell-line);
   padding: 16px 18px;
   display: flex;
   justify-content: space-between;
@@ -2381,33 +2418,44 @@ div[style*="background-color: var(--code-bg)"]:hover {
   display: block;
   font-style: normal;
   font-weight: 500;
-  color: var(--text);
+  color: var(--sell-muted);
   margin-top: 8px;
+}
+
+.sell-page .section-title,
+.sell-page .sell-quote h3,
+.sell-page .sell-manual p {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
 }
 
 @media (max-width: 900px) {
   .sell-hero,
-  .sell-bulk,
-  .sell-steps {
-    grid-template-columns: 1fr;
+  .sell-bulk {
+    min-height: 0;
+    align-items: stretch;
+  }
+  .sell-hero::after,
+  .sell-bulk::after {
+    background: linear-gradient(
+      180deg,
+      rgba(11, 4, 38, 0.92) 0%,
+      rgba(11, 4, 38, 0.78) 46%,
+      rgba(34, 12, 110, 0.42) 100%
+    );
+  }
+  .sell-hero-bg,
+  .sell-bulk-bg,
+  .sell-chest {
+    object-position: center;
+  }
+  .sell-hero-copy,
+  .sell-bulk-copy {
+    width: 100%;
+    padding: 28px 20px 32px;
   }
   .sell-steps article {
     min-height: 0;
-  }
-  .sell-bulk-copy {
-    padding: 28px 20px 8px;
-  }
-  .sell-bulk-art {
-    width: 100%;
-    min-height: 0;
-    aspect-ratio: 16 / 9;
-  }
-  .sell-bulk-art img,
-  .sell-bulk img {
-    position: absolute;
-    object-position: center;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 14%);
   }
 }
 
@@ -8269,22 +8317,22 @@ body:has(.admin-shell) {
   flex: 1;
   text-align: center;
   padding: 8px 8px;
-  border: 1px solid var(--divider, #e5e7eb);
+  border: 1px solid var(--sell-line, rgba(196, 181, 253, 0.28));
   border-radius: 999px;
-  color: var(--text-secondary, #6b7280);
+  color: #c4b5e0;
   font-weight: 800;
   font-size: 0.85rem;
-  background: #fff;
+  background: #140a38;
 }
 .sell-progress li.is-on {
-  color: #1f2937;
-  background: #fde047;
-  border-color: #facc15;
+  color: #fff;
+  background: #220c6e;
+  border-color: #a78bfa;
 }
 .sell-progress li.is-done {
-  color: var(--action, #6d28d9);
-  border-color: color-mix(in srgb, var(--action, #6d28d9) 35%, #fff);
-  background: #f5f3ff;
+  color: #ddd6fe;
+  border-color: rgba(196, 181, 253, 0.45);
+  background: #1a0b45;
 }
 .sell-est-grid {
   display: grid;
@@ -8296,14 +8344,15 @@ body:has(.admin-shell) {
   flex-direction: column;
   gap: 6px;
   font-weight: 700;
+  color: #fff;
 }
-.sell-est-grid select,
-.sell-estimator select {
+.sell-page .sell-est-grid select,
+.sell-page .sell-estimator select {
   padding: 10px;
   border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
+  border: 1px solid var(--sell-line, rgba(196, 181, 253, 0.28));
+  background: #140a38;
+  color: #fff;
 }
 .sell-est-out {
   display: grid;
@@ -8314,24 +8363,24 @@ body:has(.admin-shell) {
 .sell-est-out article {
   padding: 16px;
   border-radius: 14px;
-  border: 1px solid var(--divider, #e5e7eb);
-  background: #fff;
+  border: 1px solid var(--sell-line, rgba(196, 181, 253, 0.28));
+  background: #16083a;
 }
 .sell-est-out article span {
   display: block;
-  opacity: 0.75;
+  opacity: 0.85;
   margin-bottom: 6px;
-  color: var(--text-secondary, #6b7280);
+  color: #c4b5e0;
 }
 .sell-est-out strong {
   font-size: 1.25rem;
-  color: var(--price, #111827);
+  color: #fff;
 }
 .sell-est-out .is-credit {
-  border-color: color-mix(in srgb, var(--action, #7c3aed) 28%, #fff);
-  background: #faf8ff;
+  border-color: rgba(196, 181, 253, 0.5);
+  background: #1a0b45;
 }
-.sell-est-out .is-credit strong { color: var(--action, #6d28d9); }
+.sell-est-out .is-credit strong { color: #ddd6fe; }
 
 @media (max-width: 800px) {
   .sell-est-grid,
