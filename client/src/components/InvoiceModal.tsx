@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   buyerPartyLines,
   itemPlatform,
@@ -96,7 +97,7 @@ export default function InvoiceModal({ order, onClose }: Props) {
     };
   }, []);
 
-  return (
+  return createPortal(
     <div
       className="invoice-modal"
       role="dialog"
@@ -120,7 +121,7 @@ export default function InvoiceModal({ order, onClose }: Props) {
           </button>
           <button
             type="button"
-            className="order-btn is-ghost"
+            className="order-btn is-ghost invoice-modal-close"
             onClick={onClose}
           >
             {t("close")}
@@ -250,6 +251,7 @@ export default function InvoiceModal({ order, onClose }: Props) {
           </div>
         </article>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

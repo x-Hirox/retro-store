@@ -1227,6 +1227,9 @@ div[style*="background-color: var(--code-bg)"]:hover {
     box-shadow 0.2s ease,
     border-color 0.2s ease;
 }
+.site-header:has(.profile-control.is-open) {
+  z-index: 5100;
+}
 .site-header {
   background: var(--surface);
   box-shadow: 0 1px 0 var(--border-faint), 0 4px 14px rgba(50, 20, 90, 0.05);
@@ -1379,7 +1382,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
    Sized so Nintendo’s ~12 platforms fit without scroll on typical desktop. */
 .site-nav-flyout {
   position: fixed;
-  z-index: 4450;
+  z-index: 5200;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -1392,14 +1395,16 @@ div[style*="background-color: var(--code-bg)"]:hover {
   padding: 3px;
   border-radius: 9px;
   border: 1px solid color-mix(in srgb, var(--accent-bright) 32%, var(--border));
-  background: var(--surface-tint);
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
   box-shadow: 0 10px 24px rgba(50, 20, 90, 0.18);
   animation: site-nav-flyout-in 0.12s ease-out;
   scrollbar-width: thin;
   scrollbar-color: var(--accent-2) #e9e0ff;
 }
 .site-nav-flyout {
-  background: var(--surface-tint);
+  background: rgba(255, 255, 255, 0.95);
   border-color: color-mix(in srgb, var(--accent-bright) 32%, var(--border));
   box-shadow: 0 10px 24px rgba(50, 20, 90, 0.18);
   scrollbar-color: var(--accent-2) #e9e0ff;
@@ -1458,7 +1463,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 4500;
+  z-index: 5200;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -1467,14 +1472,14 @@ div[style*="background-color: var(--code-bg)"]:hover {
   padding: 3px;
   border-radius: 9px;
   border: 1px solid color-mix(in srgb, var(--accent-bright) 28%, var(--border));
-  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(16px) saturate(1.3);
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
   box-shadow: 0 8px 18px rgba(50, 20, 90, 0.1);
   animation: site-nav-in 0.12s ease-out;
 }
 .profile-menu {
-  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  background: rgba(255, 255, 255, 0.95);
   border-color: color-mix(in srgb, var(--accent-bright) 28%, var(--border));
   box-shadow: 0 8px 18px rgba(50, 20, 90, 0.1);
 }
@@ -3475,7 +3480,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
 .invoice-modal {
   position: fixed;
   inset: 0;
-  z-index: 5300;
+  z-index: 5600;
   display: grid;
   place-items: start center;
   padding: 16px;
@@ -3492,7 +3497,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
 
 .invoice-modal-panel {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: min(820px, 100%);
   margin: 4vh auto 8vh;
   display: flex;
@@ -3501,10 +3506,33 @@ div[style*="background-color: var(--code-bg)"]:hover {
 }
 
 .invoice-modal-actions {
+  position: relative;
+  z-index: 5610;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
+}
+
+.invoice-modal-actions .order-btn {
+  border: 1px solid #5b21b6;
+  background: #6d28d9;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+}
+
+.invoice-modal-actions .order-btn.is-ghost,
+.invoice-modal-close {
+  background: #ffffff;
+  color: #16161d;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+}
+
+.invoice-modal-actions .order-btn.is-ghost:hover,
+.invoice-modal-close:hover {
+  background: #f8fafc;
+  border-color: #7c3aed;
 }
 
 .invoice-modal-sheet {
