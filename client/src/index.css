@@ -6716,15 +6716,17 @@ html.fx-cursor select {
 .checkout-summary {
   position: sticky;
   top: calc(var(--site-header-offset, 96px) + 12px);
-  padding: 16px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--code-bg);
+  padding: 16px 16px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
 }
 .cart-page-summary h2,
 .checkout-summary h2 {
-  margin: 0 0 12px;
-  font-size: 1.05rem;
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--text-h);
 }
 .cart-summary-lines {
@@ -6802,12 +6804,12 @@ html.fx-cursor select {
   opacity: 1;
 }
 .checkout-panel {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 14px 16px 16px;
-  box-shadow: var(--shadow);
+  background: var(--surface);
+  color: var(--text-h);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 16px 18px 18px;
+  box-shadow: 0 1px 2px rgba(22, 22, 29, 0.04);
 }
 .checkout-panel-head {
   display: flex;
@@ -6835,13 +6837,13 @@ html.fx-cursor select {
 .checkout-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
-  gap: 16px;
+  gap: 18px;
   align-items: start;
 }
 .checkout-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 .checkout-fields {
@@ -6886,9 +6888,9 @@ html.fx-cursor select {
 .checkout-float input {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--border) 85%, var(--accent-bright));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--code-bg) 92%, #12081f);
+  border: 1px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--surface);
   color: var(--text-h);
   font-size: 1rem;
   font-weight: 600;
@@ -6897,13 +6899,17 @@ html.fx-cursor select {
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
+.checkout-float input::placeholder {
+  color: transparent;
+}
+
 .checkout-float label {
   position: absolute;
   left: 14px;
   top: 16px;
   font-size: 0.95rem;
   font-weight: 600;
-  color: color-mix(in srgb, var(--text) 72%, transparent);
+  color: var(--text-secondary);
   pointer-events: none;
   transition: transform 0.16s ease, font-size 0.16s ease, color 0.16s ease, top 0.16s ease;
 }
@@ -6917,7 +6923,7 @@ html.fx-cursor select {
   top: 7px;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #c4b5fd;
+  color: var(--accent);
 }
 .checkout-float.is-invalid input {
   border-color: #f87171;
@@ -6928,9 +6934,9 @@ html.fx-cursor select {
   min-width: 0;
 }
 .city-picker {
-  border: 1px solid #2f2740;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--code-bg) 88%, #12081f);
+  border: 1px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--surface);
   overflow: hidden;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -6964,35 +6970,36 @@ html.fx-cursor select {
   min-width: 0;
 }
 .city-picker-kicker {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: color-mix(in srgb, var(--text) 70%, transparent);
+  color: var(--text-secondary);
 }
 .city-picker-toggle strong {
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 800;
   color: var(--text-h);
 }
 .city-picker-chevron {
   font-size: 1rem;
-  color: #c4b5fd;
+  color: var(--accent);
   transition: transform 0.18s ease;
 }
 .city-picker.is-open .city-picker-chevron {
   transform: rotate(180deg);
 }
 .city-picker-panel {
-  border-top: 1px solid color-mix(in srgb, var(--accent-bright) 28%, transparent);
+  border-top: 1px solid var(--border);
   padding: 10px 12px 12px;
+  background: var(--surface);
 }
 .city-picker-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--accent-bright);
-  border-radius: 10px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
   padding: 8px 10px;
-  background: color-mix(in srgb, #000 22%, transparent);
+  background: var(--surface-muted);
   margin-bottom: 8px;
 }
 .city-picker-search input {
@@ -7003,6 +7010,9 @@ html.fx-cursor select {
   color: var(--text-h);
   font-size: 0.95rem;
   outline: none;
+}
+.city-picker-search input::placeholder {
+  color: var(--text-secondary);
 }
 .city-picker-list {
   list-style: none;
@@ -7020,21 +7030,24 @@ html.fx-cursor select {
   background: transparent;
   color: var(--text-h);
   text-align: left;
-  padding: 11px 6px;
-  font-size: 0.95rem;
+  padding: 10px 8px;
+  font-size: 0.94rem;
   font-weight: 600;
   cursor: pointer;
+  border-radius: 6px;
 }
 .city-picker-list button:hover,
 .city-picker-list button.is-active {
-  color: #e9d5ff;
+  color: var(--text-h);
+  background: var(--accent-bg);
 }
 .city-picker-list button.is-active {
-  color: #c4b5fd;
+  color: var(--text-brand);
+  font-weight: 800;
 }
 .city-picker-empty {
   padding: 12px 6px;
-  opacity: 0.7;
+  color: var(--text-secondary);
   font-size: 0.9rem;
 }
 .checkout-pay {
@@ -7105,12 +7118,18 @@ html.fx-cursor select {
   }
 }
 .pay-methods {
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  background: var(--surface);
+}
+.pay-methods legend {
+  color: var(--text-h);
+  font-weight: 800;
+  font-size: 0.92rem;
 }
 .pay-methods label {
   display: flex;
@@ -7120,6 +7139,8 @@ html.fx-cursor select {
   border-radius: 8px;
   border: 1px solid transparent;
   cursor: pointer;
+  color: var(--text-h);
+  font-weight: 600;
 }
 .pay-methods label.on { border-color: var(--accent-bright); background: #a855f722; }
 .pay-methods label.is-disabled {
@@ -7356,6 +7377,40 @@ body:has(.admin-shell) {
 }
 .admin-mini .sold { color: #dc2626; }
 .admin-mini .low { color: #d97706; }
+.admin-shipping-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin-shipping-card,
+.admin-shipping-promo {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--admin-border, var(--border));
+  border-radius: 10px;
+  background: var(--admin-surface, var(--surface));
+  color: var(--admin-text, var(--text-h));
+}
+.admin-shipping-card strong {
+  font-size: 0.95rem;
+}
+.admin-shipping-card span,
+.admin-shipping-promo label {
+  font-size: 0.82rem;
+  color: var(--admin-muted, var(--text));
+}
+.admin-shipping-promo {
+  gap: 12px;
+}
+.admin-shipping-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--admin-text, var(--text-h)) !important;
+  font-weight: 700;
+}
 .admin-toolbar {
   display: flex;
   flex-wrap: wrap;

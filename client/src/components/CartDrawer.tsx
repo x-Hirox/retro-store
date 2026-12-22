@@ -6,6 +6,8 @@ import type { IProduct } from "../types";
 import { cartTotals, formatGel, getSalePrice } from "../utils/pricing";
 import { suggestAddons } from "../utils/shopAddons";
 import { cartLineKey } from "../utils/productColors";
+import { shippingNoteShortKa } from "../utils/shipping";
+import { useShippingRates } from "../hooks/useShippingRates";
 
 export default function CartDrawer() {
   const {
@@ -18,6 +20,7 @@ export default function CartDrawer() {
   } = useCart();
   const navigate = useNavigate();
   const [addons, setAddons] = useState<IProduct[]>([]);
+  const rates = useShippingRates();
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -149,7 +152,7 @@ export default function CartDrawer() {
             </p>
           ) : null}
           <p className="cart-ship-note">
-            თბილისი 10 ₾ · სხვა ზონები 15 ₾
+            {shippingNoteShortKa(rates)}
           </p>
           <button
             type="button"

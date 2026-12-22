@@ -21,8 +21,10 @@ import {
 } from "../utils/orderStatus.js";
 import { trySendEmail } from "../utils/sendEmail.js";
 import {
+  computeStandardShippingFee,
+  loadShippingSettings,
+  orderTotalsMatch,
   resolveShippingZone,
-  shippingFeeForZone,
 } from "../utils/shipping.js";
 import {
   availableStock,
@@ -311,7 +313,12 @@ export const addOrderItems = async (
     }
 
     const zone = resolveShippingZone(address.city, shippingZone);
-    let shippingFee = shippingFeeForZone(zone);
+    const shippingSettings = await loadShippingSettings();
+    let shippingFee = computeStandardShippingFee(
+      shippingSettings,
+      zone,
+      itemsSubtotal,
+    );
     let woltQuoteId: string | undefined;
 
     if (delivery === "wolt") {
@@ -358,6 +365,23 @@ export const addOrderItems = async (
       }
     }
     const total = Math.round((grossTotal - storeCreditApplied) * 100) / 100;
+    if (
+      !orderTotalsMatch({
+        orderItems: pricedItems,
+        itemsSubtotal,
+        shippingFee,
+        storeCreditApplied,
+        totalPrice: total,
+      })
+    ) {
+      if (storeCreditApplied > 0) {
+        await User.findByIdAndUpdate(req.user.id, {
+          $inc: { store_credit_balance: storeCreditApplied },
+        });
+      }
+      res.status(400).json({ message: "მიწოდების ან შეკვეთის ჯამი არასწორია" });
+      return;
+    }
     const paidByCredit = total <= 0 && storeCreditApplied > 0;
 
     const initialStatus: OrderStatus = cash ? COD_INITIAL_STATUS : "Pending";
@@ -487,6 +511,12 @@ export const retryOrderPayment = async (
     res.json(started);
   } catch (err) {
     logPaymentError("Retry payment:", err);
+    if ((err as Error).message === "shipping-total-mismatch") {
+      res.status(400).json({
+        message: "მიწოდების ან შეკვეთის ჯამი არასწორია",
+      });
+      return;
+    }
     res.status(500).json({
       message: "ბანკის გადახდა ვერ დაიწყო",
     });

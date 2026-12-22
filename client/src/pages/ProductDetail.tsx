@@ -47,6 +47,8 @@ import {
 } from "../utils/youtube";
 import FavoriteHeart from "../components/FavoriteHeart";
 import { inferProductBrand } from "../utils/brandMatch";
+import { shippingNoteShortKa } from "../utils/shipping";
+import { useShippingRates } from "../hooks/useShippingRates";
 
 type ShopTab = "accessories" | "similar" | "specs";
 
@@ -56,6 +58,7 @@ export default function ProductDetail() {
   const location = useLocation();
   const { cart, addToCart, closeCartDrawer } = useCart();
   const { t } = useLang();
+  const rates = useShippingRates();
   const [product, setProduct] = useState<IProduct | null>(null);
   const [addons, setAddons] = useState<IProduct[]>([]);
   const [similar, setSimilar] = useState<IProduct[]>([]);
@@ -457,8 +460,7 @@ export default function ProductDetail() {
 
             <PaymentMarks />
             <p className="cart-ship-note">
-              მიწოდება: თბილისი 10 ₾ (შემდეგი სამუშაო დღე, 15:00-მდე) · სხვა
-              ზონები 15 ₾. გარანტია ამ ეტაპზე არ არის.
+              მიწოდება: {shippingNoteShortKa(rates)}. გარანტია ამ ეტაპზე არ არის.
             </p>
           </aside>
         </div>

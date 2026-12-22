@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SHIPPING_OPTIONS, type ShippingOption } from "../utils/shipping";
+import {
+  SHIPPING_OPTIONS,
+  type ShippingOption,
+} from "../utils/shipping";
 
 type CityPickerProps = {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
+  options?: ShippingOption[];
 };
 
 export default function CityPicker({
   value,
   onChange,
   invalid,
+  options = SHIPPING_OPTIONS,
 }: CityPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -18,19 +23,19 @@ export default function CityPicker({
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   const selected = useMemo(
-    () => SHIPPING_OPTIONS.find((opt) => opt.value === value) || null,
-    [value],
+    () => options.find((opt) => opt.value === value) || null,
+    [options, value],
   );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return SHIPPING_OPTIONS;
-    return SHIPPING_OPTIONS.filter(
+    if (!q) return options;
+    return options.filter(
       (opt) =>
         opt.label.toLowerCase().includes(q) ||
         opt.value.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [options, query]);
 
   useEffect(() => {
     if (!open) return;

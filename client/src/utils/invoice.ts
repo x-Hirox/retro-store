@@ -530,7 +530,7 @@ export function invoiceHtml(order: InvoiceOrder) {
       </div>
     </div>
 
-    <p>მიწოდების ზონა: <strong>${esc(meta.label)}</strong> · ტარიფი <strong>${esc(money(fee))}</strong> (თბილისი 10 ₾ / სხვა ზონები 15 ₾) · ${esc(meta.eta)}</p>
+    <p>მიწოდების ზონა: <strong>${esc(meta.label)}</strong> · ტარიფი <strong>${esc(money(fee))}</strong> · ${esc(meta.eta)}</p>
 
     <table>
       <thead>

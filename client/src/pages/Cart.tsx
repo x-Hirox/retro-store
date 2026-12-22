@@ -6,13 +6,15 @@ import { authService } from "../services/authService";
 import SeoHead from "../components/SeoHead";
 import { productImageAlt } from "../utils/imageAlt";
 import { cartLineKey } from "../utils/productColors";
-import { SHIPPING_NOTE_SHORT_KA } from "../utils/shipping";
+import { shippingNoteShortKa } from "../utils/shipping";
+import { useShippingRates } from "../hooks/useShippingRates";
 
 export default function Cart() {
   const { cart, removeFromCart, clearCart, updateQuantity } = useCart();
   const navigate = useNavigate();
 
   const money = cartTotals(cart);
+  const rates = useShippingRates();
   const itemCount = cart.reduce((n, item) => n + item.quantity, 0);
   const [storeCredit, setStoreCredit] = useState(0);
 
@@ -165,7 +167,7 @@ export default function Cart() {
             </p>
           ) : null}
           <p className="cart-ship-note">
-            თბილისი 10 ₾ · სხვა ზონები 15 ₾. {SHIPPING_NOTE_SHORT_KA}
+            {shippingNoteShortKa(rates)}
           </p>
           <button
             type="button"

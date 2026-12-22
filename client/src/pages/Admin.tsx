@@ -24,6 +24,7 @@ import AdminPolicyPages from "./admin/AdminPolicyPages";
 import AdminInvoices from "./admin/AdminInvoices";
 import AdminSellValuation from "./admin/AdminSellValuation";
 import AdminSellQuotes from "./admin/AdminSellQuotes";
+import AdminShipping from "./admin/AdminShipping";
 import { getPlatformCards } from "../services/contentService";
 import { getCategories } from "../services/categoryService";
 import { comparePlatformCards } from "../utils/platformCatalog";
@@ -75,6 +76,7 @@ type Tab =
   | "banners"
   | "content"
   | "sell"
+  | "shipping"
   | "policies"
   | "invoices"
   | "customers";
@@ -489,6 +491,7 @@ export default function Admin() {
     ["banners", "ბანერები"],
     ["content", "კონტენტი"],
     ["sell", "Trade-in ფასები"],
+    ["shipping", "მიწოდება"],
     ["policies", "პოლიტიკა / გვერდები"],
     ["customers", "მომხმარებლები"],
   ];
@@ -552,6 +555,8 @@ export default function Admin() {
           <AdminSellQuotes />
         </>
       )}
+
+      {activeTab === "shipping" && <AdminShipping />}
 
       {activeTab === "policies" && <AdminPolicyPages />}
 

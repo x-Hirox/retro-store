@@ -17,6 +17,12 @@ import {
 import { frontendBaseUrl } from "../utils/sendEmail.js";
 import { decrementOrderStock } from "../utils/orderStock.js";
 import { woltDeliveryService } from "../services/woltDeliveryService.js";
+import {
+  computeStandardShippingFee,
+  loadShippingSettings,
+  orderMoney,
+  orderTotalsMatch,
+} from "../utils/shipping.js";
 
 /**
  * After bank payment is confirmed paid: create Wolt delivery (mock or live).
@@ -242,6 +248,31 @@ export async function startOrderPayment(
     return { redirectUrl: null, paymentStatus: "paid" };
   }
 
+  if (
+    order.deliveryMethod !== "wolt" &&
+    !order.bankPaymentId &&
+    !(Number(order.storeCreditApplied) > 0)
+  ) {
+    const settings = await loadShippingSettings();
+    const zone = order.shippingZone || "tbilisi";
+    const nextFee = computeStandardShippingFee(
+      settings,
+      zone,
+      Number(order.itemsSubtotal) || 0,
+    );
+    if (Math.abs(nextFee - Number(order.shippingFee || 0)) > 0.02) {
+      order.shippingFee = nextFee;
+      order.totalPrice = orderMoney(
+        (Number(order.itemsSubtotal) || 0) + nextFee,
+      );
+      await order.save();
+    }
+  }
+
+  if (!orderTotalsMatch(order)) {
+    throw new Error("shipping-total-mismatch");
+  }
+
   if (order.bankPaymentId && order.paymentProvider === "bog") {
     try {
       const receipt = await fetchBogReceipt(order.bankPaymentId);
@@ -311,6 +342,12 @@ export const initiatePayment = async (
     res.json(started);
   } catch (err) {
     logPaymentError("Initiate payment:", err);
+    if ((err as Error).message === "shipping-total-mismatch") {
+      res.status(400).json({
+        message: "მიწოდების ან შეკვეთის ჯამი არასწორია",
+      });
+      return;
+    }
     res.status(500).json({
       message: "ბანკის გადახდა ვერ დაიწყო",
     });

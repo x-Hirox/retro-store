@@ -14,14 +14,15 @@ import CityPicker from "../components/CityPicker";
 import { normalizeGePhone } from "../utils/validate";
 import SeoHead from "../components/SeoHead";
 import {
-  SHIPPING_NOTE_SHORT_KA,
-  SHIPPING_OPTIONS,
+  computeStandardShippingFee,
   isRegionalShippingZone,
-  shippingFeeForZone,
   shippingMeta,
+  shippingNoteShortKa,
   shippingOptionForValue,
+  shippingOptions,
   zoneFromCity,
 } from "../utils/shipping";
+import { useShippingRates } from "../hooks/useShippingRates";
 import { trackInitiateCheckout } from "../lib/analytics";
 import { useLang } from "../i18n/LanguageContext";
 
@@ -107,12 +108,18 @@ export default function Checkout() {
   const [applyStoreCredit, setApplyStoreCredit] = useState(false);
 
   const money = cartTotals(cart);
+  const rates = useShippingRates();
+  const cityOptions = useMemo(() => shippingOptions(rates), [rates]);
   const shippingZone = useMemo(
     () => zoneFromCity(formData.city),
     [formData.city],
   );
-  const standardShippingFee = shippingFeeForZone(shippingZone);
-  const shippingInfo = shippingMeta(shippingZone);
+  const standardShippingFee = computeStandardShippingFee(
+    rates,
+    shippingZone,
+    money.total,
+  );
+  const shippingInfo = shippingMeta(shippingZone, rates);
   const isWolt = formData.deliveryMethod === "wolt";
   const shippingFee = isWolt
     ? woltQuote?.available
@@ -124,7 +131,7 @@ export default function Checkout() {
     ? Math.min(storeCredit, grossTotal)
     : 0;
   const totalAmount = Math.round((grossTotal - creditApplied) * 100) / 100;
-  const cityOption = shippingOptionForValue(formData.city);
+  const cityOption = shippingOptionForValue(formData.city, rates);
   const needsCustomCity = Boolean(cityOption?.needsCustomCity);
   const quoteCity = needsCustomCity
     ? formData.customCity.trim() || formData.city
@@ -158,13 +165,14 @@ export default function Checkout() {
   }, []);
 
   useEffect(() => {
+    if (!localStorage.getItem("token")) return;
     authService
       .me()
       .then(({ user }) => {
         const credit = Math.max(0, Number(user.store_credit_balance) || 0);
         setStoreCredit(credit);
         setApplyStoreCredit(credit > 0);
-        const known = SHIPPING_OPTIONS.some((opt) => opt.value === user.city);
+        const known = cityOptions.some((opt) => opt.value === user.city);
         setFormData((prev) => ({
           ...prev,
           fullName:
@@ -462,6 +470,7 @@ export default function Checkout() {
                   <CityPicker
                     value={formData.city}
                     invalid={Boolean(fieldErrors.city)}
+                    options={cityOptions}
                     onChange={(city) => {
                       clearFeedback();
                       setFormData((prev) => ({ ...prev, city }));
@@ -701,7 +710,7 @@ export default function Checkout() {
                   ? `Wolt Express: ${woltQuote.etaLabelKa}${
                       woltQuote.mock || woltQuote.mockMode ? " · mock" : ""
                     }`
-                  : `${shippingInfo.label}: ${shippingInfo.eta}. ${SHIPPING_NOTE_SHORT_KA}`}
+                  : `${shippingInfo.label}: ${shippingInfo.eta}. ${shippingNoteShortKa(rates)}`}
               </p>
             </aside>
           </div>

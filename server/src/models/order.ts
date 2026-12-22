@@ -32,7 +32,7 @@ export interface IOrder extends Document {
   };
   itemsSubtotal: number;
   shippingFee: number;
-  shippingZone: "tbilisi" | "periphery" | "regions" | "highland";
+  shippingZone: "tbilisi" | "periphery" | "cities" | "regions" | "highland";
   /** standard = existing courier; wolt = Wolt Drive (online card only). */
   deliveryMethod?: "standard" | "wolt";
   totalPrice: number;
@@ -104,7 +104,7 @@ const orderSchema = new Schema<IOrder>(
     },
     shippingZone: {
       type: String,
-      enum: ["tbilisi", "periphery", "regions", "highland"],
+      enum: ["tbilisi", "periphery", "cities", "regions", "highland"],
       default: "tbilisi",
     },
     deliveryMethod: {

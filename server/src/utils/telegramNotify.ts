@@ -3,6 +3,7 @@ import type { ShippingZone } from "./shipping.js";
 const ZONE_LABEL_KA: Record<ShippingZone, string> = {
   tbilisi: "თბილისი",
   periphery: "თბილისის შემოგარენი / პერიფერია",
+  cities: "დიდი ქალაქები",
   regions: "რეგიონები / სოფლები",
   highland: "მაღალმთიანი",
 };

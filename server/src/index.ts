@@ -12,6 +12,7 @@ import uploadRoutes from "./routes/uploadRoutes.js";
 import deliveryRoutes from "./routes/deliveryRoutes.js";
 import policyPageRoutes from "./routes/policyPageRoutes.js";
 import invoiceRoutes from "./routes/invoiceRoutes.js";
+import shippingRoutes from "./routes/shippingRoutes.js";
 import {
   bogCallback,
   initiatePayment,
@@ -120,6 +121,7 @@ app.use("/api/content", contentRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/policy-pages", policyPageRoutes);
 app.use("/api/invoices", invoiceRoutes);
+app.use("/api/shipping", shippingRoutes);
 
 app.get("/", (_req, res) => {
   res.status(200).send("Retro-Store API is running successfully!");

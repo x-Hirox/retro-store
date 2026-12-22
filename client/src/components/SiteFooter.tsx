@@ -17,11 +17,14 @@ import {
 } from "./FooterMarks";
 import { listedSocials } from "../utils/socials";
 import PaymentMarks from "./PaymentMarks";
+import { shippingNoteShortKa } from "../utils/shipping";
+import { useShippingRates } from "../hooks/useShippingRates";
 
 export default function SiteFooter() {
   const location = useLocation();
   const { t } = useLang();
   const [settings, setSettings] = useState<ISiteSettings | null>(null);
+  const rates = useShippingRates();
 
   useEffect(() => {
     getSiteSettings()
@@ -52,7 +55,7 @@ export default function SiteFooter() {
         <div>
           <h4>გადახდები</h4>
           <p className="footer-note">
-            მიწოდება: თბილისი 10 ₾ · შემოგარენი/რეგიონები/მაღალმთიანი 15 ₾.
+            მიწოდება: {shippingNoteShortKa(rates)}
           </p>
         </div>
         {socials.length > 0 && (
