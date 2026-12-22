@@ -16,7 +16,7 @@ import {
 } from "../utils/payments.js";
 import { frontendBaseUrl } from "../utils/sendEmail.js";
 import { decrementOrderStock } from "../utils/orderStock.js";
-import { notifyOrderPaidTelegram } from "../utils/telegramNotify.js";
+import { queueOrderPaidTelegram } from "../utils/telegramNotify.js";
 import { woltDeliveryService } from "../services/woltDeliveryService.js";
 import {
   computeStandardShippingFee,
@@ -123,26 +123,32 @@ async function markOrder(
     if (!claimed) {
       return (await Order.findById(order._id)) || order;
     }
-    await decrementOrderStock(claimed, { force: true });
-    if (
-      claimed.status === "Pending" ||
-      claimed.status === "PendingConfirmation"
-    ) {
-      claimed.status = "Processing";
-      claimed.statusHistory = [
-        ...(claimed.statusHistory || []),
-        {
-          status: "Processing",
-          at: new Date(),
-          note: "გადახდა მიღებულია — მარაგი ჩამოიჭრა",
-        },
-      ];
+    // Claim succeeded: this is the unpaid/pending → paid transition.
+    // Notify immediately so webhook/return/sync retries cannot skip the alert
+    // if stock, Wolt, or save fails after paymentStatus is already paid.
+    queueOrderPaidTelegram(claimed);
+    try {
+      await decrementOrderStock(claimed, { force: true });
+      if (
+        claimed.status === "Pending" ||
+        claimed.status === "PendingConfirmation"
+      ) {
+        claimed.status = "Processing";
+        claimed.statusHistory = [
+          ...(claimed.statusHistory || []),
+          {
+            status: "Processing",
+            at: new Date(),
+            note: "გადახდა მიღებულია — მარაგი ჩამოიჭრა",
+          },
+        ];
+      }
+      await maybeCreateWoltDelivery(claimed);
+      await claimed.save();
+    } catch (err) {
+      logPaymentError("BOG paid follow-up after claim:", err);
+      throw err;
     }
-    await maybeCreateWoltDelivery(claimed);
-    await claimed.save();
-    void notifyOrderPaidTelegram(claimed).catch((err) => {
-      console.error("Telegram paid notify error:", err);
-    });
     return claimed;
   }
 

@@ -51,6 +51,9 @@ function sanitizePaymentEnv() {
     "TBC_CLIENT_SECRET",
     "PAYMENT_PROVIDER",
     "BACKEND_URL",
+    "TELEGRAM_BOT_TOKEN",
+    "TELEGRAM_CHAT_ID",
+    "TELEGRAM_ID_CHAT",
   ] as const) {
     if (process.env[key]) {
       process.env[key] = stripWrappingQuotes(process.env[key] || "");

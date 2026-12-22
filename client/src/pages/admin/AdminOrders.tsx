@@ -180,6 +180,27 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
     setDraft(draftFromOrder(order));
   };
 
+  const selectedOrder = useMemo(
+    () => (openId ? orders.find((row) => row._id === openId) || null : null),
+    [orders, openId],
+  );
+
+  useEffect(() => {
+    if (!openId) {
+      setDraft(null);
+      return;
+    }
+    if (!selectedOrder) return;
+    setDraft((prev) => {
+      const nextPay = selectedOrder.paymentStatus || "unpaid";
+      if (!prev || prev.orderId !== openId) return draftFromOrder(selectedOrder);
+      if (prev.paymentStatus !== nextPay) {
+        return { ...prev, paymentStatus: nextPay };
+      }
+      return prev;
+    });
+  }, [openId, selectedOrder]);
+
   const save = async (
     id: string,
     body: Record<string, string>,
@@ -203,11 +224,14 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
   };
 
   const saveDraft = async (id: string, current: OrderDraft) => {
+    const live = orders.find((row) => row._id === id);
+    const paymentStatus =
+      live?.paymentStatus === "paid" ? "paid" : current.paymentStatus;
     await save(id, {
       status: current.status,
       trackingCode: current.trackingCode.trim(),
       courierName: current.courierName.trim(),
-      paymentStatus: current.paymentStatus,
+      paymentStatus,
       adminNote: current.adminNote.trim(),
     });
   };
@@ -541,7 +565,14 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
                       <label>
                         გადახდა
                         <select
-                          value={draft.paymentStatus}
+                          value={
+                            order.paymentStatus === "paid"
+                              ? "paid"
+                              : draft.paymentStatus ||
+                                order.paymentStatus ||
+                                "unpaid"
+                          }
+                          disabled={order.paymentStatus === "paid"}
                           onChange={(e) =>
                             setDraft((prev) =>
                               prev

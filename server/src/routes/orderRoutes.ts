@@ -6,7 +6,7 @@ import {
   getOrderById,
   getOrderStats,
   updateOrderStatus,
-  cancelMyOrder,
+  cancelOrder,
   retryOrderPayment,
 } from "../controllers/orderController.js";
 import {
@@ -30,7 +30,7 @@ router.route("/:id").get(requireAuth, getOrderById);
 router
   .route("/:id/pay")
   .post(requireAuth, orderCreateRateLimit, retryOrderPayment);
-router.route("/:id/cancel").put(requireAuth, cancelMyOrder);
+router.route("/:id/cancel").put(requireAuth, cancelOrder);
 router.route("/:id/status").put(requireAuth, requireAdmin, updateOrderStatus);
 
 export default router;

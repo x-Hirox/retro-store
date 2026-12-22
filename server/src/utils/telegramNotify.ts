@@ -37,9 +37,21 @@ export type TelegramOrderNotify = {
   totalPrice?: number;
 };
 
-function telegramConfigured(): { token: string; chatId: string } | null {
+function telegramConfigured(kind: string): { token: string; chatId: string } | null {
   const token = String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  const chatId = String(process.env.TELEGRAM_CHAT_ID || "").trim();
+  const chatId = String(
+    process.env.TELEGRAM_CHAT_ID || process.env.TELEGRAM_ID_CHAT || "",
+  ).trim();
+  if (!token) {
+    console.error(
+      `Telegram ${kind} failed: TELEGRAM_BOT_TOKEN is missing or empty`,
+    );
+  }
+  if (!chatId) {
+    console.error(
+      `Telegram ${kind} failed: TELEGRAM_CHAT_ID is missing or empty`,
+    );
+  }
   if (!token || !chatId) return null;
   return { token, chatId };
 }
@@ -137,13 +149,8 @@ async function sendTelegramText(
   text: string,
   kind: string,
 ): Promise<boolean> {
-  const cfg = telegramConfigured();
-  if (!cfg) {
-    console.error(
-      `Telegram ${kind} skipped: TELEGRAM_BOT_TOKEN ან TELEGRAM_CHAT_ID აკლია`,
-    );
-    return false;
-  }
+  const cfg = telegramConfigured(kind);
+  if (!cfg) return false;
 
   try {
     const url = `https://api.telegram.org/bot${cfg.token}/sendMessage`;
@@ -158,11 +165,25 @@ async function sendTelegramText(
     });
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      console.error(
-        `Telegram ${kind} failed:`,
-        res.status,
-        body.slice(0, 200),
-      );
+      const snippet = body.slice(0, 200);
+      if (res.status === 401 || /unauthorized/i.test(snippet)) {
+        console.error(
+          `Telegram ${kind} failed: TELEGRAM_BOT_TOKEN was rejected`,
+          res.status,
+          snippet,
+        );
+      } else if (
+        res.status === 400 &&
+        /chat not found|chat_id/i.test(snippet)
+      ) {
+        console.error(
+          `Telegram ${kind} failed: TELEGRAM_CHAT_ID was rejected`,
+          res.status,
+          snippet,
+        );
+      } else {
+        console.error(`Telegram ${kind} failed:`, res.status, snippet);
+      }
       return false;
     }
     return true;
@@ -170,6 +191,14 @@ async function sendTelegramText(
     console.error(`Telegram ${kind} error:`, err);
     return false;
   }
+}
+
+/** Non-blocking paid alert. Never throws into the payment flow. */
+export function queueOrderPaidTelegram(order: TelegramOrderNotify): void {
+  if (order.paymentMethod === "cash") return;
+  void notifyOrderPaidTelegram(order).catch((err) => {
+    console.error("Telegram paid order notify error:", err);
+  });
 }
 
 /** Fire-and-forget Telegram admin alert. Never throws; missing env is a no-op log. */

@@ -752,6 +752,22 @@ export const updateOrderStatus = async (
     }
 
     const pay = String(req.body.paymentStatus || "");
+    const refundFlow =
+      req.body.refund === true ||
+      req.body.refund === "true" ||
+      String(req.body.note || "").toLowerCase().includes("refund");
+    if (
+      order.paymentStatus === "paid" &&
+      pay &&
+      pay !== "paid" &&
+      !refundFlow
+    ) {
+      res.status(400).json({
+        message:
+          "გადახდილი სტატუსის ჩამოქვეითება მხოლოდ refund/admin flow-ით შეიძლება",
+      });
+      return;
+    }
     const markingPaid =
       pay === "paid" && order.paymentStatus !== "paid";
     if (pay === "unpaid" || pay === "pending" || pay === "paid" || pay === "failed") {
@@ -826,7 +842,7 @@ export const updateOrderStatus = async (
   }
 };
 
-export const cancelMyOrder = async (
+export const cancelOrder = async (
   req: AuthenticatedRequest,
   res: Response,
 ): Promise<void> => {
