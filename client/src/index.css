@@ -3869,6 +3869,42 @@ div[style*="background-color: var(--code-bg)"]:hover {
   opacity: 0.45;
   cursor: not-allowed;
 }
+.color-admin-custom {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--admin-border, var(--border));
+  border-radius: 10px;
+  background: var(--admin-surface-2, var(--surface-raised));
+}
+.color-admin-custom-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.color-admin-custom-row input[type="text"] {
+  flex: 1 1 180px;
+  min-width: 140px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border, var(--border));
+  background: var(--surface);
+  color: var(--admin-text, var(--text-h));
+}
+.color-admin-custom-row input[type="color"] {
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.color-admin-custom-row .color-admin-hex {
+  flex: 0 0 110px;
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
 .color-admin-primary {
   padding-top: 10px;
   padding-bottom: 10px;

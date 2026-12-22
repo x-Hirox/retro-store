@@ -307,6 +307,18 @@ const COLOR_PRESETS: PrimaryColor[] = [
   { name: "თეთრი", hex: "#f4f4f5" },
 ];
 
+const MAX_COLOR_VARIANTS = 8;
+const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function normalizeHex(value: string, fallback = "#ec4899") {
+  const hex = String(value || "").trim();
+  return HEX_RE.test(hex) ? hex : fallback;
+}
+
+function sameColorName(a: string, b: string) {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 /** Unified color variants — every selectable color lives here (not on the cover). */
 export function ProductColorsField({
   colors,
@@ -315,14 +327,50 @@ export function ProductColorsField({
   colors: IProductColor[];
   onChange: (colors: IProductColor[]) => void;
 }) {
-  const add = (preset?: PrimaryColor) => {
-    if (colors.length >= 7) return;
-    const name = preset?.name || "";
-    if (name && colors.some((item) => item.name === name)) return;
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const [customHex, setCustomHex] = useState("#ec4899");
+  const [customHint, setCustomHint] = useState("");
+
+  const add = (preset: PrimaryColor) => {
+    if (colors.length >= MAX_COLOR_VARIANTS) return;
+    if (colors.some((item) => sameColorName(item.name, preset.name))) return;
     onChange([
       ...colors,
-      { name, hex: preset?.hex || "#111111", imageUrl: "", stock: 0 },
+      { name: preset.name, hex: preset.hex, imageUrl: "", stock: 0 },
     ]);
+  };
+
+  const openCustom = () => {
+    if (colors.length >= MAX_COLOR_VARIANTS) {
+      setCustomHint("მაქსიმუმ 8 ფერის ვარიანტი");
+      setCustomOpen(true);
+      return;
+    }
+    setCustomHint("");
+    setCustomOpen(true);
+  };
+
+  const addCustom = () => {
+    const name = customName.trim();
+    const hex = normalizeHex(customHex);
+    if (!name) {
+      setCustomHint("ჩაწერე ფერის სახელი, მაგ. ვარდისფერი ან ღია ლურჯი.");
+      return;
+    }
+    if (colors.length >= MAX_COLOR_VARIANTS) {
+      setCustomHint("მაქსიმუმ 8 ფერის ვარიანტი");
+      return;
+    }
+    if (colors.some((item) => sameColorName(item.name, name))) {
+      setCustomHint("ეს ფერი უკვე დამატებულია.");
+      return;
+    }
+    onChange([...colors, { name, hex, imageUrl: "", stock: 0 }]);
+    setCustomName("");
+    setCustomHex("#ec4899");
+    setCustomHint("");
+    setCustomOpen(false);
   };
 
   const patch = (index: number, next: Partial<IProductColor>) => {
@@ -361,7 +409,7 @@ export function ProductColorsField({
               key={preset.name}
               type="button"
               className="color-admin-preset"
-              disabled={blocked}
+              disabled={blocked || colors.length >= MAX_COLOR_VARIANTS}
               onClick={() => add(preset)}
             >
               <i style={{ background: preset.hex }} />
@@ -369,15 +417,74 @@ export function ProductColorsField({
             </button>
           );
         })}
-        <button type="button" className="color-admin-preset" onClick={() => add()}>
+        <button
+          type="button"
+          className={`color-admin-preset${customOpen ? " is-on" : ""}`}
+          onClick={openCustom}
+          disabled={colors.length >= MAX_COLOR_VARIANTS && !customOpen}
+        >
           + სხვა ფერი
         </button>
       </div>
+      {customOpen && (
+        <div className="color-admin-custom">
+          <p className="image-url-hint">
+            საკუთარი ფერი — სახელი და swatch (მაგ. ვარდისფერი, ღია ლურჯი).
+          </p>
+          <div className="color-admin-custom-row">
+            <input
+              type="color"
+              value={normalizeHex(customHex)}
+              onChange={(e) => setCustomHex(e.target.value)}
+              aria-label="საკუთარი ფერის swatch"
+            />
+            <input
+              type="text"
+              placeholder="ფერის სახელი (ვარდისფერი / ღია ლურჯი)"
+              value={customName}
+              onChange={(e) => {
+                setCustomName(e.target.value);
+                if (customHint) setCustomHint("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addCustom();
+                }
+              }}
+              autoFocus
+            />
+            <input
+              type="text"
+              className="color-admin-hex"
+              placeholder="#ec4899"
+              value={customHex}
+              onChange={(e) => setCustomHex(e.target.value)}
+              aria-label="HEX"
+              spellCheck={false}
+            />
+            <button type="button" className="color-admin-preset" onClick={addCustom}>
+              დამატება
+            </button>
+            <button
+              type="button"
+              className="image-url-clear"
+              onClick={() => {
+                setCustomOpen(false);
+                setCustomHint("");
+              }}
+            >
+              გაუქმება
+            </button>
+          </div>
+          {customHint && <p className="image-url-hint is-warn">{customHint}</p>}
+        </div>
+      )}
       {colors.map((item, index) => (
         <div key={`${item.name}-${index}`} className="color-admin-row">
           <input
             type="color"
-            value={/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(item.hex) ? item.hex : "#111111"}
+            value={HEX_RE.test(item.hex) ? item.hex : "#111111"}
             onChange={(e) => patch(index, { hex: e.target.value })}
             aria-label="ფერი"
           />
