@@ -447,35 +447,42 @@ export default function AdminOrders({ initialStatus = "all" }: { initialStatus?:
 
                     <div className="admin-flow">
                       {order.status === "PendingConfirmation" ? (
-                        <button
-                          type="button"
-                          disabled={busy === order._id}
-                          className="on"
-                          onClick={() =>
-                            save(order._id, {
-                              status: "Processing",
-                              note: "ადმინმა დაადასტურა COD — მარაგი ჩამოიჭრა",
-                            })
-                          }
-                        >
-                          დადასტურება
-                        </button>
-                      ) : null}
-                      {PIPELINE.map((step) => (
-                        <button
-                          key={step}
-                          type="button"
-                          disabled={busy === order._id}
-                          className={draft.status === step ? "on" : ""}
-                          onClick={() =>
-                            setDraft((prev) =>
-                              prev ? { ...prev, status: step } : prev,
-                            )
-                          }
-                        >
-                          {statusLabel(step)}
-                        </button>
-                      ))}
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy === order._id}
+                            className="on"
+                            onClick={() =>
+                              save(order._id, {
+                                status: "Processing",
+                                note: "ადმინმა დაადასტურა COD — მარაგი ჩამოიჭრა",
+                              })
+                            }
+                          >
+                            დადასტურება
+                          </button>
+                          <span className="admin-muted">
+                            ჯერ დაადასტურე — გაგზავნა და მარაგის ჩამოჭრა
+                            დადასტურების შემდეგ.
+                          </span>
+                        </>
+                      ) : (
+                        PIPELINE.map((step) => (
+                          <button
+                            key={step}
+                            type="button"
+                            disabled={busy === order._id}
+                            className={draft.status === step ? "on" : ""}
+                            onClick={() =>
+                              setDraft((prev) =>
+                                prev ? { ...prev, status: step } : prev,
+                              )
+                            }
+                          >
+                            {statusLabel(step)}
+                          </button>
+                        ))
+                      )}
                       <button
                         type="button"
                         className="danger"

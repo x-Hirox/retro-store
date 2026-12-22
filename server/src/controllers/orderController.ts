@@ -14,6 +14,7 @@ import { startOrderPayment, syncBankPayment } from "./paymentController.js";
 import {
   COD_INITIAL_STATUS,
   CUSTOMER_CANCELABLE,
+  isCodConfirmStatus,
   isOrderStatus,
   STATUS_LABEL_KA,
   STOCK_HOLDING_STATUSES,
@@ -697,10 +698,30 @@ export const updateOrderStatus = async (
     }
 
     const prev = order.status;
+    const isCod = order.paymentMethod === "cash";
+    const unconfirmedCod = isCod && prev === "PendingConfirmation";
     const becomingCancelled = status === "Cancelled" && prev !== "Cancelled";
+
+    // COD stays in დასადასტურებელი until admin confirms or rejects.
+    // Dispatch statuses are blocked until that confirmation holds stock.
+    if (
+      unconfirmedCod &&
+      status !== "PendingConfirmation" &&
+      status !== "Cancelled" &&
+      !isCodConfirmStatus(status)
+    ) {
+      res.status(400).json({
+        message:
+          "COD შეკვეთა ჯერ დაადასტურე — მარაგი ჩამოიჭრება დადასტურებისას, შემდეგ შეიძლება გაგზავნა.",
+      });
+      return;
+    }
+
     const becomingActive =
       prev === "PendingConfirmation" &&
-      STOCK_HOLDING_STATUSES.includes(status as OrderStatus);
+      (isCod
+        ? isCodConfirmStatus(status)
+        : STOCK_HOLDING_STATUSES.includes(status as OrderStatus));
 
     if (becomingCancelled) {
       // Flag can be missing/false on legacy or after a confirm that held stock
@@ -736,14 +757,15 @@ export const updateOrderStatus = async (
       if (pay === "paid" && !order.paidAt) order.paidAt = new Date();
     }
 
-    // Hold stock only when COD is confirmed or payment is marked paid.
+    // Hold stock only when COD is confirmed or card/online payment is marked paid.
+    // Unconfirmed COD must not lose stock just because payment was toggled.
     // Do NOT re-hold on later pipeline clicks (Preparing/Shipped/Delivered):
     // legacy orders often have stockDecremented=false and deleted products,
     // which blocked "ჩაბარდა" with a stock/server error.
     const shouldHold =
       !becomingCancelled &&
       !order.stockDecremented &&
-      (markingPaid || becomingActive);
+      (becomingActive || (markingPaid && !unconfirmedCod));
 
     if (shouldHold) {
       const result = await decrementOrderStock(order, {

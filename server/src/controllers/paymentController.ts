@@ -96,6 +96,15 @@ async function markOrder(
 ) {
   if (order.paymentStatus === "paid") return order;
 
+  // COD stays on admin confirmation — bank webhooks only auto-confirm card/BOG.
+  if (order.paymentMethod === "cash") {
+    if (status !== "paid") {
+      order.paymentStatus = status;
+      await order.save();
+    }
+    return order;
+  }
+
   if (status === "paid") {
     const claimed = await Order.findOneAndUpdate(
       {

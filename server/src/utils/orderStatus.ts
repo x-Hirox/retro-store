@@ -23,6 +23,13 @@ export const STATUS_LABEL_KA: Record<OrderStatus, string> = {
 /** COD / cash orders wait here until phone/message confirmation. */
 export const COD_INITIAL_STATUS: OrderStatus = "PendingConfirmation";
 
+/** Admin confirmation of a COD order may move it into these statuses. */
+export const COD_CONFIRM_STATUSES: OrderStatus[] = ["Pending", "Processing"];
+
+export function isCodConfirmStatus(value: string): value is OrderStatus {
+  return (COD_CONFIRM_STATUSES as readonly string[]).includes(value);
+}
+
 export const CUSTOMER_CANCELABLE: OrderStatus[] = [
   "PendingConfirmation",
   "Pending",
