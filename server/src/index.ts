@@ -14,9 +14,12 @@ import policyPageRoutes from "./routes/policyPageRoutes.js";
 import invoiceRoutes from "./routes/invoiceRoutes.js";
 import {
   bogCallback,
+  initiatePayment,
   paymentReturn,
   tbcCallback,
 } from "./controllers/paymentController.js";
+import { bogMerchantConfigured, bogReady } from "./utils/payments.js";
+import { requireAuth, orderCreateRateLimit } from "./lib/security/index.js";
 import { seedContentIfEmpty } from "./utils/seedContent.js";
 import { ensurePolicyPages } from "./utils/policyPageSeed.js";
 import { securityHeaders } from "./utils/security.js";
@@ -91,6 +94,12 @@ app.post(
 app.use("/api/uploads", uploadRoutes);
 app.use(express.json({ limit: "80kb" }));
 app.post("/api/payments/tbc/callback", tbcCallback);
+app.post(
+  "/api/payments/bog/initiate/:orderId",
+  requireAuth,
+  orderCreateRateLimit,
+  initiatePayment,
+);
 app.get("/api/payments/return/:orderId", paymentReturn);
 
 app.use((req, _res, next) => {
@@ -128,6 +137,8 @@ console.log(
     ? "env set"
     : "missing",
 );
+console.log("BOG:", bogReady() ? "env set" : "missing");
+console.log("BOG merchant:", bogMerchantConfigured() ? "env set" : "missing");
 
 mongoose.set("sanitizeFilter", true);
 

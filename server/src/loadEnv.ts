@@ -38,4 +38,25 @@ function sanitizeCloudinaryEnv() {
   }
 }
 
+function sanitizePaymentEnv() {
+  for (const key of [
+    "BOG_PUBLIC_KEY",
+    "BOG_SECRET_KEY",
+    "BOG_MERCHANT_ID",
+    "BOG_TERMINAL_ID",
+    "BOG_CLIENT_ID",
+    "BOG_CLIENT_SECRET",
+    "TBC_API_KEY",
+    "TBC_CLIENT_ID",
+    "TBC_CLIENT_SECRET",
+    "PAYMENT_PROVIDER",
+    "BACKEND_URL",
+  ] as const) {
+    if (process.env[key]) {
+      process.env[key] = stripWrappingQuotes(process.env[key] || "");
+    }
+  }
+}
+
 sanitizeCloudinaryEnv();
+sanitizePaymentEnv();

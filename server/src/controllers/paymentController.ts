@@ -1,10 +1,18 @@
 import type { Request, Response } from "express";
+import type { AuthenticatedRequest } from "../middleware/authMiddleware.js";
+import mongoose from "mongoose";
 import Order from "../models/order.js";
 import {
-  fetchBogStatus,
+  bankConfigured,
+  bogCheckoutUrl,
+  bogReceiptMatchesOrder,
+  createBankPayment,
+  fetchBogReceipt,
   fetchTbcStatus,
+  logPaymentError,
   shopReturnUrl,
   verifyBogSignature,
+  type PayMethod,
 } from "../utils/payments.js";
 import { frontendBaseUrl } from "../utils/sendEmail.js";
 import { decrementOrderStock } from "../utils/orderStock.js";
@@ -27,11 +35,21 @@ async function maybeCreateWoltDelivery(
       totalPrice: order.totalPrice,
       shippingFee: order.shippingFee,
       shippingAddress: {
-        fullName: order.shippingAddress?.fullName,
-        phone: order.shippingAddress?.phone,
-        city: order.shippingAddress?.city,
-        address: order.shippingAddress?.address,
-        postalCode: order.shippingAddress?.postalCode,
+        ...(order.shippingAddress?.fullName
+          ? { fullName: order.shippingAddress.fullName }
+          : {}),
+        ...(order.shippingAddress?.phone
+          ? { phone: order.shippingAddress.phone }
+          : {}),
+        ...(order.shippingAddress?.city
+          ? { city: order.shippingAddress.city }
+          : {}),
+        ...(order.shippingAddress?.address
+          ? { address: order.shippingAddress.address }
+          : {}),
+        ...(order.shippingAddress?.postalCode
+          ? { postalCode: order.shippingAddress.postalCode }
+          : {}),
       },
       items: (order.orderItems || []).map((item) => ({
         title: item.title || "item",
@@ -51,7 +69,7 @@ async function maybeCreateWoltDelivery(
       },
     ];
   } catch (err) {
-    console.error("Wolt createDeliveryOrder after pay:", err);
+    logPaymentError("Wolt createDeliveryOrder after pay:", err);
     order.statusHistory = [
       ...(order.statusHistory || []),
       {
@@ -71,18 +89,32 @@ async function markOrder(
   status: "paid" | "failed" | "pending",
 ) {
   if (order.paymentStatus === "paid") return order;
-  order.paymentStatus = status;
+
   if (status === "paid") {
-    // Online payment confirmed → decrement stock (force if race after checkout check).
-    await decrementOrderStock(order, { force: true });
-    order.paidAt = order.paidAt || new Date();
+    const claimed = await Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        paymentStatus: mongoose.trusted({ $ne: "paid" }),
+      },
+      {
+        $set: {
+          paymentStatus: "paid",
+          paidAt: order.paidAt || new Date(),
+        },
+      },
+      { new: true },
+    );
+    if (!claimed) {
+      return (await Order.findById(order._id)) || order;
+    }
+    await decrementOrderStock(claimed, { force: true });
     if (
-      order.status === "Pending" ||
-      order.status === "PendingConfirmation"
+      claimed.status === "Pending" ||
+      claimed.status === "PendingConfirmation"
     ) {
-      order.status = "Processing";
-      order.statusHistory = [
-        ...(order.statusHistory || []),
+      claimed.status = "Processing";
+      claimed.statusHistory = [
+        ...(claimed.statusHistory || []),
         {
           status: "Processing",
           at: new Date(),
@@ -90,10 +122,12 @@ async function markOrder(
         },
       ];
     }
-    // Plug-in point: real bank webhook/callback already confirmed paid here.
-    // Wolt createDeliveryOrder runs only after that confirmation.
-    await maybeCreateWoltDelivery(order);
+    await maybeCreateWoltDelivery(claimed);
+    await claimed.save();
+    return claimed;
   }
+
+  order.paymentStatus = status;
   await order.save();
   return order;
 }
@@ -102,12 +136,27 @@ export async function syncBankPayment(order: InstanceType<typeof Order>) {
   if (!order.bankPaymentId || !order.paymentProvider) {
     return order.paymentStatus || "unpaid";
   }
-  const status =
-    order.paymentProvider === "tbc"
-      ? await fetchTbcStatus(order.bankPaymentId)
-      : await fetchBogStatus(order.bankPaymentId);
-  await markOrder(order, status);
-  return status;
+  if (order.paymentStatus === "paid") return "paid";
+
+  if (order.paymentProvider === "tbc") {
+    const status = await fetchTbcStatus(order.bankPaymentId);
+    await markOrder(order, status);
+    return status;
+  }
+
+  const receipt = await fetchBogReceipt(order.bankPaymentId);
+  if (receipt.status === "paid" && !bogReceiptMatchesOrder(receipt, order)) {
+    console.error("BOG receipt mismatch", String(order._id));
+    return order.paymentStatus || "pending";
+  }
+  await markOrder(order, receipt.status);
+  return receipt.status;
+}
+
+function bogCallbackRawBody(req: Request): Buffer {
+  if (Buffer.isBuffer(req.body)) return req.body;
+  if (typeof req.body === "string") return Buffer.from(req.body);
+  return Buffer.from(JSON.stringify(req.body || {}));
 }
 
 export const tbcCallback = async (req: Request, res: Response): Promise<void> => {
@@ -121,38 +170,51 @@ export const tbcCallback = async (req: Request, res: Response): Promise<void> =>
     if (order) await syncBankPayment(order);
     res.status(200).json({ ok: true });
   } catch (err) {
-    console.error("TBC callback:", err);
+    logPaymentError("TBC callback:", err);
     res.status(200).json({ ok: false });
   }
 };
 
 export const bogCallback = async (req: Request, res: Response): Promise<void> => {
   try {
-    const raw = Buffer.isBuffer(req.body)
-      ? req.body
-      : Buffer.from(typeof req.body === "string" ? req.body : JSON.stringify(req.body || {}));
-    const signature = String(req.headers["callback-signature"] || "");
-    if (signature && !verifyBogSignature(raw, signature)) {
-      console.error("BOG callback signature invalid");
+    const raw = bogCallbackRawBody(req);
+    const signature = String(
+      req.headers["callback-signature"] || req.headers["Callback-Signature"] || "",
+    );
+    if (!verifyBogSignature(raw, signature)) {
+      console.error("BOG callback: invalid signature");
+      res.status(401).json({ ok: false });
+      return;
     }
-    let payload: { body?: { order_id?: string }; order_id?: string } = {};
+
+    let payload: {
+      body?: { order_id?: string; external_order_id?: string };
+      order_id?: string;
+    } = {};
     try {
       payload = JSON.parse(raw.toString("utf8"));
     } catch {
-      payload = {};
+      res.status(400).json({ ok: false });
+      return;
     }
+
     const bankId = String(payload.body?.order_id || payload.order_id || "");
-    if (bankId) {
-      const order = await Order.findOne({
-        bankPaymentId: bankId,
-        paymentProvider: "bog",
-      });
-      if (order) await syncBankPayment(order);
+    if (!bankId) {
+      res.status(400).json({ ok: false });
+      return;
+    }
+
+    const order = await Order.findOne({
+      bankPaymentId: bankId,
+      paymentProvider: "bog",
+    });
+    if (order) {
+      await syncBankPayment(order);
     }
     res.status(200).json({ ok: true });
   } catch (err) {
-    console.error("BOG callback:", err);
-    res.status(200).json({ ok: false });
+    logPaymentError("BOG callback:", err);
+    res.status(500).json({ ok: false });
   }
 };
 
@@ -167,7 +229,90 @@ export const paymentReturn = async (req: Request, res: Response): Promise<void> 
     const pay = status === "paid" ? "ok" : status === "failed" ? "fail" : "pending";
     res.redirect(shopReturnUrl(String(order._id), req.headers.origin, pay));
   } catch (err) {
-    console.error("Payment return:", err);
+    logPaymentError("Payment return:", err);
     res.redirect(shopReturnUrl(String(req.params.orderId), req.headers.origin, "pending"));
+  }
+};
+
+export async function startOrderPayment(
+  order: InstanceType<typeof Order>,
+  origin?: string | string[],
+): Promise<{ redirectUrl: string | null; paymentStatus: string }> {
+  if (order.paymentStatus === "paid") {
+    return { redirectUrl: null, paymentStatus: "paid" };
+  }
+
+  if (order.bankPaymentId && order.paymentProvider === "bog") {
+    try {
+      const receipt = await fetchBogReceipt(order.bankPaymentId);
+      if (receipt.status === "paid" && bogReceiptMatchesOrder(receipt, order)) {
+        await markOrder(order, "paid");
+        return { redirectUrl: null, paymentStatus: "paid" };
+      }
+      if (receipt.status === "pending") {
+        order.paymentStatus = "pending";
+        await order.save();
+        return {
+          redirectUrl: bogCheckoutUrl(order.bankPaymentId),
+          paymentStatus: "pending",
+        };
+      }
+    } catch (err) {
+      logPaymentError("BOG resume payment:", err);
+    }
+  }
+
+  const started = await createBankPayment({
+    orderId: String(order._id),
+    amount: order.totalPrice,
+    method: (order.paymentMethod || "card") as PayMethod,
+    origin,
+    shippingFee: order.shippingFee || 0,
+    items: order.orderItems.map((item) => ({
+      id: String(item.product),
+      title: item.color
+        ? `${item.title || "item"} — ${item.color}`
+        : item.title || "item",
+      quantity: item.quantity,
+      price: item.price || 0,
+    })),
+  });
+  order.paymentProvider = started.provider;
+  order.bankPaymentId = started.bankPaymentId;
+  order.paymentStatus = "pending";
+  await order.save();
+  return { redirectUrl: started.redirectUrl, paymentStatus: "pending" };
+}
+
+export const initiatePayment = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
+  try {
+    const userId = req.user?.id;
+    const order = await Order.findById(req.params.orderId || req.params.id);
+    if (!order) {
+      res.status(404).json({ message: "შეკვეთა ვერ მოიძებნა" });
+      return;
+    }
+    if (!userId || String(order.user) !== userId) {
+      res.status(403).json({ message: "წვდომა აკრძალულია" });
+      return;
+    }
+    if (order.paymentMethod === "cash") {
+      res.status(400).json({ message: "ეს შეკვეთა კურიერთან გადაიხდება" });
+      return;
+    }
+    if (!bankConfigured()) {
+      res.status(400).json({ message: "ბანკის გასაღებები არ არის გამართული" });
+      return;
+    }
+    const started = await startOrderPayment(order, req.headers.origin || undefined);
+    res.json(started);
+  } catch (err) {
+    logPaymentError("Initiate payment:", err);
+    res.status(500).json({
+      message: "ბანკის გადახდა ვერ დაიწყო",
+    });
   }
 };

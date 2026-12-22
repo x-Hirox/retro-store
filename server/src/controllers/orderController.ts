@@ -7,10 +7,10 @@ import { clampText, isAdminEmail } from "../utils/security.js";
 import { normalizeGePhone } from "../utils/validate.js";
 import {
   bankConfigured,
-  createBankPayment,
+  logPaymentError,
   type PayMethod,
 } from "../utils/payments.js";
-import { syncBankPayment } from "./paymentController.js";
+import { startOrderPayment, syncBankPayment } from "./paymentController.js";
 import {
   COD_INITIAL_STATUS,
   CUSTOMER_CANCELABLE,
@@ -476,34 +476,19 @@ export const retryOrderPayment = async (
     }
     if (!bankConfigured()) {
       res.status(400).json({
-        message: "ბანკის გასაღებები არ არის გამართული (TBC_API_KEY / BOG_CLIENT_ID)",
+        message: "ბანკის გასაღებები არ არის გამართული",
       });
       return;
     }
-    const started = await createBankPayment({
-      orderId: String(order._id),
-      amount: order.totalPrice,
-      method: (order.paymentMethod || "card") as PayMethod,
-      origin: req.headers.origin || undefined,
-      items: order.orderItems.map((item) => ({
-        id: String(item.product),
-        title: item.color
-          ? `${item.title || "item"} — ${item.color}`
-          : item.title || "item",
-        quantity: item.quantity,
-        price: item.price || 0,
-      })),
-    });
-    order.paymentProvider = started.provider;
-    order.bankPaymentId = started.bankPaymentId;
-    order.paymentStatus = "pending";
-    await order.save();
-    res.json({ redirectUrl: started.redirectUrl, paymentStatus: "pending" });
+    const started = await startOrderPayment(
+      order,
+      req.headers.origin || undefined,
+    );
+    res.json(started);
   } catch (err) {
-    console.error("Retry payment:", err);
+    logPaymentError("Retry payment:", err);
     res.status(500).json({
-      message:
-        err instanceof Error ? err.message : "ბანკის გადახდა ვერ დაიწყო",
+      message: "ბანკის გადახდა ვერ დაიწყო",
     });
   }
 };
