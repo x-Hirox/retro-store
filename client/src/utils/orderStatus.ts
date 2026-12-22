@@ -42,11 +42,20 @@ export function statusLabel(status?: string) {
   return STATUS_LABEL_KA[status || ""] || status || "მიღებულია";
 }
 
-export function canCustomerCancel(status?: string) {
+export function canCustomerCancel(order?: {
+  status?: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+}) {
+  if (!order) return false;
+  if (order.paymentStatus === "paid") return false;
+  if (order.paymentMethod === "cash") {
+    return order.status === "PendingConfirmation";
+  }
   return [
     "PendingConfirmation",
     "Pending",
     "Processing",
     "Preparing",
-  ].includes(status || "");
+  ].includes(order.status || "");
 }

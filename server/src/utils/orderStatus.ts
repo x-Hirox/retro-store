@@ -37,6 +37,19 @@ export const CUSTOMER_CANCELABLE: OrderStatus[] = [
   "Preparing",
 ];
 
+/** Paid orders and confirmed COD cannot be cancelled by the customer. */
+export function canCustomerCancelOrder(order: {
+  status?: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+}): boolean {
+  if (order.paymentStatus === "paid") return false;
+  if (order.paymentMethod === "cash") {
+    return order.status === "PendingConfirmation";
+  }
+  return CUSTOMER_CANCELABLE.includes(order.status as OrderStatus);
+}
+
 /** Statuses that mean the order is confirmed and should hold stock. */
 export const STOCK_HOLDING_STATUSES: OrderStatus[] = [
   "Pending",

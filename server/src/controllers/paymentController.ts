@@ -16,6 +16,7 @@ import {
 } from "../utils/payments.js";
 import { frontendBaseUrl } from "../utils/sendEmail.js";
 import { decrementOrderStock } from "../utils/orderStock.js";
+import { notifyOrderPaidTelegram } from "../utils/telegramNotify.js";
 import { woltDeliveryService } from "../services/woltDeliveryService.js";
 import {
   computeStandardShippingFee,
@@ -139,6 +140,9 @@ async function markOrder(
     }
     await maybeCreateWoltDelivery(claimed);
     await claimed.save();
+    void notifyOrderPaidTelegram(claimed).catch((err) => {
+      console.error("Telegram paid notify error:", err);
+    });
     return claimed;
   }
 

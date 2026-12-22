@@ -526,7 +526,7 @@ export default function Profile() {
                       >
                         {t("invoice")}
                       </button>
-                      {canCustomerCancel(order.status) && (
+                      {canCustomerCancel(order) && (
                         <button
                           type="button"
                           className="order-btn is-danger"

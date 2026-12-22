@@ -15,13 +15,6 @@ const PAY_METHOD_KA: Record<string, string> = {
   cash: "კურიერთან გადახდა",
 };
 
-const PAY_STATUS_KA: Record<string, string> = {
-  unpaid: "გადაუხდელი",
-  pending: "ბანკში მოლოდინში",
-  paid: "გადახდილია",
-  failed: "გადახდა ვერ მოხერხდა",
-};
-
 export type TelegramOrderNotify = {
   _id: unknown;
   orderItems: {
@@ -40,6 +33,7 @@ export type TelegramOrderNotify = {
   shippingFee?: number;
   paymentMethod?: string;
   paymentStatus?: string;
+  status?: string;
   totalPrice?: number;
 };
 
@@ -61,8 +55,21 @@ function payMethodLabel(method?: string): string {
   return PAY_METHOD_KA[method || ""] || method || "ბარათი";
 }
 
-function payStatusLabel(status?: string): string {
-  return PAY_STATUS_KA[status || ""] || status || "გადაუხდელი";
+function paymentHeadline(order: TelegramOrderNotify): string {
+  if (order.paymentMethod === "cash") {
+    return "COD · კურიერთან გადახდა · დასადასტურებელი";
+  }
+  const method = payMethodLabel(order.paymentMethod);
+  if (order.paymentStatus === "paid") {
+    return `BOG / ონლაინ · ${method} · გადახდილია`;
+  }
+  if (order.paymentStatus === "pending") {
+    return `BOG / ონლაინ · ${method} · ბანკში მოლოდინში`;
+  }
+  if (order.paymentStatus === "failed") {
+    return `BOG / ონლაინ · ${method} · გადახდა ვერ მოხერხდა`;
+  }
+  return `BOG / ონლაინ · ${method} · გადაუხდელი`;
 }
 
 function formatGel(amount: number): string {
@@ -104,25 +111,41 @@ export function buildNewOrderTelegramText(order: TelegramOrderNotify): string {
     "პროდუქტები:",
     products || "• —",
     "",
-    `გადახდა: ${payMethodLabel(order.paymentMethod)} · ${payStatusLabel(order.paymentStatus)}`,
+    `გადახდა: ${paymentHeadline(order)}`,
+    `სტატუსი: ${order.status || (order.paymentMethod === "cash" ? "PendingConfirmation" : "Pending")}`,
     `ჯამი: ${formatGel(total)} ₾`,
   ].join("\n");
 }
 
-/** Fire-and-forget Telegram admin alert. Never throws; missing env is a no-op log. */
-export async function notifyNewOrderTelegram(
-  order: TelegramOrderNotify,
+export function buildPaidOrderTelegramText(order: TelegramOrderNotify): string {
+  const shortId = String(order._id).slice(-8).toUpperCase();
+  const name = String(order.shippingAddress?.fullName || "").trim() || "—";
+  const phone = String(order.shippingAddress?.phone || "").trim() || "—";
+  const total = Number(order.totalPrice) || 0;
+  return [
+    `გადახდა მიღებულია (BOG) #${shortId}`,
+    "",
+    `მყიდველი: ${name}`,
+    `ტელეფონი: ${phone}`,
+    `გადახდა: ${paymentHeadline({ ...order, paymentStatus: "paid" })}`,
+    `სტატუსი: ${order.status || "Processing"}`,
+    `ჯამი: ${formatGel(total)} ₾`,
+  ].join("\n");
+}
+
+async function sendTelegramText(
+  text: string,
+  kind: string,
 ): Promise<boolean> {
   const cfg = telegramConfigured();
   if (!cfg) {
     console.error(
-      "Telegram notify skipped: TELEGRAM_BOT_TOKEN ან TELEGRAM_CHAT_ID აკლია",
+      `Telegram ${kind} skipped: TELEGRAM_BOT_TOKEN ან TELEGRAM_CHAT_ID აკლია`,
     );
     return false;
   }
 
   try {
-    const text = buildNewOrderTelegramText(order);
     const url = `https://api.telegram.org/bot${cfg.token}/sendMessage`;
     const res = await fetch(url, {
       method: "POST",
@@ -136,7 +159,7 @@ export async function notifyNewOrderTelegram(
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       console.error(
-        "Telegram notify failed:",
+        `Telegram ${kind} failed:`,
         res.status,
         body.slice(0, 200),
       );
@@ -144,7 +167,21 @@ export async function notifyNewOrderTelegram(
     }
     return true;
   } catch (err) {
-    console.error("Telegram notify error:", err);
+    console.error(`Telegram ${kind} error:`, err);
     return false;
   }
+}
+
+/** Fire-and-forget Telegram admin alert. Never throws; missing env is a no-op log. */
+export async function notifyNewOrderTelegram(
+  order: TelegramOrderNotify,
+): Promise<boolean> {
+  return sendTelegramText(buildNewOrderTelegramText(order), "new order");
+}
+
+/** Fire-and-forget paid alert after BOG/card capture. Never throws. */
+export async function notifyOrderPaidTelegram(
+  order: TelegramOrderNotify,
+): Promise<boolean> {
+  return sendTelegramText(buildPaidOrderTelegramText(order), "paid order");
 }

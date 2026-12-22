@@ -12,8 +12,8 @@ import {
 } from "../utils/payments.js";
 import { startOrderPayment, syncBankPayment } from "./paymentController.js";
 import {
+  canCustomerCancelOrder,
   COD_INITIAL_STATUS,
-  CUSTOMER_CANCELABLE,
   isCodConfirmStatus,
   isOrderStatus,
   STATUS_LABEL_KA,
@@ -429,7 +429,9 @@ export const addOrderItems = async (
       }
       throw error;
     }
-    void notifyNewOrderTelegram(createdOrder);
+    void notifyNewOrderTelegram(createdOrder).catch((err) => {
+      console.error("Telegram new order notify error:", err);
+    });
     res.status(201).json({
       ...createdOrder.toObject(),
       paymentRequired: !cash && !paidByCredit,
@@ -838,7 +840,19 @@ export const cancelMyOrder = async (
       res.status(403).json({ message: "წვდომა აკრძალულია" });
       return;
     }
-    if (!CUSTOMER_CANCELABLE.includes(order.status)) {
+    if (order.paymentStatus === "paid") {
+      res.status(400).json({
+        message: "გადახდილი შეკვეთის გაუქმება აღარ შეიძლება",
+      });
+      return;
+    }
+    if (order.paymentMethod === "cash" && order.status !== "PendingConfirmation") {
+      res.status(400).json({
+        message: "დადასტურებული COD შეკვეთის გაუქმება აღარ შეიძლება",
+      });
+      return;
+    }
+    if (!canCustomerCancelOrder(order)) {
       res.status(400).json({
         message: "ამ სტატუსის შეკვეთის გაუქმება აღარ შეიძლება",
       });
