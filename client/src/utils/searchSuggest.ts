@@ -65,10 +65,13 @@ export function matchSuggestions(
     let score = 0;
     if (title.startsWith(needle)) score += 40;
     else if (title.includes(needle)) score += 24;
-    if (!isSold(product)) score += 4;
     hits.push({ product, score });
   }
 
-  hits.sort((a, b) => b.score - a.score);
+  hits.sort((a, b) => {
+    const soldDelta = Number(isSold(a.product)) - Number(isSold(b.product));
+    if (soldDelta !== 0) return soldDelta;
+    return b.score - a.score;
+  });
   return hits.slice(0, Math.max(0, limit)).map((hit) => hit.product);
 }

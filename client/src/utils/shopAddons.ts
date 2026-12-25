@@ -62,6 +62,7 @@ export function suggestSimilar(
     (item) =>
       (!current || item._id !== current._id) &&
       !isBannerProduct(item) &&
+      totalStock(item) > 0 &&
       (!current || productKind(item) === productKind(current)),
   );
   const same = rest.filter(

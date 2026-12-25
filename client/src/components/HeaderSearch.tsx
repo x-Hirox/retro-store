@@ -19,6 +19,7 @@ import { productPath } from "../seo/productUrl";
 import { formatGel, getSalePrice } from "../utils/pricing";
 import { platformsLabel } from "../utils/productPlatforms";
 import { productPhotos } from "../utils/productColors";
+import { isSold } from "../utils/productAvailability";
 import { optimizedImage } from "../utils/optimizedImage";
 import {
   matchSuggestions,
@@ -222,6 +223,7 @@ export default function HeaderSearch() {
                 const photo = productPhotos(product)[0] || product.imageUrl || "";
                 const thumb = photo ? optimizedImage(photo, 96) : "";
                 const price = formatGel(getSalePrice(product).final);
+                const sold = isSold(product);
                 return (
                   <Link
                     key={product._id}
@@ -229,7 +231,7 @@ export default function HeaderSearch() {
                     to={productPath(product)}
                     role="option"
                     aria-selected={active === index}
-                    className={`search-suggest-item${active === index ? " is-active" : ""}`}
+                    className={`search-suggest-item${active === index ? " is-active" : ""}${sold ? " is-sold" : ""}`}
                     onMouseEnter={() => setActive(index)}
                     onClick={() => {
                       setOpen(false);
@@ -243,7 +245,13 @@ export default function HeaderSearch() {
                     </span>
                     <span className="search-suggest-copy">
                       <span className="search-suggest-title">{product.title}</span>
-                      <span className="search-suggest-meta">{labelFor(product)}</span>
+                      <span className="search-suggest-meta">
+                        {sold ? (
+                          <span className="search-suggest-sold">{t("soldStatus")}</span>
+                        ) : (
+                          labelFor(product)
+                        )}
+                      </span>
                     </span>
                     <span className="search-suggest-price">{price}</span>
                   </Link>

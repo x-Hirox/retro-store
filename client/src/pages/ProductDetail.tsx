@@ -109,7 +109,11 @@ export default function ProductDetail() {
             const nextSimilar = suggestSimilar(data, list, 8);
             setAddons(nextAddons);
             setSimilar(nextSimilar);
-            setTab(nextAddons.length ? "accessories" : "similar");
+            setTab(
+              nextAddons.length && totalStock(data) > 0
+                ? "accessories"
+                : "similar",
+            );
           })
           .catch(() => {
             if (cancelled) return;
@@ -313,6 +317,7 @@ export default function ProductDetail() {
           youtubeUrl={product.youtubeUrl}
           active={photo}
           onSelect={setPhoto}
+          soldLabel={!anyLeft ? t("soldStatus") : ""}
         />
 
         <div className="pd-facts-slot">
@@ -346,7 +351,9 @@ export default function ProductDetail() {
               )}
             </div>
             {!(anyLeft && stock > 0) && (
-              <p className="pd-out">{t("soldStatus")}</p>
+              <p className="pd-out" role="status">
+                {t("soldStatus")}
+              </p>
             )}
 
             <div className="pd-trust">
@@ -466,7 +473,7 @@ export default function ProductDetail() {
         </div>
       </div>
 
-      {bundleMate && bundleSale && (
+      {anyLeft && stock > 0 && bundleMate && bundleSale && (
         <section className="pd-together" aria-label="ერთად იაფია">
           <div className="pd-together-head">
             <h2>ერთად იაფია</h2>
@@ -746,6 +753,7 @@ function ProductPhotos({
   youtubeUrl,
   active,
   onSelect,
+  soldLabel,
 }: {
   productId: string;
   title: string;
@@ -753,6 +761,7 @@ function ProductPhotos({
   youtubeUrl?: string;
   active: number;
   onSelect: (index: number) => void;
+  soldLabel?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -1327,6 +1336,11 @@ function ProductPhotos({
         }}
       >
         <FavoriteHeart variant="pdp" productId={productId} />
+        {soldLabel ? (
+          <span className="pd-sold-badge" role="status">
+            {soldLabel}
+          </span>
+        ) : null}
         {multi && (
           <button
             type="button"

@@ -4169,6 +4169,23 @@ div[style*="background-color: var(--code-bg)"]:hover {
   touch-action: pan-y;
 }
 
+.pd-sold-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 7;
+  border-radius: 6px;
+  padding: 5px 10px;
+  background: var(--sold-bg);
+  color: var(--sold-fg);
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
 .pd-photo {
   position: relative;
   width: 100%;
@@ -8809,13 +8826,14 @@ body:has(.admin-shell) {
   align-items: center;
   gap: 6px;
   margin: 0 0 10px;
-  padding: 5px 10px;
+  padding: 6px 12px;
   border-radius: 6px;
-  background: var(--sold-bg-soft);
-  color: var(--sold-fg-soft);
+  background: var(--sold-bg);
+  color: var(--sold-fg);
   font-family: var(--font);
-  font-weight: 700;
-  font-size: 0.82rem;
+  font-weight: 800;
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
 }
 .pd-trust {
   display: grid;
@@ -9993,6 +10011,20 @@ body,
 .search-suggest-item:focus-visible {
   background: rgba(124, 58, 237, 0.08);
   outline: none;
+}
+.search-suggest-item.is-sold {
+  opacity: 0.78;
+}
+.search-suggest-sold {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: var(--sold-bg);
+  color: var(--sold-fg);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 .search-suggest-thumb {
   width: 44px;

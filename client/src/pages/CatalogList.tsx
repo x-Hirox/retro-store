@@ -4,6 +4,7 @@ import { getProducts, subscribeProducts } from "../services/productService";
 import { getCategories } from "../services/categoryService";
 import type { ICategory, IProduct } from "../types";
 import ProductCard from "../components/ProductCard";
+import SoldProductsSection from "../components/SoldProductsSection";
 import SeoHead from "../components/SeoHead";
 import { breadcrumbGraph, jsonLdGraph } from "../seo/site";
 import { useLang } from "../i18n/LanguageContext";
@@ -12,6 +13,7 @@ import {
   consolesPool,
   newestPool,
 } from "../utils/catalogLists";
+import { partitionByAvailability } from "../utils/productAvailability";
 
 export type CatalogListKind = "bestsellers" | "newest" | "consoles";
 
@@ -63,10 +65,14 @@ export default function CatalogList() {
   }, [kind]);
 
   const list = useMemo(() => {
-    if (kind === "newest") return newestPool(products);
-    if (kind === "consoles") return consolesPool(products, categories);
-    return bestsellersPool(products, categories);
+    if (kind === "newest") return newestPool(products, true);
+    if (kind === "consoles") return consolesPool(products, categories, true);
+    return bestsellersPool(products, categories, true);
   }, [products, categories, kind]);
+  const { active: activeProducts, sold: soldProducts } = useMemo(
+    () => partitionByAvailability(list),
+    [list],
+  );
 
   const title =
     kind === "newest"
@@ -120,21 +126,27 @@ export default function CatalogList() {
           fontSize: "0.95rem",
         }}
       >
-        ნაპოვნია {list.length} პროდუქტი
+        ნაპოვნია {activeProducts.length} პროდუქტი
+        {soldProducts.length > 0 ? ` · გაყიდული ${soldProducts.length}` : ""}
       </p>
 
       {loading ? (
         <p style={{ textAlign: "center" }}>{t("loading")}</p>
-      ) : list.length === 0 ? (
+      ) : activeProducts.length === 0 && soldProducts.length === 0 ? (
         <div className="shop-empty-state">
           <p style={{ margin: 0 }}>{t("noProducts")}</p>
         </div>
       ) : (
-        <div className="arcade-grid">
-          {list.map((product) => (
-            <ProductCard key={product._id} product={product} />
-          ))}
-        </div>
+        <>
+          {activeProducts.length > 0 && (
+            <div className="arcade-grid">
+              {activeProducts.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
+            </div>
+          )}
+          <SoldProductsSection products={soldProducts} />
+        </>
       )}
     </div>
   );

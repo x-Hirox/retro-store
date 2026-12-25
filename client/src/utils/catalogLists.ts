@@ -26,15 +26,21 @@ export function newestSortKey(product: IProduct): number {
   return 0;
 }
 
-export function activeCatalog(products: IProduct[]): IProduct[] {
-  return products.filter((p) => !isBannerProduct(p) && !isSold(p));
+export function activeCatalog(
+  products: IProduct[],
+  includeSold = false,
+): IProduct[] {
+  return products.filter(
+    (p) => !isBannerProduct(p) && (includeSold || !isSold(p)),
+  );
 }
 
 export function bestsellersPool(
   products: IProduct[],
   categories: ICategory[] = [],
+  includeSold = false,
 ): IProduct[] {
-  const active = activeCatalog(products);
+  const active = activeCatalog(products, includeSold);
   const pool = active.some((p) => p.isBestSeller)
     ? active.filter((p) => p.isBestSeller)
     : active;
@@ -96,8 +102,11 @@ export function sortBestsellersRow(
     .map((item) => item.product);
 }
 
-export function newestPool(products: IProduct[]): IProduct[] {
-  return [...activeCatalog(products)].sort(
+export function newestPool(
+  products: IProduct[],
+  includeSold = false,
+): IProduct[] {
+  return [...activeCatalog(products, includeSold)].sort(
     (a, b) => newestSortKey(b) - newestSortKey(a),
   );
 }
@@ -136,8 +145,9 @@ export function accessoriesPool(
 export function consolesPool(
   products: IProduct[],
   categories: ICategory[],
+  includeSold = false,
 ): IProduct[] {
-  return activeCatalog(products).filter((p) => {
+  return activeCatalog(products, includeSold).filter((p) => {
     if (isGiftAssigned(p, categories)) return false;
     if (isChineseConsole(p, categories)) return false;
     return productKind(p) === "console";
