@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import type { IProduct } from "../types";
 import { trackAddToCart } from "../lib/analytics";
 import { getSalePrice } from "../utils/pricing";
-import { cartLineKey } from "../utils/productColors";
+import {
+  availableStock,
+  cartLineKey,
+  totalStock,
+} from "../utils/productColors";
+import { getProducts, subscribeProducts } from "../services/productService";
 
 export interface CartItem extends IProduct {
   quantity: number;
@@ -29,8 +34,40 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-function lineCap(product: IProduct) {
-  return Math.max(0, product.stock ?? 0);
+function lineCap(
+  product: IProduct & { selectedColor?: string },
+) {
+  if (product.selectedColor) {
+    return availableStock(product, product.selectedColor);
+  }
+  return totalStock(product);
+}
+
+function applyLiveStock(
+  cart: CartItem[],
+  catalog: IProduct[],
+): CartItem[] {
+  const byId = new Map(catalog.map((product) => [String(product._id), product]));
+  return cart.map((item) => {
+    const live = byId.get(String(item._id));
+    if (!live) return { ...item, stock: 0 };
+    const stock = item.selectedColor
+      ? availableStock(live, item.selectedColor)
+      : totalStock(live);
+    const quantity =
+      stock > 0 ? Math.min(item.quantity, stock) : item.quantity;
+    return {
+      ...item,
+      stock,
+      quantity,
+      colors: live.colors,
+      colorName: live.colorName,
+    };
+  });
+}
+
+export function cartHasUnavailableItems(cart: CartItem[]): boolean {
+  return cart.some((item) => lineCap(item) < item.quantity || lineCap(item) <= 0);
 }
 
 function prefersCartPopover() {
@@ -52,12 +89,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("cart", JSON.stringify(cart));
   }, [cart]);
 
+  useEffect(() => {
+    const sync = (catalog: IProduct[]) => {
+      setCart((prev) => {
+        const next = applyLiveStock(prev, catalog);
+        const same =
+          next.length === prev.length &&
+          next.every(
+            (item, index) =>
+              item.stock === prev[index]?.stock &&
+              item.quantity === prev[index]?.quantity,
+          );
+        return same ? prev : next;
+      });
+    };
+    void getProducts()
+      .then(sync)
+      .catch(() => undefined);
+    return subscribeProducts(sync);
+  }, []);
+
   const addToCart = useCallback((
     product: IProduct & { selectedColor?: string; selectedColorHex?: string },
     qty = 1,
     opts?: { drawer?: boolean },
   ) => {
-    if ((product.stock ?? 0) <= 0) return;
+    if (lineCap(product) <= 0) return;
     const addBy = Math.max(1, Math.floor(qty));
     const key = cartLineKey(product);
     let addedQty = 0;
@@ -82,6 +139,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ...prevCart,
         {
           ...product,
+          stock: cap,
           quantity: addedQty,
         },
       ];
@@ -112,6 +170,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return prevCart.filter((item) => cartLineKey(item) !== lineKey);
       }
       const cap = lineCap(current);
+      if (cap <= 0) return prevCart;
       const nextQty = Math.min(quantity, cap);
       if (nextQty === current.quantity) return prevCart;
       return prevCart.map((item) =>

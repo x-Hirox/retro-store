@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useCart } from "../context/CartContext";
+import { cartHasUnavailableItems, useCart } from "../context/CartContext";
 import API from "../services/api";
+import { getProducts } from "../services/productService";
+import { availableStock, totalStock } from "../utils/productColors";
 import { authService } from "../services/authService";
 import {
   getWoltDeliveryQuote,
@@ -271,6 +273,9 @@ export default function Checkout() {
 
     if (cart.length === 0) {
       errors.cart = "თქვენი კალათა ცარიელია!";
+    } else if (cartHasUnavailableItems(cart)) {
+      errors.cart =
+        "კალათაში არის პროდუქტი, რომელიც არ არის მარაგში. დაბრუნდი კალათაში და წაშალე ის.";
     }
 
     if (!formData.fullName.trim()) {
@@ -350,6 +355,27 @@ export default function Checkout() {
 
     setSubmitting(true);
     try {
+      const live = await getProducts({ force: true });
+      const byId = new Map(live.map((product) => [String(product._id), product]));
+      const liveBlocked = cart.some((item) => {
+        const product = byId.get(String(item._id));
+        if (!product) return true;
+        const onHand = item.selectedColor
+          ? availableStock(product, item.selectedColor)
+          : totalStock(product);
+        return onHand < item.quantity || onHand <= 0;
+      });
+      if (liveBlocked) {
+        setFieldErrors({
+          cart: "კალათაში არის პროდუქტი, რომელიც არ არის მარაგში. დაბრუნდი კალათაში და წაშალე ის.",
+        });
+        setFormError(
+          "კალათაში არის პროდუქტი, რომელიც არ არის მარაგში. დაბრუნდი კალათაში და წაშალე ის.",
+        );
+        setSubmitting(false);
+        return;
+      }
+
       const finalCity = needsCustomCity
         ? formData.customCity.trim()
         : formData.city;
@@ -632,7 +658,7 @@ export default function Checkout() {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || cartHasUnavailableItems(cart)}
                 className="pd-buy-now checkout-submit"
                 aria-busy={submitting}
               >

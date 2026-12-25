@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCart } from "../context/CartContext";
+import { cartHasUnavailableItems, useCart } from "../context/CartContext";
+import { useLang } from "../i18n/LanguageContext";
 import { cartTotals, formatGel, getSalePrice } from "../utils/pricing";
 import { authService } from "../services/authService";
 import SeoHead from "../components/SeoHead";
@@ -11,7 +12,9 @@ import { useShippingRates } from "../hooks/useShippingRates";
 
 export default function Cart() {
   const { cart, removeFromCart, clearCart, updateQuantity } = useCart();
+  const { t } = useLang();
   const navigate = useNavigate();
+  const blocked = cartHasUnavailableItems(cart);
 
   const money = cartTotals(cart);
   const rates = useShippingRates();
@@ -80,6 +83,11 @@ export default function Cart() {
                     <h3>{item.title}</h3>
                     {item.selectedColor ? (
                       <p className="cart-color">{item.selectedColor}</p>
+                    ) : null}
+                    {(item.stock ?? 0) <= 0 ? (
+                      <p className="cart-oos" role="status">
+                        {t("soldStatus")}
+                      </p>
                     ) : null}
                     <div className="cart-page-item-prices">
                       <strong>{formatGel(sale.final)}</strong>
@@ -169,9 +177,15 @@ export default function Cart() {
           <p className="cart-ship-note">
             {shippingNoteShortKa(rates)}
           </p>
+          {blocked ? (
+            <p className="cart-oos" role="status">
+              კალათაში არის პროდუქტი, რომელიც არ არის მარაგში. წაშალე ის შეკვეთის გასაგრძელებლად.
+            </p>
+          ) : null}
           <button
             type="button"
             className="cart-next-btn"
+            disabled={blocked}
             onClick={() => navigate("/checkout", { state: { fromCart: true } })}
           >
             შემდეგი

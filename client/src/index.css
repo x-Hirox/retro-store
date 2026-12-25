@@ -2756,6 +2756,9 @@ div[style*="background-color: var(--code-bg)"]:hover {
   color: var(--sold-fg);
   left: 4px;
   right: auto;
+  max-width: calc(100% - 44px);
+  white-space: nowrap;
+  font-size: 0.62rem;
 }
 
 .left-badge {
@@ -4184,6 +4187,7 @@ div[style*="background-color: var(--code-bg)"]:hover {
   letter-spacing: 0.02em;
   line-height: 1.2;
   pointer-events: none;
+  max-width: calc(100% - 56px);
 }
 
 .pd-photo {
@@ -6827,6 +6831,18 @@ html.fx-cursor select {
 }
 .cart-next-btn:hover {
   filter: brightness(1.06);
+}
+.cart-next-btn:disabled,
+.cart-checkout-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: none;
+}
+.cart-oos {
+  margin: 6px 0 0;
+  color: var(--sold-fg-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
 /* Checkout slide + compact recipient/address */

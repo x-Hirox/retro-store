@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useCart } from "../context/CartContext";
+import { cartHasUnavailableItems, useCart } from "../context/CartContext";
+import { useLang } from "../i18n/LanguageContext";
 import { getProducts } from "../services/productService";
 import type { IProduct } from "../types";
 import { cartTotals, formatGel, getSalePrice } from "../utils/pricing";
@@ -19,8 +20,10 @@ export default function CartDrawer() {
     removeFromCart,
   } = useCart();
   const navigate = useNavigate();
+  const { t } = useLang();
   const [addons, setAddons] = useState<IProduct[]>([]);
   const rates = useShippingRates();
+  const blocked = cartHasUnavailableItems(cart);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -70,6 +73,9 @@ export default function CartDrawer() {
                       {item.selectedColor && (
                         <span className="cart-color">{item.selectedColor}</span>
                       )}
+                      {(item.stock ?? 0) <= 0 ? (
+                        <span className="cart-oos">{t("soldStatus")}</span>
+                      ) : null}
                       <span className="cart-drawer-item-price">
                         {formatGel(sale.final)}
                       </span>
@@ -154,10 +160,15 @@ export default function CartDrawer() {
           <p className="cart-ship-note">
             {shippingNoteShortKa(rates)}
           </p>
+          {blocked ? (
+            <p className="cart-oos" role="status">
+              კალათაში არის პროდუქტი, რომელიც არ არის მარაგში.
+            </p>
+          ) : null}
           <button
             type="button"
             className="cart-checkout-btn"
-            disabled={cart.length === 0}
+            disabled={cart.length === 0 || blocked}
             onClick={() => {
               closeCartDrawer();
               navigate("/checkout");
